@@ -1,0 +1,17 @@
+{
+  "name": "ai-civilization-live-encoder",
+  "version": "1.0.0",
+  "description": "",
+  "main": "encoder.js",
+  "scripts": {
+    "start": "node encoder.js",
+    "dry": "DRY_RUN=1 node encoder.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@puppeteer/browsers": "^3.3.3",
+    "puppeteer-core": "^26.3.0"
+  }
+}
