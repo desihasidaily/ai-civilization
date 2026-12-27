@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<!-- AI Civilization build water-v4-2026-12-27: publish/share with ?v=water1 to bypass iPad cache -->
+<!-- AI Civilization build deep-visual-v6-2026-12-27: publish/share with ?v=deep6 to bypass iPad cache -->
 <title>AI Civilization — A Living 3D World, Live Always</title>
 <meta name="description" content="Watch a living 3D civilization grow: people work, marry, raise children and grow old while their village becomes a town and city. Free, live all day.">
 <style>
@@ -102,7 +102,7 @@ h1 .ai{color:var(--cyan)}h1 .civ{color:var(--gold)}
 .worldbox.theatre{position:fixed;inset:0;z-index:60;border-radius:0;border:none}
 .worldbox.theatre #world{height:100vh;min-height:100vh}
 .worldbox:fullscreen #world{height:100vh;min-height:100vh}
-.subtitle{position:absolute;left:50%;transform:translateX(-50%);bottom:34px;max-width:92%;
+#placeLabels{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:6}.place-label{position:absolute;transform:translate(-50%,-100%);background:rgba(8,15,35,.92);color:#fff;border:2px solid #38e1ff;border-radius:999px;padding:3px 9px;font-size:13px;font-weight:800;line-height:1.15;white-space:nowrap;text-shadow:0 1px 2px #000;box-shadow:0 2px 8px rgba(0,0,0,.35)}.subtitle{position:absolute;left:50%;transform:translateX(-50%);bottom:34px;max-width:92%;
  background:rgba(5,8,18,.78);color:#fff;border-radius:10px;padding:9px 16px;
  font-size:clamp(14px,2.6vw,20px);line-height:1.4;text-align:center;display:none;pointer-events:none}
 .subtitle small{display:block;color:#ffd98a;font-size:12px;letter-spacing:.6px}
@@ -209,7 +209,7 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
   </div>
 
   <div class="worldbox">
-    <canvas id="world"></canvas>
+    <canvas id="world"></canvas><div id="placeLabels" aria-hidden="true"></div>
     <div id="wfLoading">Loading your living world...</div><div id="fallback">The 3D world needs internet once to load its 3D engine (Three.js).<br>Please check your connection and reload the page.</div>
     <div class="hud" id="hud"><b>Loading your world...</b><br><span class="small">Checking the shared saved world</span></div>
     <div class="controls">
@@ -224,7 +224,7 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
       <button id="btnQuality" type="button">Quality: Auto</button>
     </div>
     <canvas id="minimap" width="296" height="232" title="World map - tap a place to go there"></canvas>
-    <div class="roadlegend" aria-label="Road and water legend"><b>Roads · Water v5</b><br><i class="lg-highway"></i>Highway<br><i class="lg-main"></i>Main road<br><i class="lg-street"></i>Small street<br><i class="lg-dirt"></i>Dirt road<br><i class="lg-foot"></i>Footpath<br>💧 River · Lake · Dam<br>🚰 Water Tower · Well · Taps<br>🐄🐐 Pasture · 🐶🐱 Village · 🐦🐟</div>
+    <div class="roadlegend" aria-label="Road and water legend"><b>Roads · Water v6</b><br><i class="lg-highway"></i>Highway<br><i class="lg-main"></i>Main road<br><i class="lg-street"></i>Small street<br><i class="lg-dirt"></i>Dirt road<br><i class="lg-foot"></i>Footpath<br>💧 River · Lake · Dam<br>🚰 Water Tower · Well · Taps<br>🐄🐐 Pasture · 🐶🐱 Village · 🐦🐟</div>
     <div class="hint">Drag = rotate · Pinch / scroll = zoom (sound gets louder when you zoom in) · Tap a person = follow · Tap a building/place = live details · Tap the map = go there</div>
     <div class="placepanel" id="placePanel"><button class="close" id="placeClose" type="button" aria-label="Close place details">×</button><div id="placeBody"></div></div>
     <div class="subtitle" id="movieSub"><small id="movieClock"></small><span id="movieText"></span></div>
@@ -1102,7 +1102,7 @@ function buildHouse(level,seed){
   const wall=[WALLS[level],0xf6ead2,0xffe3ec,0xdff2e2][seed%4]&&level>0?[0xf3e2c2,0xffe3ec,0xdff2e2,0xe2ecff][seed%4]:WALLS[0];
   const wallMat=level===0?texMat("wood",0xc9a06c,2,1):
     level===1?texMat("brick",wall,2,1):texMat("plaster",wall,2,1);
-  const hs=.92+(seed%5)*.07;g.scale.set(hs,1,hs);
+  const hs=.92+(seed%5)*.07;g.scale.set(hs,1.42,hs); /* tall walls/windows, not flat roofs */
   box(g,3.9,.22,3.5,texMat("concrete",0xffffff,2,1),0,.11,0);
   box(g,3.5,2.2,3.1,wallMat,0,1.1,0);
   // porch with pillars and sloped shade roof
@@ -1153,6 +1153,7 @@ function stall(x,z,ry,color){
   scene.add(g);return g;
 }
 function bigBuilding(x,z,ry,w,h,d,wall,roofColor){
+  h*=1.62; /* deep-visual: readable walls + two window rows */
   const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;
   box(g,w,h,d,texMat("plaster",wall,Math.max(2,Math.round(w/2)),Math.max(1,Math.round(h/2))),0,h/2,0);
   box(g,w+.5,.4,d+.5,texMat("concrete",0xffffff,3,1),0,.2,0);
@@ -1759,14 +1760,14 @@ function buildExpansion(){
   districtSign(-38,56,"Lake");
   const lakeSand=new THREE.Mesh(new THREE.CircleGeometry(21.5,40),texMat("sand",0xffffff,10,10));
   lakeSand.rotation.x=-Math.PI/2;lakeSand.position.set(-58,.06,64);lakeSand.renderOrder=3;lakeSand.receiveShadow=true;scene.add(lakeSand);
-  const lake=new THREE.Mesh(new THREE.CircleGeometry(19,40),
-    waterShaderMaterial(0x0284c7,0x7fe7ff)); // bright blue lake, above grass
-  lake.rotation.x=-Math.PI/2;lake.position.set(-58,.3,64);lake.renderOrder=14;lake.frustumCulled=false;scene.add(lake);
+  const lake=new THREE.Mesh(new THREE.CylinderGeometry(20,20,.65,44),
+    new THREE.MeshBasicMaterial({color:0x0099ff,fog:false})); // thick raised blue disc
+  lake.position.set(-58,.42,64);lake.renderOrder=18;lake.frustumCulled=false;scene.add(lake);
   specials.lake=lake;
   const lakeDeep=new THREE.Mesh(new THREE.CircleGeometry(13,36),
     new THREE.MeshStandardMaterial({map:canvasTex("water",TEX.water,5,5),
       color:0x7fc4e8,roughness:.18,transparent:true,opacity:.45,emissive:0x1d5f86,emissiveIntensity:.55}));
-  lakeDeep.rotation.x=-Math.PI/2;lakeDeep.position.set(-58,.2,64);lakeDeep.renderOrder=13;scene.add(lakeDeep);
+  lakeDeep.rotation.x=-Math.PI/2;lakeDeep.position.set(-58,.78,64);lakeDeep.renderOrder=19;scene.add(lakeDeep);
   const dock=new THREE.Group();dock.position.set(-43.5,0,55);dock.rotation.y=.8;scene.add(dock);
   for(let i=0;i<7;i++)box(dock,2.2,.16,.95,texMat("wood",0xffffff,1,1),0,.42,i*1.02);
   [[-1,0],[1,0],[-1,6],[1,6]].forEach(p=>cyl(dock,.09,.11,1,0x6b4423,p[0],.2,p[1],7));
@@ -1778,7 +1779,7 @@ function buildExpansion(){
     reed.castShadow=false;
   }
   [[-64,60,.6],[-50,68,-.8]].forEach(b=>{
-    const boat=new THREE.Group();boat.position.set(b[0],.18,b[1]);boat.rotation.y=b[2];scene.add(boat);
+    const boat=new THREE.Group();boat.position.set(b[0],.78,b[1]);boat.rotation.y=b[2];scene.add(boat);
     box(boat,1.5,.55,3.6,texMat("wood",0xffffff,1,2),0,.28,0);
     box(boat,1.7,.16,.5,0xe4572e,0,.6,1.65);
     cyl(boat,.06,.06,3,0x6b4423,0,1.8,0,7);
@@ -1848,10 +1849,10 @@ function buildExpansion(){
    year 16+). The map physically grows: new land, roads, buildings,
    homes, shops, jobs and animals unlock with a construction phase. */
 const MAP_STAGES=[
- {stage:1,name:"Settlement",pop:0,x:0,z:2,zoom:390,fog:900,ground:1.38},
- {stage:2,name:"Town",pop:38,x:68,z:-46,zoom:450,fog:980,ground:1.58},
- {stage:3,name:"East Town",pop:52,x:155,z:-35,zoom:780,fog:1400,ground:2.08},
- {stage:4,name:"West Town",pop:64,x:-155,z:55,zoom:780,fog:1400,ground:2.58}];
+ {stage:1,name:"Settlement",pop:0,x:0,z:2,zoom:390,fog:900,ground:1},
+ {stage:2,name:"Town",pop:38,x:68,z:-46,zoom:450,fog:980,ground:1.05},
+ {stage:3,name:"East Town",pop:52,x:155,z:-35,zoom:780,fog:1400,ground:1.15},
+ {stage:4,name:"West Town",pop:64,x:-155,z:55,zoom:780,fog:1400,ground:1.25}];
 function mapStageNow(){return clamp((S&&S.mapStage)||1,1,4);}
 function stageDef(n){return MAP_STAGES[clamp(n,1,4)-1];}
 function maxCamRadius(){const g=(S&&S.civ&&S.civ.geo)||0;return Math.max(stageDef(mapStageNow()).zoom,g>=5?380:g>=1?340:0);}
@@ -2292,7 +2293,7 @@ function buildWorld(){
       cStone=new THREE.Color(0x8d9299),cSnow=new THREE.Color(0xf4f7fa),tmpC=new THREE.Color();
     for(let i=0;i<gp.count;i++){
       const x=gp.getX(i),y=gp.getY(i),r=Math.hypot(x,y);
-      const rim=clamp((r-215)/70,0,1); /* flat under every town; hills only far rim */
+      const rim=clamp((r-255)/55,0,1); /* flat under every town; hills only far rim */
       const h=rim*rim*(7+fbm2(x*.018,y*.018,4)*6);
       gp.setZ(i,h);
       const n=fbm2(x*.05+9,y*.05+3,3)*.5+.5;
@@ -2308,7 +2309,7 @@ function buildWorld(){
   const ground=new THREE.Mesh(groundGeo,groundMat);
   ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;ground.frustumCulled=false;scene.add(ground);
   groundMesh=ground;
-  const outer=new THREE.Mesh(new THREE.CircleGeometry(760,40),texMat("grass",0xc4dcab,120,120));
+  const outer=new THREE.Mesh(new THREE.CircleGeometry(390,40),texMat("grass",0xc4dcab,120,120));
   outer.rotation.x=-Math.PI/2;outer.position.y=-.12;outer.frustumCulled=false;scene.add(outer);
   plazaMat=texMat("stone",0xffffff,4,4).clone();
   const plaza=new THREE.Mesh(new THREE.CircleGeometry(7.5,36),plazaMat);
@@ -2348,8 +2349,9 @@ function buildWorld(){
   const sand=new THREE.Mesh(new THREE.PlaneGeometry(420,14.6),texMat("sand",0xffffff,60,2));
   sand.rotation.x=-Math.PI/2;sand.position.set(0,.05,32);sand.renderOrder=3;sand.receiveShadow=true;scene.add(sand);
   riverMat=waterShaderMaterial(0x0284c7,0x7fe7ff); // bright blue animated water
-  riverMesh=new THREE.Mesh(new THREE.PlaneGeometry(420,12.4),riverMat);
-  riverMesh.rotation.x=-Math.PI/2;riverMesh.position.set(0,.34,32);riverMesh.renderOrder=14;riverMesh.frustumCulled=false;scene.add(riverMesh);
+  riverMesh=new THREE.Mesh(new THREE.BoxGeometry(440,.65,16.5),
+    new THREE.MeshBasicMaterial({color:0x0099ff,fog:false})); // thick raised blue ribbon
+  riverMesh.position.set(0,.42,32);riverMesh.renderOrder=18;riverMesh.frustumCulled=false;scene.add(riverMesh);
   [25.55,38.45].forEach(bz=>{ /* pale bank edge lines define the river */
     const bank=new THREE.Mesh(new THREE.PlaneGeometry(420,.6),
       new THREE.MeshBasicMaterial({color:0xe0f7ff}));
@@ -2362,10 +2364,10 @@ function buildWorld(){
     f.renderOrder=13;scene.add(f);foamStrips.push(f);
   }
   /* stream channel: lake north shore -> river south bank */
-  const streamChan=new THREE.Mesh(new THREE.PlaneGeometry(3.8,15),
+  const streamChan=new THREE.Mesh(new THREE.BoxGeometry(5,.6,17),
     new THREE.MeshBasicMaterial({color:0x00aaff,fog:false}));
-  streamChan.rotation.x=-Math.PI/2;streamChan.position.set(-53,.32,45);
-  streamChan.renderOrder=11;scene.add(streamChan);specials.streamChannel=streamChan;
+  streamChan.position.set(-53,.45,45);
+  streamChan.renderOrder=18;scene.add(streamChan);specials.streamChannel=streamChan;
   for(let i=0;i<6;i++){const sf=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.3),
       new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85}));
     sf.rotation.x=-Math.PI/2;sf.position.set(-53,.26,39.5+i*2.2);
@@ -2422,8 +2424,8 @@ function buildWorld(){
   });
 
   // mountains with snow
-  [[-104,-108,22,28],[4,-128,28,36],[104,-112,22,28],[210,-52,16,20],[-204,-58,16,20],
-   [158,82,14,13] /* east hill, clear of dam/industry/landfill */,[-138,104,16,18]].forEach((m,mi)=>{
+  [[-150,-150,17,17],[4,-178,21,22],[150,-155,17,17],[258,-70,13,13],[-252,-78,13,13],
+   [205,112,11,9],[-190,142,13,11]] /* far edge only, never grey domes over towns */.forEach((m,mi)=>{
     /* Perlin-noise mountain: displaced cone + splat colours by height
        (grass foot, rock middle, snow top). Base radius unchanged, so
        the layout audit clearance still holds exactly. */
@@ -2840,7 +2842,7 @@ function buildWorld(){
     const cl=new THREE.Group();
     const cm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
       emissive:0x555555,emissiveIntensity:.7,
-      transparent:true,opacity:.5,flatShading:true,depthWrite:false});
+      transparent:true,opacity:.3,flatShading:true,depthWrite:false});
     ball(cl,rand(2,2.9),cm,0,.5,0).castShadow=false;
     ball(cl,rand(1.5,2.2),cm,2.2,0,.4).castShadow=false;
     ball(cl,rand(1.4,2),cm,-2.2,-.1,-.3).castShadow=false;
@@ -2848,8 +2850,8 @@ function buildWorld(){
     ball(cl,rand(.9,1.5),cm,-1,1,.5).castShadow=false;
     ball(cl,rand(1.6,2.3),cm,.2,-.55,.9).scale.y=.55;
     cl.children.forEach(m=>{m.castShadow=false;});
-    cl.position.set(rand(-190,190),rand(80,108),rand(-170,60));
-    cl.scale.setScalar(rand(.85,1.35));cl.renderOrder=3;
+    cl.position.set(rand(-230,230),rand(132,165),rand(-210,40));
+    cl.scale.setScalar(rand(.45,.7));cl.renderOrder=3;
     scene.add(cl);clouds.push(cl);decorGroups.push(cl);
     registerChunk(cl,cl.position.x,cl.position.z,900); // clouds always stream in
   }
@@ -4136,7 +4138,7 @@ function updateSky(dt){
   lampMat.emissiveIntensity=(S.unlocked.indexOf("lamps")>=0?night*2.8:night*1.5)*powerOn;
   const glow=scene.getObjectByName("nightGlow");
   if(glow)glow.intensity=night*(S.unlocked.indexOf("lamps")>=0?1.7:.85)*powerOn;
-  clouds.forEach((c,i)=>{
+  clouds.forEach((c,i)=>{c.visible=camRadius<145; /* no grey domes in Whole World */
     c.position.x+=dt*(1.1+i*.12)*Math.min(speed,2)*(weather==="Storm"?3.4:1);
     if(c.position.x>195)c.position.x=-195;
     c.children.forEach(m=>{
@@ -4162,9 +4164,9 @@ function updateSky(dt){
   if(specials.festival&&typeof refreshEventDecor==="function")refreshEventDecor();
   if(riverMesh){
     const flood=(disasterOn&&(S.disaster.type==="flood"||S.disaster.type==="tsunami"))||weather==="Rain";
-    riverMesh.scale.set(1,flood?1.25:1,1);
+    riverMesh.scale.set(1,1,flood?1.18:1);
     riverMesh.position.z=flood?31:32;
-    riverMesh.position.y=flood?.3:.22;
+    riverMesh.position.y=flood?.52:.42;
   }
   if(specials.windmillBlades)
     specials.windmillBlades.rotation.z+=dt*(weather==="Storm"?3.2:weather==="Windy"?2:1.1)*Math.min(speed,2);
@@ -6418,11 +6420,10 @@ function buildInteriorsAndWeather(){
   lightningFlash=new THREE.PointLight(0xdfeaff,0,260);
   lightningFlash.position.set(0,55,0);scene.add(lightningFlash);
   // stream waterfall from mountain side toward river (water flow)
-  const stream=new THREE.Mesh(new THREE.PlaneGeometry(4.4,72),
-    new THREE.MeshBasicMaterial({map:canvasTex("water",TEX.water,1,14),
-      color:0x54c8ff,transparent:true,opacity:.96}));
-  stream.rotation.x=-Math.PI/2;stream.rotation.z=.5;
-  stream.position.set(-64,.18,-8);stream.renderOrder=11;scene.add(stream);
+  const stream=new THREE.Mesh(new THREE.BoxGeometry(6,.6,76),
+    new THREE.MeshBasicMaterial({color:0x00aaff,fog:false}));
+  stream.rotation.y=-.5;
+  stream.position.set(-64,.45,-8);stream.renderOrder=18;scene.add(stream);
   specials.stream=stream;
   /* waterfall cascade steps on the stream (NW forest -> river) */
   for(let i=0;i<5;i++){
@@ -8029,11 +8030,10 @@ function buildIndustryDamWaste(){
   goodsTruck=buildVehicleMesh("truck",0xe4572e);scene.add(goodsTruck);
   /* --- Dam on the east river + reservoir + powerhouse --- */
   const damG=new THREE.Group();scene.add(damG);
-  reservoirMesh=new THREE.Mesh(new THREE.PlaneGeometry(46,13.5),
-    new THREE.MeshBasicMaterial({map:canvasTex("water",TEX.water,16,3),
-      color:0x54c8ff}));
-  reservoirMesh.rotation.x=-Math.PI/2;reservoirMesh.position.set(120,.38,32);
-  reservoirMesh.renderOrder=12;
+  reservoirMesh=new THREE.Mesh(new THREE.BoxGeometry(48,.65,16),
+    new THREE.MeshBasicMaterial({color:0x0099ff,fog:false}));
+  reservoirMesh.position.set(120,.45,32);
+  reservoirMesh.renderOrder=18;
   damG.add(reservoirMesh);
   const resBank=new THREE.Mesh(new THREE.PlaneGeometry(50,16),
     texMat("sand",0xffffff,18,3));
@@ -8050,10 +8050,10 @@ function buildIndustryDamWaste(){
     damGateMeshes.push(gate);
     cyl(damG,.16,.16,2.2,0x334155,96,5.9,32+off,8);
   });
-  damFlowMesh=new THREE.Mesh(new THREE.PlaneGeometry(17,10),
-    new THREE.MeshBasicMaterial({color:0x54c8ff,transparent:true,opacity:.55}));
-  damFlowMesh.rotation.x=-Math.PI/2;damFlowMesh.position.set(86,.26,32);
-  damFlowMesh.renderOrder=13;damG.add(damFlowMesh);
+  damFlowMesh=new THREE.Mesh(new THREE.BoxGeometry(19,.6,12),
+    new THREE.MeshBasicMaterial({color:0x00bbff,transparent:true,opacity:.9,fog:false}));
+  damFlowMesh.position.set(86,.5,32);
+  damFlowMesh.renderOrder=19;damG.add(damFlowMesh);
   for(let i=0;i<5;i++){ // white foam below gates
     const f=ball(damG,.7,0xffffff,92.5-i*1.6,.35,29.5+i*1.3);
     f.scale.y=.4;f.castShadow=false;f.userData.foam=true;
@@ -8765,7 +8765,7 @@ function updateNewWorldVisuals(dt){
     damFlowMesh.material.opacity=.35+dam.gates*.45;
     damFlowMesh.scale.x=.55+dam.gates*.8;
   }
-  if(reservoirMesh)reservoirMesh.position.y=.12+dam.level/100*.42;
+  if(reservoirMesh)reservoirMesh.position.y=.3+dam.level/100*.3;
   // goods truck factory <-> market, garbage truck rounds
   const truckRoute=(mesh,t,route,speed)=>{
     if(!mesh||typeof routePoint!=="function")return;
@@ -9533,16 +9533,36 @@ function fpsTick(dt){
   }
 }
 
+
+/* Deep-visual v6: HTML core labels always readable, projected from 3D. */
+const CORE_LABELS=[["Village Square",0,2,9],["School",-6,-26,10],["Market Street",55,13,9],["Hospital",58,-24,10],["Farm Fields",-56,12,9],["Lake",-58,64,9],["River",0,32,9],["College Campus",-42,-52,10],["Temple",-30,-2,10],["Village Bank",36,-9,10],["Pasture",42,68,9],["East Town",155,-35,12],["West Town",-155,55,12],["River Dam",102,32,11]];
+let coreLabelEls=null;
+function updateCoreLabels(){
+  const host=$("placeLabels"),canvas=$("world");
+  if(!host||!canvas||!camera||typeof THREE==="undefined")return;
+  if(!coreLabelEls){coreLabelEls=CORE_LABELS.map(L=>{const d=document.createElement("div");d.className="place-label";d.textContent=L[0];host.appendChild(d);return d;});}
+  const w=canvas.clientWidth,h=canvas.clientHeight,placed=[];
+  CORE_LABELS.forEach((L,i)=>{
+    const el=coreLabelEls[i];
+    const stage=mapStageNow();
+    if((L[0]==="East Town"&&stage<3)||(L[0]==="West Town"&&stage<4)){el.style.display="none";return;}
+    const v=new THREE.Vector3(L[1],L[3],L[2]).project(camera);
+    if(v.z>1||v.x<-1.02||v.x>1.02||v.y<-1.02||v.y>1.02){el.style.display="none";return;}
+    const x=(v.x*.5+.5)*w,y=(-v.y*.5+.5)*h;
+    if(placed.some(q=>Math.abs(q[0]-x)<118&&Math.abs(q[1]-y)<26)){el.style.display="none";return;}
+    placed.push([x,y]);el.style.display="block";el.style.left=x+"px";el.style.top=y+"px";
+  });
+}
 /* ============================ camera ============================ */
-let camTheta=.25,camPhi=1.02,camRadius=118; /* wide home frame: river/farm/lake/pasture + all core places visible, black roads still ~20px+ */
+let camTheta=.32,camPhi=.86,camRadius=106; /* wide home frame: river/farm/lake/pasture + all core places visible, black roads still ~20px+ */
 let camTarget=null,freeTarget=null;
 function finiteOr(v,fallback){return (typeof v==="number"&&isFinite(v))?v:fallback;}
 function sanitizeCamera(){
-  camTheta=finiteOr(camTheta,.55)%(Math.PI*2);
-  camPhi=clamp(finiteOr(camPhi,1.02),.30,1.32);
-  camRadius=clamp(finiteOr(camRadius,118),7,Math.max(60,maxCamRadius()));
+  camTheta=finiteOr(camTheta,.32)%(Math.PI*2);
+  camPhi=clamp(finiteOr(camPhi,.86),.30,1.32);
+  camRadius=clamp(finiteOr(camRadius,106),7,Math.max(60,maxCamRadius()));
   if(!camTarget||!isFinite(camTarget.x)||!isFinite(camTarget.y)||!isFinite(camTarget.z))
-    camTarget=new THREE.Vector3(0,2,20);
+    camTarget=new THREE.Vector3(0,2,16);
   const b=mapBounds();
   camTarget.x=clamp(camTarget.x,-b.hw,b.hw);
   camTarget.y=clamp(camTarget.y,.5,12);
@@ -9554,9 +9574,9 @@ function sanitizeCamera(){
 function resetView(){
   followId=null;freeTarget=null;
   const rel=$("btnRelease");if(rel)rel.style.display="none";
-  camTheta=.25;camPhi=1.02;camRadius=(window.innerWidth<window.innerHeight?118:100);
-  if(camera){camera.fov=60;camera.updateProjectionMatrix();}
-  camTarget=new THREE.Vector3(0,2,20);
+  camTheta=.32;camPhi=.86;camRadius=(window.innerWidth<window.innerHeight?118:106);
+  if(camera){camera.fov=58;camera.updateProjectionMatrix();}
+  camTarget=new THREE.Vector3(0,2,16);
   sanitizeCamera();resizeWorld();
   if(camera)updateCamera(1);
 }
@@ -9569,7 +9589,7 @@ function updateCamera(dt){
   const goal=followOk?
     new THREE.Vector3(followed.x,1.7*scaleOf(followed.age),followed.z):
     freeTarget?new THREE.Vector3(freeTarget.x,2,freeTarget.z):
-    new THREE.Vector3(0,2,20);
+    new THREE.Vector3(0,2,16);
   camTarget.lerp(goal,Math.min(1,Math.max(.02,finiteOr(dt,.016))*3.2));
   sanitizeCamera();
   camera.position.set(
@@ -9801,7 +9821,12 @@ function init(){
   window.addEventListener("orientationchange",()=>setTimeout(resizeWorld,80));
   if(window.visualViewport)window.visualViewport.addEventListener("resize",resizeWorld);
   if(window.ResizeObserver)new ResizeObserver(resizeWorld).observe(document.querySelector(".worldbox"));
-  resetView();
+  try{ /* camera migration v6: old saved framing can never override */
+    if(localStorage.getItem("aiciv_camera_version")!=="6"){
+      ["aiciv_camera","aiciv_cam","camera","camRadius","camTheta","camPhi"].forEach(k=>localStorage.removeItem(k));
+      localStorage.setItem("aiciv_camera_version","6");
+    }}catch(e){}
+  resetView();updateCoreLabels();
   setTimeout(()=>{safeStep("firstSky",()=>updateSky(0));renderVillageFrameNow();},60);
 
   $("btnSound").onclick=()=>toggleSound();
@@ -10022,6 +10047,7 @@ function init(){
     if(frameCount%30===0)safeStep("resize",resizeWorld);
     if(qualityLevel>0||frameCount%5===0)safeStep("sky",()=>updateSky(qualityLevel===0?dt*5:dt));
     safeStep("camera",()=>updateCamera(dt));
+    if(frameCount%3===0)safeStep("labels",updateCoreLabels);
     if(S.disaster&&S.disaster.phase==="active"&&S.disaster.type==="earthquake"){
       camera.position.x+=Math.sin(now*.09)*.35;
       camera.position.y+=Math.cos(now*.11)*.28;
@@ -10525,10 +10551,10 @@ function wholeWorldView(){
   const rel=$("btnRelease");if(rel)rel.style.display="none";
   const stage=mapStageNow();
   const geo=(S.civ&&S.civ.geo)||0;
-  freeTarget=geo>=5?{x:0,z:-20}:geo>=1?{x:0,z:0}:{x:0,z:12};
-  camTheta=.28;camPhi=1.04; /* whole world: core + East/West Town + river/farm/lake/pasture all in frame */
-  camRadius=geo>=5?300:geo>=1?262:[196,216,240,272][stage-1]||196;
-  if(camera){camera.fov=60;camera.updateProjectionMatrix();}
+  freeTarget=geo>=5?{x:0,z:-20}:geo>=1?{x:0,z:0}:{x:0,z:6};
+  camTheta=.3;camPhi=.76; /* whole world: core + East/West Town + river/farm/lake/pasture all in frame */
+  camRadius=geo>=5?228:geo>=1?205:[132,148,168,188][stage-1]||132;
+  if(camera){camera.fov=58;camera.updateProjectionMatrix();}
   camTarget=new THREE.Vector3(freeTarget.x,2,freeTarget.z);
   sanitizeCamera();resizeWorld();
   if(camera)updateCamera(1);
@@ -11034,7 +11060,7 @@ function wfScan(){
       /* parent group visibility still applies (future signs stay
          hidden until unlock); also hide far/clustered signs */
       const core=["Village Square","Market Street","School","Hospital","Farm Fields","Lake","River","College Campus","Temple","Village Bank","Pasture"].indexOf(sp.userData.signText)>=0;
-      sp.visible=core?(camRadius>58&&d<300):(d<62&&camRadius<88);
+      sp.visible=core?false:(d<62&&camRadius<88); /* core = HTML labels v6 */
       const sc=clamp(camRadius/88,.6,1.45);
       sp.scale.set(10.8*sc,2.02*sc,1);
     });
