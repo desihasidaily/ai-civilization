@@ -36,13 +36,13 @@ h1 .ai{color:var(--cyan)}h1 .civ{color:var(--gold)}
 .hud{position:absolute;left:10px;top:10px;background:rgba(10,16,36,.72);border:1px solid rgba(120,150,255,.35);border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.45;pointer-events:none;max-width:78%}
 .hud b{color:var(--gold)}
 .hud .small{color:#c6d2f5;font-size:11.5px}
-.controls{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:7px}
-.controls button,.btn{background:rgba(18,26,51,.88);color:var(--text);border:1px solid var(--line);padding:8px 13px;border-radius:999px;font-size:13px;cursor:pointer;font-weight:600}
+.controls{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:7px;z-index:7;pointer-events:auto}
+.controls button,.btn{background:rgba(18,26,51,.88);color:var(--text);border:1px solid var(--line);padding:10px 14px;min-height:40px;border-radius:999px;font-size:13px;cursor:pointer;font-weight:600;touch-action:manipulation;-webkit-tap-highlight-color:transparent;pointer-events:auto;position:relative;z-index:7}
 .controls button:hover,.btn:hover{border-color:var(--cyan)}
 .btn.gold{background:var(--gold);color:#231a00;border-color:var(--gold)}
 .hint{position:absolute;left:10px;bottom:10px;background:rgba(10,16,36,.66);border-radius:999px;padding:6px 12px;font-size:11.5px;color:#dbe4ff;pointer-events:none}
-#minimap{position:absolute;right:10px;bottom:10px;width:148px;height:116px;border-radius:12px;border:1px solid rgba(120,150,255,.45);background:#3f7d3a;cursor:pointer;opacity:.94}
-.soundrow{display:flex;align-items:center;gap:6px;background:rgba(18,26,51,.88);border:1px solid var(--line);border-radius:999px;padding:5px 10px}
+#minimap{position:absolute;right:10px;bottom:10px;width:148px;height:116px;border-radius:12px;border:1px solid rgba(120,150,255,.45);background:#3f7d3a;cursor:pointer;opacity:.94;z-index:6;touch-action:none;-webkit-tap-highlight-color:transparent}
+.soundrow{display:flex;align-items:center;gap:6px;background:rgba(18,26,51,.88);border:1px solid var(--line);border-radius:999px;padding:5px 10px;touch-action:manipulation;pointer-events:auto;position:relative;z-index:7}
 .soundrow input{width:64px;accent-color:var(--gold)}
 @media(max-width:640px){#minimap{width:104px;height:82px}.hint{display:none}}
 #fallback{display:none;padding:34px 20px;text-align:center;color:#123;background:#cfe6f7;font-size:15px;line-height:1.6}
@@ -115,7 +115,7 @@ h1 .ai{color:var(--cyan)}h1 .civ{color:var(--gold)}
 .placepanel .person{background:rgba(24,34,67,.85);border:1px solid var(--line);border-radius:9px;padding:6px 9px;text-align:left;color:var(--text);font:inherit;cursor:pointer}
 .placepanel .person small{color:var(--muted);display:block}
 .nowlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
-.nowitem{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;text-align:left;color:var(--text);font:inherit;cursor:pointer;line-height:1.45;font-size:13.5px}
+.nowitem{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:12px;text-align:left;color:var(--text);font:inherit;cursor:pointer;line-height:1.45;font-size:13.5px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:44px}
 .nowitem b{color:var(--gold);display:block}
 .nowitem:hover,.placepanel .person:hover{border-color:var(--cyan)}
 footer{text-align:center;color:var(--muted);font-size:12.5px;padding:20px 14px 34px;line-height:1.65;max-width:900px;margin:0 auto}
@@ -2035,12 +2035,18 @@ function buildWorld(){
   peopleGroup=new THREE.Group();scene.add(peopleGroup);
 
   // sun, moon, stars, clouds
-  sunMesh=new THREE.Mesh(new THREE.SphereGeometry(9,18,14),
-    new THREE.MeshBasicMaterial({color:0xffdf6b}));
-  scene.add(sunMesh);
-  moonMesh=new THREE.Mesh(new THREE.SphereGeometry(6,18,14),
-    new THREE.MeshBasicMaterial({color:0xf4f1de}));
-  scene.add(moonMesh);
+  // Sun/moon are small discs far away in the sky. They start far from
+  // the village (never at 0,0,0) so even the very first frame, or a
+  // frame where a subsystem hiccups, can never show a giant yellow
+  // ball sitting over the map.
+  sunMesh=new THREE.Mesh(new THREE.SphereGeometry(4.2,18,14),
+    new THREE.MeshBasicMaterial({color:0xffdf6b,fog:false,depthWrite:false}));
+  sunMesh.position.set(190,150,-320);sunMesh.renderOrder=-2;
+  sunMesh.frustumCulled=false;scene.add(sunMesh);
+  moonMesh=new THREE.Mesh(new THREE.SphereGeometry(3,18,14),
+    new THREE.MeshBasicMaterial({color:0xf4f1de,fog:false,depthWrite:false}));
+  moonMesh.position.set(-170,140,-330);moonMesh.renderOrder=-2;
+  moonMesh.frustumCulled=false;scene.add(moonMesh);
   const starGeo=new THREE.BufferGeometry();const starPos=[];
   for(let i=0;i<420;i++){
     const a=rand(0,6.28),e=rand(.12,1.35),r=390;
@@ -2048,7 +2054,7 @@ function buildWorld(){
   }
   starGeo.setAttribute("position",new THREE.Float32BufferAttribute(starPos,3));
   stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffffff,size:1.15,
-    transparent:true,opacity:0}));
+    transparent:true,opacity:0,fog:false,depthWrite:false}));
   scene.add(stars);
   for(let i=0;i<14;i++){
     const cl=new THREE.Group();
@@ -2941,8 +2947,11 @@ function updateSky(dt){
   scene.fog.color.copy(sky);
   scene.fog.near=weather==="Fog"?30:150;
   scene.fog.far=weather==="Fog"?220:stageDef(mapStageNow()).fog;
-  const sunX=Math.cos(sunA)*300,sunY=Math.sin(sunA)*240-8;
-  sunMesh.position.set(sunX,Math.max(sunY,-30),-190);
+  const sunX=Math.cos(sunA)*340,sunY=Math.sin(sunA)*260-10;
+  // Capped sky distance: always hundreds of units away, radius 4.2,
+  // so it stays a small sun disc and can never cover the village.
+  sunMesh.position.set(sunX,Math.max(sunY,-40),-330);
+  sunMesh.scale.setScalar(1);
   sunMesh.visible=h>5.6&&h<19;
   const focusX=camTarget?camTarget.x:0,focusZ=camTarget?camTarget.z:0;
   sunLight.position.set(focusX+sunX*.55,Math.max(sunY*.6,10),focusZ-90);
@@ -2952,8 +2961,9 @@ function updateSky(dt){
   sunLight.color.set(h<8||h>17?0xffc38a:0xfff2d8);
   hemiLight.intensity=.2+clamp(daylight,0,1)*.68*cloudDim;
   const moonH=h>=18.5?(h-18.5)/11.5:(h+5.5)/11.5;
-  moonMesh.position.set(Math.cos(moonH*Math.PI)*280,
-    Math.sin(moonH*Math.PI)*205+16,-195);
+  moonMesh.position.set(Math.cos(moonH*Math.PI)*320,
+    Math.sin(moonH*Math.PI)*230+18,-335);
+  moonMesh.scale.setScalar(1);
   moonMesh.visible=h>=18.5||h<6;
   const night=h>=19.5||h<5.5?1:h>=18.5?(h-18.5):h<6.5?clamp((6.5-h),0,1):0;
   stars.material.opacity=night*.95*(weather==="Rain"||weather==="Cloudy"?.15:1);
@@ -6213,7 +6223,13 @@ const LAYOUT_FIELDS=[["West farm field",-64,12,26,16],
 function boxOverlap(a,b){
   return Math.abs(a[1]-b[1])<(a[3]+b[3])/2&&Math.abs(a[2]-b[2])<(a[4]+b[4])/2;
 }
+let layoutAuditCache=null,layoutAuditAt=0;
 function layoutAudit(){
+  // Layout is static per stage; recomputing every second is wasted
+  // work on iPad. Cache for 15s (stage is part of the key).
+  const stageKey=mapStageNow();
+  if(layoutAuditCache&&layoutAuditCache.stageKey===stageKey&&
+     Date.now()-layoutAuditAt<15000)return layoutAuditCache.result;
   const issues=[];
   const houses=HOUSE_PLOTS.map((p,i)=>["House "+(i+1),p[0],p[1],4.2,4.0]);
   const all=LAYOUT_OBJECTS.concat(houses);
@@ -6238,11 +6254,14 @@ function layoutAudit(){
       issues.push(o[0]+" inside pasture fence");
   });
   const b=mapBounds();
-  return {issues:issues,checked:all.length,
+  const result={issues:issues,checked:all.length,
     mapWidth:b.hw*2,mapHeight:b.hh*2,
     exceptions:["people/pets on paths","boats on lake","bridges over river",
       "paths/plazas on ground","interior furniture inside buildings",
       "pasture barn inside pasture fence"]};
+  layoutAuditCache={stageKey:stageKey,result:result};
+  layoutAuditAt=Date.now();
+  return result;
 }
 
 /* ============================ UI ============================ */
@@ -6786,12 +6805,24 @@ function renderVillageFrameSoon(){
   setTimeout(renderVillageFrameNow,60);
   setTimeout(renderVillageFrameNow,180);
 }
+let lastSubsystemError="";
+function safeStep(name,fn){
+  // One broken subsystem must never freeze the live world, clock,
+  // camera or controls. Log once per distinct error, keep going.
+  try{return fn();}
+  catch(e){
+    const msg=name+":"+(e&&e.message?e.message:e);
+    if(msg!==lastSubsystemError){lastSubsystemError=msg;
+      if(typeof console!=="undefined")console.warn("AI Civilization subsystem skipped:",msg);}
+    return undefined;
+  }
+}
 function setupControls(){
   const canvas=$("world");
   const pointers=new Map();
   let lastPinch=0,downAt=0,downX=0,downY=0,moved=0;
   canvas.addEventListener("pointerdown",e=>{
-    canvas.setPointerCapture(e.pointerId);
+    try{canvas.setPointerCapture(e.pointerId);}catch(err){}
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pointers.size===1){downAt=Date.now();downX=e.clientX;downY=e.clientY;moved=0;}
     if(pointers.size===2){
@@ -6822,6 +6853,8 @@ function setupControls(){
   }
   canvas.addEventListener("pointerup",endPointer);
   canvas.addEventListener("pointercancel",e=>pointers.delete(e.pointerId));
+  canvas.addEventListener("gesturestart",e=>e.preventDefault());
+  canvas.addEventListener("touchmove",e=>{if(e.cancelable)e.preventDefault();},{passive:false});
   canvas.addEventListener("wheel",e=>{
     e.preventDefault();
     camRadius=clamp(camRadius*(e.deltaY>0?1.1:.9),7,maxCamRadius());
@@ -6907,7 +6940,7 @@ function drawMinimap(){
 }
 function setupMinimap(){
   const cv=$("minimap");if(!cv)return;
-  cv.addEventListener("pointerdown",e=>{
+  cv.addEventListener("pointerdown",e=>{e.preventDefault();
     const r=cv.getBoundingClientRect();
     const bounds=mapBounds();
     const x=((e.clientX-r.left)/r.width-.5)*bounds.hw*2;
@@ -6978,8 +7011,9 @@ function init(){
   }
   lastHomes=applyUnlocks(false);
   S.started=true;
-  renderFeed();renderStats();renderAgents();renderCard();renderRecords();
-  renderNowPanel();
+  safeStep("renderFeed",renderFeed);safeStep("renderStats",renderStats);
+  safeStep("renderAgents",renderAgents);safeStep("renderCard",renderCard);
+  safeStep("renderRecords",renderRecords);safeStep("renderNowPanel",renderNowPanel);
   $("placeClose").onclick=()=>{selectedPlace=null;$("placePanel").style.display="none";};
   $("nowList").addEventListener("click",e=>{
     const btn=e.target.closest("[data-place]");
@@ -6995,7 +7029,7 @@ function init(){
   if(window.visualViewport)window.visualViewport.addEventListener("resize",resizeWorld);
   if(window.ResizeObserver)new ResizeObserver(resizeWorld).observe(document.querySelector(".worldbox"));
   resetView();
-  setTimeout(()=>{resizeWorld();updateCamera(1);renderer.render(scene,camera);},60);
+  setTimeout(()=>{safeStep("firstSky",()=>updateSky(0));renderVillageFrameNow();},60);
 
   $("btnSound").onclick=()=>toggleSound();
   $("volSound").oninput=e=>{
@@ -7161,11 +7195,11 @@ function init(){
     // LIVE ONLY: the simulation always advances at x1. There is no
     // pause and no speed control anywhere in the UI.
     simNow+=dt;
-    tickSim(dt);
-    updatePeople(dt);
-    updateVehicles(dt);
-    updateAnimals(dt);
-    updatePets(dt);
+    safeStep("tickSim",()=>tickSim(dt));
+    safeStep("updatePeople",()=>updatePeople(dt));
+    safeStep("updateVehicles",()=>updateVehicles(dt));
+    safeStep("updateAnimals",()=>updateAnimals(dt));
+    safeStep("updatePets",()=>updatePets(dt));
     if(movieMode){
       camTheta+=dt*.045;
       // Keep the movie camera framing ground/buildings/people:
@@ -7186,22 +7220,22 @@ function init(){
       }
       sanitizeCamera();
     }
-    if(typeof updateInteriorsWeather==="function")updateInteriorsWeather(dt);
+    if(typeof updateInteriorsWeather==="function")safeStep("interiors",()=>updateInteriorsWeather(dt));
     [2,3,4].forEach(n=>{
       const cg=constructionGroups[n];
       if(cg&&cg.visible&&cg.userData.crane)
         cg.userData.crane.rotation.y=Math.sin(now/2400+n)*.7;
     });
-    resizeWorld();
-    updateSky(dt);
-    updateCamera(dt);
+    safeStep("resize",resizeWorld);
+    safeStep("sky",()=>updateSky(dt));
+    safeStep("camera",()=>updateCamera(dt));
     if(S.disaster&&S.disaster.phase==="active"&&S.disaster.type==="earthquake"){
       camera.position.x+=Math.sin(now*.09)*.35;
       camera.position.y+=Math.cos(now*.11)*.28;
     }
     if(S.disaster&&S.disaster.phase==="active"&&S.disaster.type==="cyclone")
       camTheta+=dt*.012;
-    updateSound(dt);
+    safeStep("sound",()=>updateSound(dt));
     try{renderer.render(scene,camera);}
     catch(e){
       lastCanvasW=0;lastCanvasH=0;resizeWorld();sanitizeCamera();
@@ -7213,9 +7247,9 @@ function init(){
     if(uiAcc>1){uiAcc=0;try{lastHomes=applyUnlocks(false);renderStats();
       drawMinimap();if(selectedPlace)renderPlacePanel();}catch(e){
       try{updateClockHUD(true);}catch(e2){}}}
-    if(cardAcc>2.5){cardAcc=0;renderCard();renderNowPanel();}
-    if(listAcc>4){listAcc=0;renderAgents();}
-    if(saveAcc>8){saveAcc=0;serialize();}
+    if(cardAcc>2.5){cardAcc=0;safeStep("card",renderCard);safeStep("now",renderNowPanel);}
+    if(listAcc>4){listAcc=0;safeStep("agents",renderAgents);}
+    if(saveAcc>8){saveAcc=0;safeStep("save",serialize);}
   }
   updateClockHUD(true);
   setInterval(()=>{try{updateClockHUD();}catch(e){}},500);
