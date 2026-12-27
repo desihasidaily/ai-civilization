@@ -329,9 +329,22 @@ function labelScaleForRadius(r){return clamp((r||40)/27,1,7.6);}
 function selectLabelIds(list,cx,cz,limit){
   return (list||[]).filter(a=>a&&a.alive!==false)
     .slice().sort((p,q)=>(Math.hypot(p.x-cx,p.z-cz)-Math.hypot(q.x-cx,q.z-cz))||p.id-q.id)
-    .slice(0,limit||14).map(a=>a.id);
+    .slice(0,Math.min(limit||14,(typeof qualityLevel!=="undefined"&&qualityLevel===0)?8:14)).map(a=>a.id);
 }
 function isSquareNightHour(h){return h>=20||h<6.5;}
+/* Physical occupancy only: sleeping / inside-home people are never
+   "at" an outdoor place even if their home plot touches its apron,
+   and a stale assignment never counts as presence. */
+function physicallyAtOutdoorPlace(a){
+  return !!a&&a.alive!==false&&!a.sleeping&&a.inside!=="home"&&
+    !(a.bathroomUntil>0&&a._now!=null&&a.bathroomUntil>a._now);
+}
+function squarePhysical(a){
+  if(!physicallyAtOutdoorPlace(a))return 0;
+  if(a.x>=-9&&a.x<=9&&a.z>=-6&&a.z<=10)return 2;
+  if(a.x>=-13.5&&a.x<=13.5&&a.z>=-10.5&&a.z<=14.5)return 1;
+  return 0;
+}
 /* Dancing = physically INSIDE the square footprint, arrived, awake,
    daytime. Travelling/outside people are never counted dancing. */
 function dancingInSquare(insideList,h){
@@ -862,8 +875,9 @@ let plazaMat,pathMats=[];
 const matCache={};
 function mat(color,opts){
   const key=color+"_"+(opts&&opts.e?opts.e:0);
-  if(!matCache[key])matCache[key]=new THREE.MeshStandardMaterial(
-    Object.assign({color:color,roughness:.85,metalness:0},opts||{}));
+  if(!matCache[key]){const o=Object.assign({color:color},opts||{});
+    delete o.roughness;delete o.metalness;
+    matCache[key]=new THREE.MeshLambertMaterial(o);}
   return matCache[key];
 }
 /* ---- procedural canvas textures (code-drawn, no image files) ---- */
@@ -1024,9 +1038,8 @@ const TEX={
 const texMatCache={};
 function texMat(name,color,rx,ry){
   const key=name+"_"+color+"_"+(rx||1)+"_"+(ry||1);
-  if(!texMatCache[key])texMatCache[key]=new THREE.MeshStandardMaterial({
-    map:canvasTex(name,TEX[name],rx||1,ry||1),color:color==null?0xffffff:color,
-    roughness:.92,metalness:0});
+  if(!texMatCache[key])texMatCache[key]=new THREE.MeshLambertMaterial({
+    map:canvasTex(name,TEX[name],rx||1,ry||1),color:color==null?0xffffff:color});
   return texMatCache[key];
 }
 const geoCache={};
@@ -1037,24 +1050,24 @@ function box(parent,w,h,d,color,x,y,z,ry){
   const m=new THREE.Mesh(cachedGeo("b"+w+"_"+h+"_"+d,()=>new THREE.BoxGeometry(w,h,d)),
     typeof color==="object"?color:mat(color));
   m.position.set(x||0,y||0,z||0);if(ry)m.rotation.y=ry;
-  m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+  m.castShadow=(w*h*d)>2.2;m.receiveShadow=(w*d)>6;parent.add(m);return m;
 }
 function cyl(parent,rt,rb,h,color,x,y,z,seg){
   const m=new THREE.Mesh(cachedGeo("c"+rt+"_"+rb+"_"+h+"_"+(seg||12),
-    ()=>new THREE.CylinderGeometry(rt,rb,h,seg||12)),
+    ()=>new THREE.CylinderGeometry(rt,rb,h,Math.min(seg||10,10))),
     typeof color==="object"?color:mat(color));
-  m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+  m.position.set(x||0,y||0,z||0);m.castShadow=(rt*h)>1.6;m.receiveShadow=false;parent.add(m);return m;
 }
 function cone(parent,r,h,color,x,y,z,seg){
   const m=new THREE.Mesh(cachedGeo("k"+r+"_"+h+"_"+(seg||14),
-    ()=>new THREE.ConeGeometry(r,h,seg||14)),
+    ()=>new THREE.ConeGeometry(r,h,Math.min(seg||12,12))),
     typeof color==="object"?color:mat(color));
-  m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+  m.position.set(x||0,y||0,z||0);m.castShadow=(r*h)>3;m.receiveShadow=false;parent.add(m);return m;
 }
 function ball(parent,r,color,x,y,z){
-  const m=new THREE.Mesh(cachedGeo("s"+r,()=>new THREE.SphereGeometry(r,14,11)),
+  const m=new THREE.Mesh(cachedGeo("s"+r,()=>new THREE.SphereGeometry(r,10,8)),
     typeof color==="object"?color:mat(color));
-  m.position.set(x||0,y||0,z||0);m.castShadow=true;parent.add(m);return m;
+  m.position.set(x||0,y||0,z||0);m.castShadow=r>1.1;parent.add(m);return m;
 }
 /* SPATIAL PLAN (27 Dec 2026 layout rethink)
    Centre: square/temple/fountain. Residential ring around centre with
@@ -1418,6 +1431,60 @@ function limbBetween(mesh,a,b){
   mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
     new THREE.Vector3(dx/len,dy/len,dz/len));
 }
+/* Static instancing: after world build, repeated static meshes with
+   same geometry+material under always-visible parents become one
+   InstancedMesh each. Dynamic/toggled groups (stage, locked, decor,
+   interiors, people, vehicles, animals, event, chunks) are skipped,
+   so unlocks/animations keep working. */
+let perfStats={meshesBefore:0,meshesAfter:0,instanced:0,drawCalls:0};
+function instanceStaticMeshes(){
+  if(!scene||typeof THREE==="undefined"||!THREE.InstancedMesh)return perfStats;
+  scene.updateMatrixWorld(true);
+  const skip=new Set();
+  const mark=g=>{if(g)g.traverse(o=>skip.add(o));};
+  [peopleGroup,graveGroup,puddleGroup].forEach(mark);
+  Object.values(specials||{}).forEach(mark);
+  Object.values(stageGroups||{}).forEach(mark);
+  Object.values(lockedGroups||{}).forEach(mark);
+  Object.values(constructionGroups||{}).forEach(mark);
+  (decorGroups||[]).forEach(mark);(interiorGroups||[]).forEach(mark);
+  (houseRoofs||[]).forEach(mark);(clouds||[]).forEach(mark);
+  (vehicles||[]).forEach(v=>mark(v.mesh||v.group));
+  (animals3d||[]).forEach(a=>mark(a.mesh));
+  (birds3d||[]).forEach(a=>mark(a.mesh));(bugs3d||[]).forEach(a=>mark(a.mesh));
+  (fish3d||[]).forEach(a=>mark(a.mesh));(CHUNKS||[]).forEach(mark);
+  if(typeof petMeshes!=="undefined")petMeshes.forEach(pm=>mark(pm.mesh));
+  const groups=new Map();let before=0;
+  scene.traverse(o=>{if(o.isMesh)before++;});
+  const candidates=[];
+  scene.traverse(o=>{
+    if(!o.isMesh||o.isInstancedMesh||skip.has(o))return;
+    if(!o.parent||o.parent!==scene)return; /* top-level static only: safe */
+    if(o.material&&o.material.transparent)return;
+    if(o.userData&&(o.userData.dynamic||o.userData.chunk))return;
+    candidates.push(o);
+  });
+  candidates.forEach(o=>{
+    const k=o.geometry.uuid+"|"+(o.material.uuid||"")+"|"+(o.castShadow?1:0);
+    if(!groups.has(k))groups.set(k,[]);
+    groups.get(k).push(o);
+  });
+  let instanced=0;
+  groups.forEach(list=>{
+    if(list.length<6)return;
+    const first=list[0];
+    const im=new THREE.InstancedMesh(first.geometry,first.material,list.length);
+    list.forEach((o,i)=>{im.setMatrixAt(i,o.matrixWorld);});
+    im.castShadow=first.castShadow;im.receiveShadow=first.receiveShadow;
+    im.instanceMatrix.needsUpdate=true;
+    scene.add(im);
+    list.forEach(o=>{scene.remove(o);instanced++;});
+  });
+  let after=0;scene.traverse(o=>{if(o.isMesh)after++;});
+  perfStats={meshesBefore:before,meshesAfter:after,instanced:instanced,drawCalls:0};
+  if(typeof window!=="undefined")window.__civPerf=perfStats;
+  return perfStats;
+}
 /* Chunk streaming: world split into chunks around the camera; far
    chunks hide low-detail decor, near chunks show full detail. New
    far zones register their own chunk, so growth stays endless
@@ -1433,7 +1500,7 @@ let chunkTimer=0,chunkActive=0;
 function updateChunks(dt){
   chunkTimer-=dt;if(chunkTimer>0)return;chunkTimer=qualityLevel===0?.9:.5;
   if(!camTarget)return;
-  const range=qualityLevel===2?300:qualityLevel===1?215:150;
+  const range=qualityLevel===2?260:qualityLevel===1?180:115;
   chunkActive=0;
   CHUNKS.forEach(obj=>{
     const c=obj.userData.chunk;if(!c)return;
@@ -2030,9 +2097,9 @@ function buildWorld(){
   camera.position.set(35,72,58);camera.lookAt(0,2,2);
   const canvas=$("world");
   renderer=new THREE.WebGLRenderer({canvas:canvas,
-    antialias:(window.devicePixelRatio||1)<1.5,
+    antialias:false,
     powerPreference:"high-performance"});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.15));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,.9));
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputEncoding=THREE.sRGBEncoding;
@@ -6220,7 +6287,28 @@ const PLACE_FOOT={industry:[74,94,40,60],dam:[89,111,22,51],
   cityhospital:[165,179,-57,-43],police:[20,33,-19,-7],bank:[30,43,-16,-4],
   hospital:[50,66,-30,-18],jail:[26,38,-8,3],
   square:[-9,9,-6,10],market:[46,65,6,21],farm:[-72,-40,2,26]};
+function reconcileOccupancy(){
+  const h=hourNow();
+  aliveAgents().forEach(a=>{
+    if(a._wfPlace&&a._wfUntil<=simNow){a._wfPlace=null;a._wfUntil=0;a._animPending=null;}
+    if(a.duty&&a.duty.until<=simNow)a.duty=null;
+    const homeBound=a.sleeping||a.inside==="home";
+    if(homeBound){
+      if(a._wfPlace==="square")a._wfPlace=null;
+      if(a.duty&&a.duty.placeKey==="square")a.duty=null;
+      if(a.placeKey==="square")a.placeKey="homes";
+      if(a._anim&&["dance","clap","wave"].indexOf(a._anim)>=0)a._anim=null;
+      a._animPending=null;
+    }
+    if(isSquareNightHour(h)&&a._wfPlace==="square"&&!S.disaster&&!S.fight){
+      a._wfPlace=null;a._animPending=null;
+      if(a.duty&&a.duty.placeKey==="square")a.duty=null;
+      if(a._anim&&["dance","clap","wave"].indexOf(a._anim)>=0)a._anim=null;
+    }
+  });
+}
 function placeCount(key){
+  reconcileOccupancy();
   const p=PLACES[key];
   if(!p)return {key:key,label:key,people:[],inside:[],outside:[],travelling:[],total:0};
   const foot=PLACE_FOOT[key],inside=[],outside=[],travelling=[];
@@ -6228,6 +6316,10 @@ function placeCount(key){
   const inOtherFoot=a=>Object.keys(PLACE_FOOT).some(k=>k!==key&&inBox(a,PLACE_FOOT[k],0));
   aliveAgents().forEach(a=>{
     const d=Math.hypot(a.x-p.x,a.z-p.z);
+    /* Sleeping/inside-home: counted only at homes (or hospital/jail
+       when admitted/inmate), never ghosting square/market/etc. */
+    if((a.sleeping||a.inside==="home")&&key!=="homes"&&
+       !(key==="hospital"&&a._hjPatient)&&!(key==="jail"&&a.inJail))return;
     let isIn=false,isNear=false;
     if(key==="homes"){
       /* Physical: inside = at own home plot now. A stale inside flag
@@ -6236,6 +6328,8 @@ function placeCount(key){
       const hd=Math.hypot(a.x-hp.x,a.z-hp.z);
       isIn=hd<=3;
       isNear=!isIn&&hd<=5&&!inOtherFoot(a);
+    }else if(key==="square"){
+      const sq=squarePhysical(a);isIn=sq===2;isNear=sq===1;
     }else if(foot){
       isIn=inBox(a,foot,0);
       /* Nearby = physical apron around this place only. A radius
@@ -8866,12 +8960,12 @@ function applyQuality(level){
   qualityLevel=clamp(level,0,2);
   if(!renderer)return;
   const dpr=window.devicePixelRatio||1;
-  renderer.setPixelRatio(qualityLevel===2?Math.min(dpr,1.35):
-    qualityLevel===1?Math.min(dpr,1):.7);
+  renderer.setPixelRatio(qualityLevel===2?Math.min(dpr,1.2):
+    qualityLevel===1?Math.min(dpr,.9):.55);
   if(sunLight){
     sunLight.castShadow=qualityLevel>0;
     const size=qualityLevel===2?1024:512;
-    const ext=qualityLevel===2?150:qualityLevel===1?110:80;
+    const ext=qualityLevel===2?120:qualityLevel===1?85:60;
     sunLight.shadow.camera.left=-ext;sunLight.shadow.camera.right=ext;
     sunLight.shadow.camera.top=ext;sunLight.shadow.camera.bottom=-ext;
     sunLight.shadow.camera.updateProjectionMatrix();
@@ -8891,7 +8985,7 @@ function applyQuality(level){
   if(typeof foamStrips!=="undefined")foamStrips.forEach((f,i)=>{
     f.visible=qualityLevel>0||i<8;});
   if(typeof rainPoints!=="undefined"&&rainPoints&&rainPoints.geometry)
-    rainPoints.geometry.setDrawRange(0,qualityLevel===0?350:900);
+    rainPoints.geometry.setDrawRange(0,qualityLevel===0?150:qualityLevel===1?450:900);
   chunkTimer=0;
   if(typeof refreshEventDecor==="function")refreshEventDecor();
   if(typeof applyInfiniteVisuals==="function")applyInfiniteVisuals();
@@ -8904,8 +8998,8 @@ function fpsTick(dt){
     fpsNow=fpsFrames/Math.max(fpsTimer,.001);
     fpsAcc=0;fpsFrames=0;fpsTimer=0;
     if(qualityMode==="auto"&&qualityCooldown<=0){
-      if(fpsNow<22&&qualityLevel>0){applyQuality(0);qualityCooldown=3;}
-      else if(fpsNow<38&&qualityLevel>0){applyQuality(qualityLevel-1);qualityCooldown=2;}
+      if(fpsNow<24&&qualityLevel>0){applyQuality(0);qualityCooldown=4;}
+      else if(fpsNow<42&&qualityLevel>0){applyQuality(qualityLevel-1);qualityCooldown=2;}
       else if(fpsNow>55&&qualityLevel<2){applyQuality(qualityLevel+1);qualityCooldown=8;}
     }
   }
@@ -9161,6 +9255,7 @@ function init(){
     if(btn)selectAgent(Number(btn.dataset.person),true);});
   if(agents.length)selectAgent(agents[0].id,false);
   setupControls();
+  try{instanceStaticMeshes();}catch(e){}
   applyQuality(1);
   window.addEventListener("resize",resizeWorld);
   window.addEventListener("orientationchange",()=>setTimeout(resizeWorld,80));
@@ -9335,7 +9430,7 @@ function init(){
     /* Cap per-frame work: at most 2-3 substeps however slow the
        frame is, so low FPS cannot multiply the simulation cost.
        Total dt (and the 210s day) is unchanged. */
-    const subSteps=qualityLevel===0?2:3;
+    const subSteps=(qualityLevel===0||fpsNow<24)?1:2;
     const step=dt/subSteps;
     for(let si=0;si<subSteps;si++){
       simNow+=step;
@@ -9344,9 +9439,9 @@ function init(){
       if(si===subSteps-1)safeStep("updateVehicles",()=>updateVehicles(dt));
     }
     safeStep("chunks",()=>updateChunks(dt));
-    if(qualityLevel>0||frameCount%2===0){
-      safeStep("updateAnimals",()=>updateAnimals(qualityLevel===0?dt*2:dt));
-      safeStep("updatePets",()=>updatePets(qualityLevel===0?dt*2:dt));
+    if(qualityLevel>0||frameCount%3===0){
+      safeStep("updateAnimals",()=>updateAnimals(qualityLevel===0?dt*3:dt));
+      safeStep("updatePets",()=>updatePets(qualityLevel===0?dt*3:dt));
     }
     if(movieMode){
       camTheta+=dt*.045;
@@ -9368,15 +9463,15 @@ function init(){
       }
       sanitizeCamera();
     }
-    if(typeof updateInteriorsWeather==="function"&&(qualityLevel>0||frameCount%2===0))
-      safeStep("interiors",()=>updateInteriorsWeather(qualityLevel===0?dt*2:dt));
+    if(typeof updateInteriorsWeather==="function"&&(qualityLevel>0||frameCount%4===0))
+      safeStep("interiors",()=>updateInteriorsWeather(qualityLevel===0?dt*4:dt));
     [2,3,4].forEach(n=>{
       const cg=constructionGroups[n];
       if(cg&&cg.visible&&cg.userData.crane)
         cg.userData.crane.rotation.y=Math.sin(now/2400+n)*.7;
     });
     if(frameCount%30===0)safeStep("resize",resizeWorld);
-    if(qualityLevel>0||frameCount%2===0)safeStep("sky",()=>updateSky(qualityLevel===0?dt*2:dt));
+    if(qualityLevel>0||frameCount%3===0)safeStep("sky",()=>updateSky(qualityLevel===0?dt*3:dt));
     safeStep("camera",()=>updateCamera(dt));
     if(S.disaster&&S.disaster.phase==="active"&&S.disaster.type==="earthquake"){
       camera.position.x+=Math.sin(now*.09)*.35;
@@ -9397,14 +9492,16 @@ function init(){
     }
     uiAcc+=dt;listAcc+=dt;saveAcc+=dt;cardAcc+=dt;clockAcc+=dt;
     const lowQ=qualityLevel===0;
-    if(clockAcc>(lowQ?.5:.25)){clockAcc=0;try{updateClockHUD();}catch(e){}}
-    if(uiAcc>(lowQ?2:1)){uiAcc=0;try{if(frameCount%3===0)lastHomes=applyUnlocks(false);renderStats();
+    if(clockAcc>(lowQ?1:.4)){clockAcc=0;try{updateClockHUD();}catch(e){}}
+    if(uiAcc>(lowQ?3:1.5)){uiAcc=0;try{if(frameCount%3===0)lastHomes=applyUnlocks(false);renderStats();
       drawMinimap();if(selectedPlace)renderPlacePanel();}catch(e){
       try{updateClockHUD(true);}catch(e2){}}}
-    if(cardAcc>(lowQ?5:2.5)){cardAcc=0;safeStep("card",renderCard);safeStep("now",renderNowPanel);
+    if(cardAcc>(lowQ?6:3)){cardAcc=0;safeStep("card",renderCard);safeStep("now",renderNowPanel);
       if(typeof renderCalendar==="function")safeStep("calendar",renderCalendar);}
-    if(listAcc>(lowQ?8:4)){listAcc=0;safeStep("agents",renderAgents);}
-    if(saveAcc>8){saveAcc=0;safeStep("save",serialize);}
+    if(listAcc>(lowQ?12:6)){listAcc=0;safeStep("agents",renderAgents);}
+    if(saveAcc>(lowQ?20:10)){saveAcc=0;safeStep("save",serialize);}
+    if(renderer&&renderer.info){perfStats.drawCalls=renderer.info.render.calls;
+      perfStats.fps=Math.round(fpsNow);perfStats.quality=qualityLevel;}
   }
   updateClockHUD(true);
   setInterval(()=>{try{updateClockHUD();}catch(e){}},500);
@@ -9425,7 +9522,12 @@ function init(){
    - Any failure (server asleep, offline, browser blocking http from
      this https page) is silent: the local world keeps running and
      saving on this device exactly as before.                     */
-const SYNC_BASES=["https://god-ai-server.onrender.com/api/civilization-world","http://ca37.enzonic.com:25527/world"];
+const SYNC_BASES=["https://god-ai-server.onrender.com/api/civilization-world","http://ca37.enzonic.com:25527/world"]
+  .filter(u=>!(typeof location!=="undefined"&&location.protocol==="https:"&&u.indexOf("http://")===0));
+let syncFailures=0,syncViewer=false,syncDeviceId=null;
+try{syncDeviceId=localStorage.getItem("aiciv_device_id");
+  if(!syncDeviceId){syncDeviceId="d"+Math.random().toString(36).slice(2,10);
+    localStorage.setItem("aiciv_device_id",syncDeviceId);}}catch(e){syncDeviceId="device";}
 let syncBase=null;           // first endpoint that answered
 let syncLastUploadClock=-1;  // simTime of last accepted upload
 let syncStatusShown="";
@@ -9440,15 +9542,19 @@ async function syncFetch(opts){
   for(const base of bases){
     try{
       const ctrl=new AbortController();
-      const timer=setTimeout(()=>ctrl.abort(),4500);
-      const res=await fetch(base,Object.assign({signal:ctrl.signal},opts||{}));
+      /* Render free server cold-starts: 4.5s was too short and read
+         as "offline" while the server was still waking. */
+      const timer=setTimeout(()=>ctrl.abort(),25000);
+      const res=await fetch(base,Object.assign(
+        {signal:ctrl.signal,cache:"no-store"},opts||{}));
       clearTimeout(timer);
-      syncBase=base;
-      return res;
-    }catch(e){/* try next base, then give up silently */}
+      if(res.status<500){syncBase=base;syncFailures=0;return res;}
+    }catch(e){/* try next base */}
   }
+  syncFailures++;
   return null;
 }
+function syncRetryDelay(){return [5000,15000,30000,60000][Math.min(syncFailures,3)];}
 function mergeHistory(serverSnap){
   /* Keep this device's written history too: union of records/feed,
      newest first, capped like the rest of the world. */
@@ -9496,6 +9602,7 @@ async function fetchServerSnapshot(){
   return {reachable:true,snap:snap};
 }
 async function syncUpload(){
+  if(syncViewer){setSyncStatus("Server sync: viewing shared world (another device is saving)");return false;}
   if(!syncChecked||!S)return false; // never upload before a successful check
   if(syncServerClock!=null&&simNow<syncServerClock){
     setSyncStatus("Server sync: on · Year "+(Math.floor(syncServerClock/YEAR_SEC)+1)+" on server");
@@ -9506,9 +9613,10 @@ async function syncUpload(){
   let snap=null;
   try{snap=JSON.parse(localStorage.getItem(SAVE_KEY));}catch(e){}
   if(!snap||typeof snap.simTime!=="number")return false;
+  snap._syncDevice=syncDeviceId;snap._syncAt=Date.now();
+  const body=JSON.stringify(snap);
   const res=await syncFetch({method:"POST",
-    headers:{"Content-Type":"application/json"},
-    body:JSON.stringify(snap),keepalive:true});
+    headers:{"Content-Type":"application/json"},body:body});
   if(res&&res.ok){
     syncLastUploadClock=snap.simTime;syncServerClock=snap.simTime;
     setSyncStatus("Server sync: on · Year "+yearNow()+" saved");
@@ -9519,14 +9627,23 @@ async function syncUpload(){
     setSyncStatus("Server sync: checking newer world...");
     return false;
   }
-  setSyncStatus("Server sync: offline (world saved on this device)");
+  setSyncStatus("Server sync: waking server, retrying... (world saved on this device)");
+  setTimeout(()=>{syncChecked=false;syncRecheckAndUpload();},syncRetryDelay());
   return false;
 }
 async function syncRecheckAndUpload(){
   if(syncChecked){await syncUpload();return;}
   const got=await fetchServerSnapshot();
   if(!got.reachable){
-    setSyncStatus("Server sync: offline (world saved on this device)");return;
+    setSyncStatus("Server sync: waking server, retrying... (world saved on this device)");
+    setTimeout(syncRecheckAndUpload,syncRetryDelay());return;
+  }
+  /* Viewer safety: another device saved very recently and its clock
+     is ahead of ours -> adopt/view, never fight it with uploads. */
+  if(got.snap&&got.snap._syncDevice&&got.snap._syncDevice!==syncDeviceId&&
+     got.snap._syncAt&&Date.now()-got.snap._syncAt<90000&&
+     got.snap.simTime>=simNow-30){
+    syncViewer=got.snap.simTime<=simNow+30;
   }
   syncChecked=true;
   syncServerClock=got.snap?got.snap.simTime:-1;
@@ -9557,7 +9674,8 @@ async function bootWorld(){
       await syncUpload(); // immediate: owner world replaces stale Year 1
     }else{
       syncChecked=false;
-      setSyncStatus("Server sync: offline (world saved on this device)");
+      setSyncStatus("Server sync: waking server, retrying... (world saved on this device)");
+      setTimeout(syncRecheckAndUpload,syncRetryDelay());
     }
   }
   setInterval(syncRecheckAndUpload,60000);
