@@ -1205,6 +1205,8 @@ function roadSurfaceMat(type,len){
   }
   return roadMatCache[key];
 }
+const ROAD_SURFACE_Y=.3; /* drawn road surface height; wheels sit on this */
+const BRIDGE_DECKS=[];
 function roadStrip(x1,z1,x2,z2,w,matl,y,type){
   type=ROAD_TYPES[type]?type:"main";
   const t=ROAD_TYPES[type];
@@ -1220,7 +1222,7 @@ function roadStrip(x1,z1,x2,z2,w,matl,y,type){
   /* black/grey/brown surface ABOVE grass, unlit so night cannot hide it */
   const m=new THREE.Mesh(new THREE.PlaneGeometry(rw,len),roadSurfaceMat(type,len));
   m.rotation.x=-Math.PI/2;m.rotation.z=ry;
-  m.position.set((x1+x2)/2,.3,(z1+z2)/2);
+  m.position.set((x1+x2)/2,ROAD_SURFACE_Y,(z1+z2)/2);
   m.receiveShadow=true;m.renderOrder=24;g.add(m);
   const ux=dx/(len||1),uz=dz/(len||1),off=rw/2-t.edgeW/2-.12;
   [-1,1].forEach(side=>{
@@ -1264,6 +1266,7 @@ function zebraCrossing(x,z,roadAngle,roadWidth){
   return g;
 }
 function bridgeAt(x,z,ry){
+  BRIDGE_DECKS.push({x:x,z:z,ry:ry||0});
   const b=new THREE.Group();b.position.set(x,0,z);b.rotation.y=ry||0;scene.add(b);
   for(let i=0;i<11;i++){
     const t=i/10,zz=-5.4+t*10.8,y=.65+Math.sin(t*Math.PI)*1.25;
@@ -1277,6 +1280,34 @@ function bridgeAt(x,z,ry){
   box(b,.18,.18,11.5,0xffffff,-3.25,2.35,0);
   box(b,.18,.18,11.5,0xffffff,3.25,2.35,0);
   return b;
+}
+/* Height of the driving surface at (x,z): flat road everywhere,
+   arched bridge deck (with smooth approach ramps) over rivers.
+   Vehicle wheels are built with their bottom at local y=0, so the
+   vehicle group y must equal this or the wheels sink into the road. */
+function vehicleGroundY(x,z){
+  let y=ROAD_SURFACE_Y+.01;
+  for(const b of BRIDGE_DECKS){
+    const dx=x-b.x,dz=z-b.z,c=Math.cos(b.ry),sn=Math.sin(b.ry);
+    const lx=c*dx-sn*dz,lz=sn*dx+c*dz;
+    if(Math.abs(lx)>3.4||Math.abs(lz)>8.6)continue;
+    const az=Math.abs(lz);
+    let deckY;
+    if(az<=5.4){const t=(lz+5.4)/10.8;
+      deckY=.65+Math.sin(t*Math.PI)*1.25+.14+.01;}
+    else{const k=(az-5.4)/3.2; /* approach ramp down to road */
+      deckY=(.65+.14+.01)*(1-k)+(ROAD_SURFACE_Y+.01)*k;}
+    if(deckY>y)y=deckY;
+  }
+  return y;
+}
+function placeVehicleOnRoad(mesh,pos){
+  const L=Math.hypot(pos.dx,pos.dz)||1,ux=pos.dx/L,uz=pos.dz/L;
+  const wb=(mesh.userData.wheelBase||2.4)/2;
+  const hF=vehicleGroundY(pos.x+ux*wb,pos.z+uz*wb);
+  const hB=vehicleGroundY(pos.x-ux*wb,pos.z-uz*wb);
+  mesh.position.set(pos.x,(hF+hB)/2,pos.z);
+  mesh.rotation.x=-Math.atan2(hF-hB,wb*2); /* pitch up bridge slopes */
 }
 function fenceRun(x1,z1,x2,z2){
   const len=Math.hypot(x2-x1,z2-z1),n=Math.max(2,Math.round(len/2.2));
@@ -1495,7 +1526,7 @@ function splineRoadRibbon(parent,route,width,color,y){
   pts.forEach((p,i)=>{
     const q=pts[Math.min(i+1,pts.length-1)],r=pts[Math.max(i-1,0)];
     let dx=q[0]-r[0],dz=q[1]-r[1];const L=Math.hypot(dx,dz)||1;dx/=L;dz/=L;
-    pos.push(p[0]-dz*width/2,Math.max(y||.045,.34),p[1]+dx*width/2,
+    pos.push(p[0]-dz*width/2,Math.max(y||.045,ROAD_SURFACE_Y+.005),p[1]+dx*width/2,
              p[0]+dz*width/2,Math.max(y||.045,.34),p[1]-dx*width/2);
     if(i>0){const a=(i-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
   });
@@ -1643,7 +1674,7 @@ function buildExpansion(){
   /* main avenue east-west + north-south road with river bridge */
   const avenueMat=texMat("asphalt",0xffffff,2,30);
   roadStrip(-78,14,80,14,4.6,avenueMat,.032,"main");
-  splineRoadRibbon(scene,[[-78,14],[-42,14],[0,14],[40,14],[80,14]],7.2,0x000000,.34);
+  splineRoadRibbon(scene,[[-78,14],[-42,14],[0,14],[40,14],[80,14]],7.2,0x000000,.305);
   roadStrip(48,-62,48,-33,4.6,avenueMat,.032,"main"); // NS road ends at Riverside; market reached via avenue
   roadStrip(-42,-54,-42,14,4.05,avenueMat,.032,"main");
   bridgeAt(48,32,0);bridgeAt(-71,32,.5);bridgeAt(72.5,32,0);bridgeAt(75.8,32,.33);
@@ -2005,9 +2036,9 @@ function buildStageDistricts(){
   /* highway from old world to the city, with bridge over the river */
   const hw=new THREE.Group();city.add(hw);
   const seg1=roadStrip(78,14,132,-14,5.6,avenueMat,.034,"highway");hw.add(seg1);
-  splineRoadRibbon(hw,[[78,14],[104,0],[132,-14]],10.3,0x000000,.34);
+  splineRoadRibbon(hw,[[78,14],[104,0],[132,-14]],10.3,0x000000,.305);
   const seg2=roadStrip(132,-14,155,-14,4.6,avenueMat,.034,"main");hw.add(seg2); // joins City street, clear of shops
-  const br=bridgeAt(104,0,.95);hw.add(br);
+  const br=bridgeAt(104,0,2.06) /* deck aligned with highway direction */;hw.add(br);
   /* city street grid */
   [[128,-35,182,-35],[155,-70,155,-4],[136,-58,174,-58],[136,-14,174,-14]].forEach(r=>{
     const s=roadStrip(r[0],r[1],r[2],r[3],4.6,avenueMat,.033,"street");city.add(s);
@@ -2050,7 +2081,7 @@ function buildStageDistricts(){
   tplaza.receiveShadow=true;twin.add(tplaza);
   const thw=new THREE.Group();twin.add(thw);
   const tseg1=roadStrip(-78,14,-128,38,5.6,avenueMat,.034,"highway");thw.add(tseg1);
-  splineRoadRibbon(thw,[[-78,14],[-104,27],[-128,38]],10.3,0x000000,.34);
+  splineRoadRibbon(thw,[[-78,14],[-104,27],[-128,38]],10.3,0x000000,.305);
   const tseg2=roadStrip(-128,38,-134,55,4.6,avenueMat,.034,"main");thw.add(tseg2); // joins Twin street, clear of towers
   const tbr=bridgeAt(-104,27,-.85);thw.add(tbr);
   [[-182,55,-128,55],[-155,28,-155,84],[-176,76,-134,76]].forEach(r=>{
@@ -2825,7 +2856,7 @@ function routePoint(route,dist,lane){
   return {x:last[0],z:last[1],dx:1,dz:0};
 }
 function buildVehicleMesh(type,color){
-  const g=new THREE.Group();const wheels=[];
+  const g=new THREE.Group();g.rotation.order="YXZ";const wheels=[];
   function wheel(x,z,r){
     const w=cyl(g,r,r,.24,0x1f2430,x,r,z,13);w.rotation.z=Math.PI/2;
     const hub=cyl(g,r*.45,r*.45,.27,0xcbd5e1,x,r,z,10);hub.rotation.z=Math.PI/2;
@@ -2875,6 +2906,7 @@ function buildVehicleMesh(type,color){
     ball(g,.13,lampMat,dims[0]/2-.28,.68,dims[2]/2+.02).castShadow=false;
   }
   g.userData.wheels=wheels;g.userData.type=type;
+  g.userData.wheelBase=(type==="bicycle"||type==="bike")?1.44:2.6;
   return g;
 }
 function updateRiderIK(g,pedalAngle){
@@ -2939,7 +2971,7 @@ function updateVehicles(dt){
     }
     v.dist+=v.baseSpeed*moveDt;
     const pos=routePoint(v.route,v.dist,v.lane);
-    v.mesh.position.set(pos.x,0,pos.z);
+    placeVehicleOnRoad(v.mesh,pos);
     const want=Math.atan2(pos.dx,pos.dz);
     v.mesh.rotation.y+=angDiff(want,v.mesh.rotation.y)*Math.min(1,dt*7);
     v.mesh.userData.wheels.forEach(w=>{w.rotation.x+=v.baseSpeed*moveDt/.42;});
@@ -8678,7 +8710,7 @@ function updateNewWorldVisuals(dt){
   const truckRoute=(mesh,t,route,speed)=>{
     if(!mesh||typeof routePoint!=="function")return;
     const pos=routePoint(route,t*speed,1.1);
-    mesh.position.set(pos.x,0,pos.z);
+    placeVehicleOnRoad(mesh,pos);
     mesh.rotation.y=Math.atan2(pos.dx,pos.dz);
     mesh.userData.wheels.forEach(wh=>wh.rotation.x+=dt*speed/.42);
   };
@@ -11204,7 +11236,7 @@ function buildHospitalJail(){
   box(H,10,.22,2.4,0x38bdf8,0,3.1,7.2);
   [-4.6,4.6].forEach(x=>cyl(H,.09,.11,3.1,0x64748b,x,1.55,8.2,7));
   hjAmbulance=buildVehicleMesh("ambulance",0xffffff);
-  hjAmbulance.position.set(58,0,-16.8);hjAmbulance.rotation.y=Math.PI/2;
+  hjAmbulance.position.set(58,.06,-16.8);hjAmbulance.rotation.y=Math.PI/2;
   scene.add(hjAmbulance);
   /* garden benches + trees for visitors/recovery */
   [-5,0,5].forEach(x=>{box(H,1.8,.18,.6,0x8a5a33,x,.55,5.6);
