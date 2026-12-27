@@ -7,6 +7,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 COPY package.json encoder.js ./
 COPY local-page ./local-page
+COPY voice ./voice
 RUN npm install --omit=dev --no-fund --no-audit \
  && npx @puppeteer/browsers install chrome-headless-shell@stable
 # YOUTUBE_STREAM_KEY must be injected as a secret env var by the host. Never bake it in.

@@ -5,9 +5,10 @@
 // Cycle: LIVE_MINS streaming, REST_MINS stopped, repeat. Auto-restart on crash.
 // DRY_RUN=1 writes an MP4 file instead of RTMP (no key needed).
 'use strict';
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 const http = require('http');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const puppeteer = require('puppeteer-core');
 
@@ -22,9 +23,20 @@ const CFG = {
   key: env.YOUTUBE_STREAM_KEY || '',
   healthPort: +(env.HEALTH_PORT || env.PORT || 8790),
   videoBitrate: env.VIDEO_BITRATE || '2500k',
+  // Voice: multi-language narration rotation over generated ambient music.
+  // Default: auto-discover voice/lang-<code>.mp3 in rotation order below;
+  // VOICE_FILES overrides. VOICE_GAP_SEC = music-only gap between clips.
+  voiceGapSec: +(env.VOICE_GAP_SEC || 90),
+  voiceEverySec: +(env.VOICE_EVERY_SEC || 0), // optional fixed slot override
+  voiceStartSec: +(env.VOICE_START_SEC || 5),
+  voiceDir: env.VOICE_DIR || '',
+  voiceFiles: (env.VOICE_FILES || '').split(',').map(s => s.trim()).filter(Boolean),
+  voiceOrder: 'hi en bn ta te mr kn es fr ar zh ja ko pt id th tr vi nl de it'.split(' '),
 };
 const state = { phase: 'starting', startedAt: new Date().toISOString(), frames: 0,
-  restarts: 0, cycle: 0, lastError: null, keyConfigured: !!CFG.key, dryRun: CFG.dryRun };
+  restarts: 0, cycle: 0, lastError: null, keyConfigured: !!CFG.key, dryRun: CFG.dryRun,
+  music: 'generated ambient pad (original)', voiceConfigured: false, voiceFiles: [],
+  voiceEverySec: CFG.voiceEverySec, voiceLanguages: [] };
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 const redact = s => CFG.key ? String(s).split(CFG.key).join('[KEY]') : String(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -70,20 +82,102 @@ async function launchPage() {
   return { browser, page };
 }
 
+function findVoiceFiles() {
+  const dirs = [CFG.voiceDir, path.join(__dirname, 'voice'),
+    path.join(__dirname, '..', 'live-sample')].filter(Boolean);
+  const names = CFG.voiceFiles.length ? CFG.voiceFiles
+    : [...CFG.voiceOrder.map(c => `lang-${c}.mp3`),
+       'narration-sample-hi.mp3', 'narration-sample-like-hi.mp3'];
+  const found = [];
+  for (const name of names) {
+    const hit = dirs.map(d => path.join(d, name)).find(p => fs.existsSync(p));
+    if (hit) found.push(hit);
+    else if (CFG.voiceFiles.length) log('voice file missing, skipping:', name);
+  }
+  // If language clips exist, rotate only those (samples are Hindi fallback).
+  const langClips = found.filter(f => /lang-[a-z]{2}\.mp3$/.test(path.basename(f)));
+  return langClips.length ? langClips : found;
+}
+
+function probeDuration(file) {
+  const r = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration',
+    '-of', 'csv=p=0', file], { encoding: 'utf8' });
+  const d = parseFloat(r.stdout);
+  return Number.isFinite(d) && d > 0 ? d : 20;
+}
+
+// Build one narration cycle WAV: language clips rotate, each followed by
+// VOICE_GAP_SEC of music-only (slot = longest clip + gap; VOICE_EVERY_SEC
+// can force a fixed slot).
+// (first clip at VOICE_START_SEC), silence elsewhere. ffmpeg loops this file
+// forever (-stream_loop -1), so voice returns every few minutes with no
+// extra process. Returns null when no voice files exist -> music-only.
+let voiceCycleFile = null, voiceCycleBuilt = false;
+function buildVoiceCycle() {
+  if (voiceCycleBuilt) return voiceCycleFile;
+  voiceCycleBuilt = true;
+  const files = findVoiceFiles();
+  if (!files.length) { log('no voice files found - music only'); return null; }
+  const durations = files.map(probeDuration);
+  const slot = Math.max(CFG.voiceEverySec || 0,
+    Math.max(...durations) + CFG.voiceGapSec);
+  const cycleSec = slot * files.length;
+  state.voiceEverySec = Math.round(cycleSec);
+  const inputs = [], filters = [];
+  files.forEach((f, i) => {
+    inputs.push('-i', f);
+    const delayMs = Math.round((CFG.voiceStartSec + i * slot) * 1000);
+    filters.push(`[${i}:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,` +
+      `adelay=${delayMs}|${delayMs}[v${i}]`);
+  });
+  const mixIns = files.map((_, i) => `[v${i}]`).join('');
+  filters.push(`${mixIns}amix=inputs=${files.length}:duration=longest:dropout_transition=0:normalize=0,` +
+    `apad,atrim=0:${cycleSec.toFixed(2)}[voice]`);
+  const out = path.join(os.tmpdir(), 'aiciv-voice-cycle.wav');
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...inputs,
+    '-filter_complex', filters.join(';'), '-map', '[voice]',
+    '-c:a', 'pcm_s16le', '-ar', '22050', '-ac', '1', '-y', out], { encoding: 'utf8' });
+  if (r.status !== 0 || !fs.existsSync(out)) {
+    log('voice cycle build failed, music only:', String(r.stderr || '').slice(0, 200));
+    return null;
+  }
+  voiceCycleFile = out;
+  state.voiceConfigured = true;
+  state.voiceFiles = files.map(f => path.basename(f));
+  state.voiceLanguages = state.voiceFiles
+    .map(n => (n.match(/lang-([a-z]{2})\.mp3/) || [])[1]).filter(Boolean);
+  log('voice ready:', state.voiceFiles.join(', '),
+    '- cycle', Math.round(cycleSec), 's, first clip at', CFG.voiceStartSec, 's');
+  return out;
+}
+
 function startFfmpeg() {
-  // Audio: gentle generated ambient pad (original sine chords, copyright-free).
-  // Headless tab-audio capture is not included; page voice stays on the website.
-  const pad = '[1:a][2:a][3:a]amix=inputs=3:duration=first,tremolo=f=0.1:d=0.6,volume=0.5[a]';
+  // Audio: generated ambient pad (original sine chords, copyright-free) with
+  // multi-language narration rotation looped over it; music ducks under voice via
+  // sidechain compression. Missing voice files -> music-only fallback.
+  const voiceFile = buildVoiceCycle();
+  const fmt = 'aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo';
+  let graph = '[1:a][2:a][3:a]amix=inputs=3:duration=first:dropout_transition=0:normalize=0,' +
+    'tremolo=f=0.1:d=0.6,volume=0.16,' + fmt;
   const args = ['-hide_banner', '-loglevel', 'warning',
     '-use_wallclock_as_timestamps', '1', '-f', 'image2pipe', '-vcodec', 'mjpeg', '-i', 'pipe:0',
     '-f', 'lavfi', '-i', 'sine=frequency=220:sample_rate=44100',
     '-f', 'lavfi', '-i', 'sine=frequency=261.63:sample_rate=44100',
-    '-f', 'lavfi', '-i', 'sine=frequency=329.63:sample_rate=44100',
-    '-filter_complex', pad, '-map', '0:v', '-map', '[a]',
+    '-f', 'lavfi', '-i', 'sine=frequency=329.63:sample_rate=44100'];
+  if (voiceFile) {
+    args.push('-stream_loop', '-1', '-i', voiceFile);
+    graph += '[music];[4:a]' + fmt + ',volume=1.5,asplit=2[voice][voice_sc];' +
+      '[music][voice_sc]sidechaincompress=threshold=0.02:ratio=10:attack=150:release=900[ducked];' +
+      '[ducked][voice]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,' +
+      'alimiter=limit=0.95[a]';
+  } else {
+    graph += '[a]';
+  }
+  args.push('-filter_complex', graph, '-map', '0:v', '-map', '[a]',
     '-r', String(CFG.fps), '-vf', `scale=${CFG.width}:${CFG.height},format=yuv420p`,
     '-c:v', 'libx264', '-preset', 'veryfast', '-b:v', CFG.videoBitrate,
     '-maxrate', CFG.videoBitrate, '-bufsize', '5000k', '-g', String(CFG.fps * 2),
-    '-c:a', 'aac', '-b:a', '128k', '-ar', '44100'];
+    '-c:a', 'aac', '-b:a', '128k', '-ar', '44100');
   if (CFG.dryRun) args.push('-t', String(CFG.drySeconds), '-movflags', '+faststart', '-y', CFG.outputFile);
   else args.push('-f', 'flv', `${CFG.rtmpBase}/${CFG.key}`);
   const ff = spawn('ffmpeg', args, { stdio: ['pipe', 'ignore', 'pipe'] });

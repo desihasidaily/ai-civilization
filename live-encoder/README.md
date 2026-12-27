@@ -19,7 +19,7 @@ Docker: `docker build -t civ-live . && docker run -e YOUTUBE_STREAM_KEY=<secret>
 
 ## How it works
 - Headless Chrome opens `?live=1&liveMins=60&restMins=15`, CDP screencast JPEG frames → ffmpeg `image2pipe`.
-- Video: H.264 veryfast, 1280×720, 24fps, 2500k, keyframe 2s. Audio: generated ambient sine pad (original, copyright-free).
+- Video: H.264 veryfast, 1280×720, 24fps, 2500k, keyframe 2s. Audio: generated ambient sine pad (original, copyright-free) + multi-language narration rotation (`voice/lang-<code>.mp3`: Hindi, English, Bengali, Tamil, Telugu, Marathi, Kannada, Spanish, French, Arabic, Chinese, Japanese, Korean, Portuguese, Indonesian, Thai, Turkish, Vietnamese, Dutch, German, Italian — each clip says welcome + like/comment/subscribe + donation-maintenance (account not active yet) + 1h live/15m rest; texts in `voice/lines.json`). One language plays, then `VOICE_GAP_SEC` (default 90s) music-only, next language, full rotation loops. Music ducks under voice (sidechain), AAC 128k. Languages without a voice clip stay text-only on the overlay (38 languages). Missing voice files = Hindi samples, then music-only fallback.
 - `GET /health` → phase (live/rest/restarting), frames, restarts, cycle, uptime.
 - `SERVE_LOCAL=1` streams the bundled `local-page/` copy (no external fetch). Note: that copy starts a fresh world unless server sync is reachable; the public URL joins the shared synced world. Prefer the public URL on a real server.
 
@@ -27,7 +27,7 @@ Docker: `docker build -t civ-live . && docker run -e YOUTUBE_STREAM_KEY=<secret>
 - **RAM:** Chrome + ffmpeg ≈ 600MB–1GB. Render free 512MB is **too small** (will OOM/restart). Railway 1GB trial is borderline. BotKeep Christmas 1.5GB total could fit if capacity opens.
 - **CPU:** SwiftShader 3D + x264 720p wants ~1–2 vCPU; on 0.5 vCPU expect low FPS/choppy stream. Lower `WIDTH=854 HEIGHT=480 VIDEO_BITRATE=1200k` for weak servers.
 - **Bandwidth:** ~2.7 Mbps up ≈ 1.2 GB per live hour. Free tiers with small transfer caps will run out.
-- **Audio:** stream carries the generated pad only. The page's spoken narration (device TTS / mp3) is **not** captured headless — on-screen text in 38 languages carries the message.
+- **Audio:** stream carries generated pad + looped pre-recorded Hindi narration with ducking. The page's live device-TTS lines are not captured headless; on-screen text in 38 languages plus the rotating multi-language voice carry the message. Other Indian/global languages are text-only until voice clips are generated for them.
 - **YouTube:** channel needs phone verification; first live can take up to 24h to enable. Use the persistent stream key with **auto-start + auto-stop** in YouTube Studio so each 1h cycle resumes the same broadcast; otherwise each restart creates a new live. Replay saves only for streams under 12h — the 1h cycle is fine.
 - **Policy:** reused-content/monetisation is not guaranteed; the world changes constantly and overlay explains AI agents, which helps, but YouTube decides.
 - Earnings/views are never guaranteed.
