@@ -224,7 +224,7 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
       <button id="btnQuality" type="button">Quality: Auto</button>
     </div>
     <canvas id="minimap" width="296" height="232" title="World map - tap a place to go there"></canvas>
-    <div class="roadlegend" aria-label="Road types legend"><b>Roads · v3</b><br><i class="lg-highway"></i>Highway<br><i class="lg-main"></i>Main road<br><i class="lg-street"></i>Small street<br><i class="lg-dirt"></i>Dirt road<br><i class="lg-foot"></i>Footpath</div>
+    <div class="roadlegend" aria-label="Road types legend"><b>Roads · v3</b><br><i class="lg-highway"></i>Highway<br><i class="lg-main"></i>Main road<br><i class="lg-street"></i>Small street<br><i class="lg-dirt"></i>Dirt road<br><i class="lg-foot"></i>Footpath<br>🐄🐐 Pasture · 🐶🐱 Village<br>🐦 Birds · 🐟 River &amp; Lake</div>
     <div class="hint">Drag = rotate · Pinch / scroll = zoom (sound gets louder when you zoom in) · Tap a person = follow · Tap a building/place = live details · Tap the map = go there</div>
     <div class="placepanel" id="placePanel"><button class="close" id="placeClose" type="button" aria-label="Close place details">×</button><div id="placeBody"></div></div>
     <div class="subtitle" id="movieSub"><small id="movieClock"></small><span id="movieText"></span></div>
@@ -456,7 +456,7 @@ const ZONES={
   landfill:{x:126,z:88,label:"Landfill"},
   hospital:{x:58,z:-24,label:"Hospital"}
 };
-const ANIMAL_DEFAULTS={cow:14,goat:13,sheep:7,chicken:13,dog:13,horse:4,duck:10,rabbit:15,deer:8,fox:3,bird:46,fish:14};
+const ANIMAL_DEFAULTS={cow:14,goat:13,sheep:7,chicken:13,dog:13,cat:8,horse:4,duck:10,rabbit:15,deer:8,fox:3,bird:46,fish:14};
 const JOB_ZONE={Farmer:"farm",Gardener:"farm",Teacher:"school",Doctor:"hospital",Healer:"clinic",Surgeon:"hospital","Ward Boy":"hospital","Jail Warden":"jail","Prison Guard":"jail",
  Trader:"market",Baker:"market",Cook:"market",Tailor:"market",Blacksmith:"market",
  Fisher:"river",Explorer:"forest",Miner:"mountain",Scientist:"library",Storyteller:"library",
@@ -2983,16 +2983,17 @@ const ANIMAL_DEFS=[
   ["chicken",-52,16,7],["chicken",40,62,6],["dog",-12,4,5],["dog",68,-42,4],
   ["horse",36,72,4],["duck",-58,64,10],["rabbit",-66,-26,6],["rabbit",-34,52,5],
   ["deer",-74,-38,8],["fox",-66,-46,3],
+  ["cat",-16,10,3],["cat",2,16,3],["cat",-48,20,2],
   ["dog",138,-28,4],["rabbit",140,-24,4],["cow",-162,86,4],["goat",-140,86,5]
 ];
-const ANIMAL_SPEED={cow:1.7,goat:2.2,sheep:1.9,chicken:3,dog:5,horse:5.6,
+const ANIMAL_SPEED={cow:1.7,goat:2.2,sheep:1.9,chicken:3,dog:5,cat:4.4,horse:5.6,
   duck:2,rabbit:4.2,deer:4.6,fox:5};
 function animalMesh(species){
   const g=new THREE.Group();
-  const conf={cow:[0xf5f0e6,1.2],goat:[0xd9c7a7,.78],sheep:[0xf2ede2,.85],
-    chicken:[0xffffff,.38],dog:[0xb08954,.6],horse:[0x8a5a33,1.35],
-    duck:[0xf8fafc,.45],rabbit:[0xcbb8a6,.42],deer:[0xa9743f,1],
-    fox:[0xe07b39,.6]}[species];
+  const conf={cow:[0xf5f0e6,1.8],goat:[0xd9c7a7,1.3],sheep:[0xf2ede2,1.35],
+    chicken:[0xffffff,.78],dog:[0xb08954,1.05],cat:[0xf2a65a,.92],horse:[0x8a5a33,1.95],
+    duck:[0xf8fafc,.9],rabbit:[0xcbb8a6,.8],deer:[0xa9743f,1.6],
+    fox:[0xe07b39,1.05]}[species];
   const col=conf[0],sc=conf[1];
   const body=ball(g,.62*sc,col,0,.78*sc,0);body.scale.set(.84,.8,1.3);
   if(species==="cow"){ball(g,.36,0x8a5a33,.32,.9,.28);ball(g,.28,0x8a5a33,-.34,.74,-.32);
@@ -3027,7 +3028,7 @@ function animalMesh(species){
       const w1=box(g,.5*sc,.07,.7*sc,0xe2e8f0,-.5*sc,.85*sc,0);w1.rotation.z=.25;
       const w2=box(g,.5*sc,.07,.7*sc,0xe2e8f0,.5*sc,.85*sc,0);w2.rotation.z=-.25;}
   }
-  if(species==="dog"||species==="fox"||species==="rabbit"){
+  if(species==="dog"||species==="cat"||species==="fox"||species==="rabbit"){
     const earH=species==="rabbit"?.62*sc:.36*sc;
     const e1=cone(g,.11*sc,earH,col,-.18*sc,headY+.4*sc,headZ,6);
     const e2=cone(g,.11*sc,earH,col,.18*sc,headY+.4*sc,headZ,6);
@@ -3063,7 +3064,8 @@ function buildAnimals(){
       const a={mesh:mesh,species:d[0],hx:d[1],hz:d[2],
         x:d[1]+rand(-4,4),z:d[2]+rand(-3.5,3.5),tx:0,tz:0,
         wait:rand(0,4),phase:rand(0,6),homeR:d[0]==="duck"?13:9};
-      a.tx=a.x;a.tz=a.z;animals3d.push(a);
+      a.tx=a.x;a.tz=a.z;mesh.position.set(a.x,0,a.z);
+      mesh.rotation.y=rand(0,6.28);animals3d.push(a);
     }
   });
   /* bird flocks: forest, lake, square, farm - flying, landing, perching */
@@ -3076,17 +3078,18 @@ function buildAnimals(){
     for(let i=0;i<per;i++){
       const b=new THREE.Group();
       const cc=birdCols[(fi+i)%birdCols.length];
-      const w1=box(b,1.05,.05,.36,cc[0],-.55,0,0);
-      const w2=box(b,1.05,.05,.36,cc[0],.55,0,0);
-      const bd=ball(b,.21,cc[1],0,0,.08);bd.scale.set(.85,.8,1.35);
-      ball(b,.15,cc[0],0,.13,.42);
-      cone(b,.07,.24,0xf59e0b,0,.1,.62,6).rotation.x=Math.PI/2;
-      const tail=box(b,.34,.04,.42,cc[0],0,.02,-.48);tail.rotation.x=.25;
+      const w1=box(b,1.85,.07,.55,cc[0],-.95,0,0);
+      const w2=box(b,1.85,.07,.55,cc[0],.95,0,0);
+      const bd=ball(b,.36,cc[1],0,0,.1);bd.scale.set(.85,.8,1.35);
+      ball(b,.26,cc[0],0,.2,.62);
+      cone(b,.12,.4,0xf59e0b,0,.16,.92,6).rotation.x=Math.PI/2;
+      const tail=box(b,.55,.06,.65,cc[0],0,.02,-.75);tail.rotation.x=.25;
       b.userData={w1:w1,w2:w2};scene.add(b);
       birds3d.push({mesh:b,home:home,angle:rand(0,6.28),
-        radius:rand(9,24),height:rand(13,24),speed:rand(.14,.24),
+        radius:rand(8,20),height:rand(9,17),speed:rand(.14,.24),
         off:rand(0,6.28),mode:"fly",timer:rand(9,26),
         perch:pick(PERCH_SPOTS),phase:rand(0,6)});
+      b.position.set(home[0]+rand(-8,8),rand(9,16),home[1]+rand(-6,6));
     }
   });
   for(let i=0;i<18;i++){
@@ -3095,8 +3098,13 @@ function buildAnimals(){
       r:rand(1.5,6),speed:rand(.8,1.6)});
   }
   for(let i=0;i<14;i++){
-    const f=cone(scene,.19,.7,i%2?0xf59e0b:0x38bdf8,rand(-90,90),.13,32+rand(-2.2,2.2),8);
-    f.rotation.z=Math.PI/2;fish3d.push({mesh:f,speed:rand(2.2,4.2),phase:rand(0,6)});
+    const lakeFish=i>=8;
+    const fx=lakeFish?-58+rand(-10,10):rand(-90,90);
+    const fz=lakeFish?64+rand(-9,9):32+rand(-2.2,2.2);
+    const f=cone(scene,.45,1.6,i%2?0xf59e0b:0x38bdf8,fx,.35,fz,8);
+    f.rotation.z=Math.PI/2;
+    fish3d.push({mesh:f,speed:rand(2.2,4.2),phase:rand(0,6),
+      lake:lakeFish,angle:rand(0,6.28),radius:rand(6,12)});
   }
   syncAnimalVisibility();
 }
@@ -3119,13 +3127,13 @@ function updateAnimals(dt){
     const far=(x,z,r)=>Math.hypot(x-camTarget.x,z-camTarget.z)>r;
     const seen={};
     animals3d.forEach(a=>{seen[a.species]=(seen[a.species]||0)+1;
-      a._lodHidden=far(a.x,a.z,150);
+      a._lodHidden=far(a.x,a.z,280);
       a.mesh.visible=seen[a.species]<=(S.eco.animals[a.species]||0)&&!a._lodHidden;});
-    birds3d.forEach((b,i)=>{b._lodHidden=far(b.mesh.position.x,b.mesh.position.z,170);
+    birds3d.forEach((b,i)=>{b._lodHidden=far(b.mesh.position.x,b.mesh.position.z,300);
       b.mesh.visible=i<(S.eco.animals.bird||0)&&!b._lodHidden;});
-    fish3d.forEach((f,i)=>{f._lodHidden=far(f.mesh.position.x,f.mesh.position.z,150);
+    fish3d.forEach((f,i)=>{f._lodHidden=far(f.mesh.position.x,f.mesh.position.z,280);
       f.mesh.visible=i<(S.eco.animals.fish||0)&&!f._lodHidden;});
-    bugs3d.forEach(b=>{b.mesh.visible=!far(b.cx,b.cz,90);});
+    bugs3d.forEach(b=>{b.mesh.visible=!far(b.cx,b.cz,180);});
   }
   animals3d.forEach(a=>{
     if(!a.mesh.visible)return;
@@ -3224,9 +3232,16 @@ function updateAnimals(dt){
   });
   fish3d.forEach(f=>{
     if(!f.mesh.visible)return;
-    f.mesh.position.x+=f.speed*moveDt;
-    if(f.mesh.position.x>125)f.mesh.position.x=-125;
-    f.mesh.position.y=.1+Math.max(0,Math.sin(simNow*1.9+f.phase))*.36;
+    if(f.lake){
+      f.angle+=moveDt*f.speed/Math.max(6,f.radius);
+      f.mesh.position.x=-58+Math.cos(f.angle)*f.radius;
+      f.mesh.position.z=64+Math.sin(f.angle)*f.radius*.82;
+      f.mesh.rotation.y=-f.angle;
+    }else{
+      f.mesh.position.x+=f.speed*moveDt;
+      if(f.mesh.position.x>125)f.mesh.position.x=-125;
+    }
+    f.mesh.position.y=.3+Math.max(0,Math.sin(simNow*1.9+f.phase))*.85;
   });
 }
 let lastCanvasW=0,lastCanvasH=0;
@@ -5654,13 +5669,13 @@ function ecoScan(step){
   // animals: births, ageing, sickness, livestock income, pets
   Object.keys(eco.animals).forEach(sp=>{
     const n=eco.animals[sp];
-    const birthRate={cow:.16,goat:.3,sheep:.3,chicken:.75,dog:.25,horse:.12,duck:.5,rabbit:.7,deer:.22,fox:.18,bird:.4,fish:.55}[sp]||.2;
-    const deathRate={cow:.07,goat:.1,sheep:.1,chicken:.32,dog:.09,horse:.05,duck:.2,rabbit:.28,deer:.1,fox:.12,bird:.18,fish:.24}[sp]||.1;
-    const cap={cow:14,goat:13,sheep:7,chicken:13,dog:13,horse:4,duck:10,rabbit:15,deer:8,fox:3,bird:46,fish:14}[sp]||20;
+    const birthRate={cow:.16,goat:.3,sheep:.3,chicken:.75,dog:.25,cat:.3,horse:.12,duck:.5,rabbit:.7,deer:.22,fox:.18,bird:.4,fish:.55}[sp]||.2;
+    const deathRate={cow:.07,goat:.1,sheep:.1,chicken:.32,dog:.09,cat:.08,horse:.05,duck:.2,rabbit:.28,deer:.1,fox:.12,bird:.18,fish:.24}[sp]||.1;
+    const cap={cow:14,goat:13,sheep:7,chicken:13,dog:13,cat:8,horse:4,duck:10,rabbit:15,deer:8,fox:3,bird:46,fish:14}[sp]||20;
     if(eco.animals[sp]>cap)eco.animals[sp]=cap;
     if(n<cap&&chance(1-Math.exp(-birthRate*Math.min(2.2,Math.max(.5,n/14))*yearFrac))){
       eco.animals[sp]=Math.min(cap,n+1);
-      if(!catchingUp&&chance(.35)&&["cow","goat","sheep","chicken","dog","duck","rabbit"].indexOf(sp)>=0)
+      if(!catchingUp&&chance(.35)&&["cow","goat","sheep","chicken","dog","cat","duck","rabbit"].indexOf(sp)>=0)
         logEvent("Animal news: baby "+sp+"s were born in the village. Children are very happy.","");
     }
     if(n>2&&chance(1-Math.exp(-deathRate*Math.max(1,n/9)*yearFrac))){
@@ -7461,7 +7476,7 @@ function buildPets(){
   (S.pets||[]).filter(p=>p.alive).slice(0,14).forEach(p=>{
     const mesh=p.species==="cat"?catMesh(p.id%2?0x9aa5b1:0xf2a65a):
       animalMesh(p.species==="goat"?"goat":"dog");
-    mesh.scale.setScalar(p.species==="dog"?.82:p.species==="goat"?.78:1);
+    mesh.scale.setScalar(p.species==="dog"?1.15:p.species==="goat"?1.1:1.75);
     mesh.position.set(p.x||0,0,p.z||0);scene.add(mesh);
     petMeshes.push({pet:p,mesh:mesh,phase:rand(0,6)});
   });
@@ -7500,7 +7515,7 @@ function updatePets(dt){
   const moveDt=dt*moveScale();
   petMeshes.forEach(pm=>{
     const p=pm.pet;if(!p.alive){pm.mesh.visible=false;return;}
-    pm.mesh.visible=qualityLevel>0||(camTarget&&Math.hypot(p.x-camTarget.x,p.z-camTarget.z)<80);
+    pm.mesh.visible=true; /* pets always visible, even on low quality */
     if(p.wait>0){p.wait-=moveDt;if(p.wait<=0)petTarget(p);}
     else{
       const dx=p.tx-p.x,dz=p.tz-p.z,d=Math.hypot(dx,dz);
