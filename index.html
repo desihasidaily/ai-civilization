@@ -39,14 +39,14 @@ h1 .ai{color:var(--cyan)}h1 .civ{color:var(--gold)}
 .hud b{color:var(--gold)}
 .hud .small{color:#c6d2f5;font-size:11.5px}
 .controls{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:7;pointer-events:auto;max-height:calc(100% - 148px);overflow-y:auto;padding-right:2px;scrollbar-width:thin}
-.controls button,.btn{background:rgba(18,26,51,.88);color:var(--text);border:1px solid var(--line);padding:10px 14px;min-height:40px;border-radius:999px;font-size:13px;cursor:pointer;font-weight:600;touch-action:manipulation;-webkit-tap-highlight-color:transparent;pointer-events:auto;position:relative;z-index:7}
+.controls button,.btn{background:rgba(18,26,51,.88);color:var(--text);border:1px solid var(--line);padding:6px 10px;min-height:31px;border-radius:999px;font-size:12px;cursor:pointer;font-weight:600;touch-action:manipulation;-webkit-tap-highlight-color:transparent;pointer-events:auto;position:relative;z-index:7}
 .controls button:hover,.btn:hover{border-color:var(--cyan)}
 .btn.gold{background:var(--gold);color:#231a00;border-color:var(--gold)}
-.roadlegend{position:absolute;left:10px;bottom:48px;z-index:6;background:rgba(10,16,36,.78);border:1px solid rgba(120,150,255,.4);border-radius:12px;padding:7px 10px;color:#eef3ff;font-size:11.5px;line-height:1.55;pointer-events:none}.roadlegend i{display:inline-block;width:24px;height:6px;border-radius:3px;margin-right:6px;vertical-align:middle;border:1px solid rgba(255,255,255,.65)}.roadlegend .lg-highway{background:linear-gradient(90deg,#05070a 42%,#ffd21f 42%,#ffd21f 58%,#05070a 58%)}.roadlegend .lg-main{background:linear-gradient(90deg,#0b0d10 42%,#fff 42%,#fff 58%,#0b0d10 58%)}.roadlegend .lg-street{background:#454e59}.roadlegend .lg-dirt{background:#7a522c}.roadlegend .lg-foot{background:#e9dcbc}
+.roadlegend{position:absolute;left:8px;bottom:44px;z-index:6;background:rgba(10,16,36,.78);border:1px solid rgba(120,150,255,.4);border-radius:12px;padding:5px 8px;color:#eef3ff;font-size:10.5px;line-height:1.45;pointer-events:none}.roadlegend i{display:inline-block;width:24px;height:6px;border-radius:3px;margin-right:6px;vertical-align:middle;border:1px solid rgba(255,255,255,.65)}.roadlegend .lg-highway{background:linear-gradient(90deg,#05070a 42%,#ffd21f 42%,#ffd21f 58%,#05070a 58%)}.roadlegend .lg-main{background:linear-gradient(90deg,#0b0d10 42%,#fff 42%,#fff 58%,#0b0d10 58%)}.roadlegend .lg-street{background:#454e59}.roadlegend .lg-dirt{background:#7a522c}.roadlegend .lg-foot{background:#e9dcbc}
 .hint{position:absolute;left:10px;right:168px;bottom:10px;background:rgba(10,16,36,.66);border-radius:999px;padding:6px 12px;font-size:11.5px;color:#dbe4ff;pointer-events:none}
-#minimap{position:absolute;right:10px;bottom:10px;width:148px;height:116px;border-radius:12px;border:1px solid rgba(120,150,255,.45);background:#3f7d3a;cursor:pointer;opacity:.94;z-index:6;touch-action:none;-webkit-tap-highlight-color:transparent}
+#minimap{position:absolute;right:8px;bottom:8px;width:116px;height:92px;border-radius:12px;border:1px solid rgba(120,150,255,.45);background:#3f7d3a;cursor:pointer;opacity:.94;z-index:6;touch-action:none;-webkit-tap-highlight-color:transparent}
 .soundrow{display:flex;align-items:center;gap:6px;background:rgba(18,26,51,.88);border:1px solid var(--line);border-radius:999px;padding:5px 10px;touch-action:manipulation;pointer-events:auto;position:relative;z-index:7}
-.soundrow input{width:64px;accent-color:var(--gold)}
+.soundrow input{width:44px;accent-color:var(--gold)}
 @media(max-width:640px){.controls{max-height:calc(100% - 112px)}#minimap{width:104px;height:82px}.hint{display:none}.controls button{padding:7px 10px;min-height:34px;font-size:12px}.hud{max-width:calc(100% - 150px)!important}.placepanel{top:118px!important;max-height:52%!important}.subtitle{bottom:104px!important}}
 #wfLoading{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:linear-gradient(#87c5eb,#cfe6f7);color:#123;font-weight:700;font-size:17px;z-index:4;text-align:center;padding:20px}
 #fallback{display:none;padding:34px 20px;text-align:center;color:#123;background:#cfe6f7;font-size:15px;line-height:1.6}
@@ -224,7 +224,7 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
       <button id="btnQuality" type="button">Quality: Auto</button>
     </div>
     <canvas id="minimap" width="296" height="232" title="World map - tap a place to go there"></canvas>
-    <div class="roadlegend" aria-label="Road and water legend"><b>Roads · Water v4</b><br><i class="lg-highway"></i>Highway<br><i class="lg-main"></i>Main road<br><i class="lg-street"></i>Small street<br><i class="lg-dirt"></i>Dirt road<br><i class="lg-foot"></i>Footpath<br>💧 River · Lake · Dam<br>🚰 Water Tower · Well · Taps<br>🐄🐐 Pasture · 🐶🐱 Village · 🐦🐟</div>
+    <div class="roadlegend" aria-label="Road and water legend"><b>Roads · Water v5</b><br><i class="lg-highway"></i>Highway<br><i class="lg-main"></i>Main road<br><i class="lg-street"></i>Small street<br><i class="lg-dirt"></i>Dirt road<br><i class="lg-foot"></i>Footpath<br>💧 River · Lake · Dam<br>🚰 Water Tower · Well · Taps<br>🐄🐐 Pasture · 🐶🐱 Village · 🐦🐟</div>
     <div class="hint">Drag = rotate · Pinch / scroll = zoom (sound gets louder when you zoom in) · Tap a person = follow · Tap a building/place = live details · Tap the map = go there</div>
     <div class="placepanel" id="placePanel"><button class="close" id="placeClose" type="button" aria-label="Close place details">×</button><div id="placeBody"></div></div>
     <div class="subtitle" id="movieSub"><small id="movieClock"></small><span id="movieText"></span></div>
@@ -330,7 +330,7 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;",
 /*watchfix6-pure-start*/
 /* Label size grows with camera distance so names stay readable in
    Whole World (radius 92-160) as well as close zoom. */
-function labelScaleForRadius(r){return clamp((r||40)/17,1,12);}
+function labelScaleForRadius(r){return clamp((r||40)/26,.8,4.2);}
 /* Nearest ~14 people to the camera target, at EVERY zoom level. */
 function selectLabelIds(list,cx,cz,limit){
   return (list||[]).filter(a=>a&&a.alive!==false)
@@ -1057,7 +1057,7 @@ function box(parent,w,h,d,color,x,y,z,ry){
   const m=new THREE.Mesh(cachedGeo("b"+w+"_"+h+"_"+d,()=>new THREE.BoxGeometry(w,h,d)),
     typeof color==="object"?color:mat(color));
   m.position.set(x||0,y||0,z||0);if(ry)m.rotation.y=ry;
-  m.castShadow=(w*h*d)>2.2;m.receiveShadow=(w*d)>6;parent.add(m);return m;
+  m.castShadow=(w*h*d)>.8;m.receiveShadow=(w*d)>6;parent.add(m);return m;
 }
 function cyl(parent,rt,rb,h,color,x,y,z,seg){
   const m=new THREE.Mesh(cachedGeo("c"+rt+"_"+rb+"_"+h+"_"+(seg||12),
@@ -1074,7 +1074,7 @@ function cone(parent,r,h,color,x,y,z,seg){
 function ball(parent,r,color,x,y,z){
   const m=new THREE.Mesh(cachedGeo("s"+r,()=>new THREE.SphereGeometry(r,10,8)),
     typeof color==="object"?color:mat(color));
-  m.position.set(x||0,y||0,z||0);m.castShadow=r>1.1;parent.add(m);return m;
+  m.position.set(x||0,y||0,z||0);m.castShadow=r>.7;parent.add(m);return m;
 }
 /* SPATIAL PLAN (27 Dec 2026 layout rethink)
    Centre: square/temple/fountain. Residential ring around centre with
@@ -1446,6 +1446,8 @@ function windify(material,strength){
 }
 const WATER_UNIFORMS={uTime:{value:0},uDay:{value:1},uSun:{value:null}};
 function waterShaderMaterial(deep,shallow){
+  /* unlit bright blue: always visible day/night, above terrain */
+  return new THREE.MeshBasicMaterial({color:new THREE.Color(deep).lerp(new THREE.Color(shallow),.38),fog:false});
   return new THREE.ShaderMaterial({
     uniforms:{uTime:WATER_UNIFORMS.uTime,uDay:WATER_UNIFORMS.uDay,
       uDeep:{value:new THREE.Color(deep)},uShallow:{value:new THREE.Color(shallow)}},
@@ -1759,7 +1761,7 @@ function buildExpansion(){
   lakeSand.rotation.x=-Math.PI/2;lakeSand.position.set(-58,.06,64);lakeSand.renderOrder=3;lakeSand.receiveShadow=true;scene.add(lakeSand);
   const lake=new THREE.Mesh(new THREE.CircleGeometry(19,40),
     waterShaderMaterial(0x0284c7,0x7fe7ff)); // bright blue lake, above grass
-  lake.rotation.x=-Math.PI/2;lake.position.set(-58,.16,64);lake.renderOrder=12;lake.frustumCulled=false;scene.add(lake);
+  lake.rotation.x=-Math.PI/2;lake.position.set(-58,.3,64);lake.renderOrder=14;lake.frustumCulled=false;scene.add(lake);
   specials.lake=lake;
   const lakeDeep=new THREE.Mesh(new THREE.CircleGeometry(13,36),
     new THREE.MeshStandardMaterial({map:canvasTex("water",TEX.water,5,5),
@@ -2282,7 +2284,7 @@ function buildWorld(){
   lampMat=new THREE.MeshStandardMaterial({color:0xfff3c4,emissive:0xffc93c,emissiveIntensity:0});
 
   // ground, plaza, paths
-  const groundGeo=new THREE.CircleGeometry(178,72);
+  const groundGeo=new THREE.CircleGeometry(300,96);
   { /* Perlin rim hills + splat mapping: grass low, stone/snow high.
        Village centre stays flat so nothing overlaps or floats. */
     const gp=groundGeo.attributes.position,cols=[];
@@ -2290,7 +2292,7 @@ function buildWorld(){
       cStone=new THREE.Color(0x8d9299),cSnow=new THREE.Color(0xf4f7fa),tmpC=new THREE.Color();
     for(let i=0;i<gp.count;i++){
       const x=gp.getX(i),y=gp.getY(i),r=Math.hypot(x,y);
-      const rim=clamp((r-118)/60,0,1);
+      const rim=clamp((r-215)/70,0,1); /* flat under every town; hills only far rim */
       const h=rim*rim*(7+fbm2(x*.018,y*.018,4)*6);
       gp.setZ(i,h);
       const n=fbm2(x*.05+9,y*.05+3,3)*.5+.5;
@@ -2302,7 +2304,7 @@ function buildWorld(){
     groundGeo.setAttribute("color",new THREE.Float32BufferAttribute(cols,3));
     groundGeo.computeVertexNormals();
   }
-  const groundMat=texMat("grass",0xffffff,64,64).clone();groundMat.vertexColors=true;
+  const groundMat=texMat("grass",0xffffff,110,110).clone();groundMat.vertexColors=true;
   const ground=new THREE.Mesh(groundGeo,groundMat);
   ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;ground.frustumCulled=false;scene.add(ground);
   groundMesh=ground;
@@ -2347,7 +2349,7 @@ function buildWorld(){
   sand.rotation.x=-Math.PI/2;sand.position.set(0,.05,32);sand.renderOrder=3;sand.receiveShadow=true;scene.add(sand);
   riverMat=waterShaderMaterial(0x0284c7,0x7fe7ff); // bright blue animated water
   riverMesh=new THREE.Mesh(new THREE.PlaneGeometry(420,12.4),riverMat);
-  riverMesh.rotation.x=-Math.PI/2;riverMesh.position.set(0,.22,32);riverMesh.renderOrder=12;riverMesh.frustumCulled=false;scene.add(riverMesh);
+  riverMesh.rotation.x=-Math.PI/2;riverMesh.position.set(0,.34,32);riverMesh.renderOrder=14;riverMesh.frustumCulled=false;scene.add(riverMesh);
   [25.55,38.45].forEach(bz=>{ /* pale bank edge lines define the river */
     const bank=new THREE.Mesh(new THREE.PlaneGeometry(420,.6),
       new THREE.MeshBasicMaterial({color:0xe0f7ff}));
@@ -2361,8 +2363,8 @@ function buildWorld(){
   }
   /* stream channel: lake north shore -> river south bank */
   const streamChan=new THREE.Mesh(new THREE.PlaneGeometry(3.8,15),
-    new THREE.MeshBasicMaterial({color:0x19b6ff}));
-  streamChan.rotation.x=-Math.PI/2;streamChan.position.set(-53,.18,45);
+    new THREE.MeshBasicMaterial({color:0x00aaff,fog:false}));
+  streamChan.rotation.x=-Math.PI/2;streamChan.position.set(-53,.32,45);
   streamChan.renderOrder=11;scene.add(streamChan);specials.streamChannel=streamChan;
   for(let i=0;i<6;i++){const sf=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.3),
       new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85}));
@@ -2838,7 +2840,7 @@ function buildWorld(){
     const cl=new THREE.Group();
     const cm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
       emissive:0x555555,emissiveIntensity:.7,
-      transparent:true,opacity:.92,flatShading:true,depthWrite:false});
+      transparent:true,opacity:.5,flatShading:true,depthWrite:false});
     ball(cl,rand(2,2.9),cm,0,.5,0).castShadow=false;
     ball(cl,rand(1.5,2.2),cm,2.2,0,.4).castShadow=false;
     ball(cl,rand(1.4,2),cm,-2.2,-.1,-.3).castShadow=false;
@@ -2846,8 +2848,8 @@ function buildWorld(){
     ball(cl,rand(.9,1.5),cm,-1,1,.5).castShadow=false;
     ball(cl,rand(1.6,2.3),cm,.2,-.55,.9).scale.y=.55;
     cl.children.forEach(m=>{m.castShadow=false;});
-    cl.position.set(rand(-170,170),rand(42,62),rand(-150,80));
-    cl.scale.setScalar(rand(2.3,3.4));cl.renderOrder=3;
+    cl.position.set(rand(-190,190),rand(80,108),rand(-170,60));
+    cl.scale.setScalar(rand(.85,1.35));cl.renderOrder=3;
     scene.add(cl);clouds.push(cl);decorGroups.push(cl);
     registerChunk(cl,cl.position.x,cl.position.z,900); // clouds always stream in
   }
@@ -3527,6 +3529,9 @@ function buildPerson(a){
     new THREE.MeshBasicMaterial({color:0xffc93c,transparent:true,opacity:.95,side:THREE.DoubleSide}));
   a._ring.rotation.x=-Math.PI/2;a._ring.position.y=.04;a._ring.visible=false;g.add(a._ring);
   // name label + speech bubble
+  const _blob=new THREE.Mesh(new THREE.CircleGeometry(.58,18),
+    new THREE.MeshBasicMaterial({color:0x1a2b12,transparent:true,opacity:.3,depthWrite:false}));
+  _blob.rotation.x=-Math.PI/2;_blob.position.y=.05;_blob.renderOrder=6;g.add(_blob);
   a._umbrella=new THREE.Group();a._umbrella.position.set(.32,2.25,0);
   const canopy=cone(a._umbrella,.78,.34,a.clothes,0,.12,0,12);canopy.castShadow=false;
   cyl(a._umbrella,.025,.025,.85,0x475569,0,-.3,0,6);
@@ -3875,7 +3880,7 @@ function updatePeople(dt){
           Math.hypot(byId[x].x-camTarget.x,byId[x].z-camTarget.z)-
           Math.hypot(byId[y].x-camTarget.x,byId[y].z-camTarget.z));
         _ordered.forEach(id=>{
-          if(labelSet.size>=(camRadius>120?8:camRadius>80?11:14))return;
+          if(labelSet.size>=(camRadius>120?5:camRadius>80?7:9))return;
           const a=byId[id];if(!a)return;
           const v=new THREE.Vector3(a.x,2.7*scaleOf(a.age),a.z).project(camera);
           if(v.z>1)return;
@@ -4135,8 +4140,8 @@ function updateSky(dt){
     c.position.x+=dt*(1.1+i*.12)*Math.min(speed,2)*(weather==="Storm"?3.4:1);
     if(c.position.x>195)c.position.x=-195;
     c.children.forEach(m=>{
-      m.material.opacity=(weather==="Rain"||weather==="Storm")?.96:
-        .62+clamp(daylight,0,1)*.33;
+      m.material.opacity=(weather==="Rain"||weather==="Storm")?.62:
+        .3+clamp(daylight,0,1)*.24;
       m.material.color.set(weather==="Rain"||weather==="Storm"?0x9aa8ba:
         h>=17&&h<19.5?0xffd9c2:night>.55?0xb9c8e8:0xffffff);
       if(m.material.emissive)m.material.emissive.setHex(
@@ -9529,13 +9534,13 @@ function fpsTick(dt){
 }
 
 /* ============================ camera ============================ */
-let camTheta=.25,camPhi=1.2,camRadius=144; /* wide home frame: river/farm/lake/pasture + all core places visible, black roads still ~20px+ */
+let camTheta=.25,camPhi=1.02,camRadius=118; /* wide home frame: river/farm/lake/pasture + all core places visible, black roads still ~20px+ */
 let camTarget=null,freeTarget=null;
 function finiteOr(v,fallback){return (typeof v==="number"&&isFinite(v))?v:fallback;}
 function sanitizeCamera(){
   camTheta=finiteOr(camTheta,.55)%(Math.PI*2);
-  camPhi=clamp(finiteOr(camPhi,1.2),.30,1.32);
-  camRadius=clamp(finiteOr(camRadius,144),7,Math.max(60,maxCamRadius()));
+  camPhi=clamp(finiteOr(camPhi,1.02),.30,1.32);
+  camRadius=clamp(finiteOr(camRadius,118),7,Math.max(60,maxCamRadius()));
   if(!camTarget||!isFinite(camTarget.x)||!isFinite(camTarget.y)||!isFinite(camTarget.z))
     camTarget=new THREE.Vector3(0,2,20);
   const b=mapBounds();
@@ -9549,7 +9554,7 @@ function sanitizeCamera(){
 function resetView(){
   followId=null;freeTarget=null;
   const rel=$("btnRelease");if(rel)rel.style.display="none";
-  camTheta=.25;camPhi=1.2;camRadius=144;
+  camTheta=.25;camPhi=1.02;camRadius=(window.innerWidth<window.innerHeight?118:100);
   if(camera){camera.fov=60;camera.updateProjectionMatrix();}
   camTarget=new THREE.Vector3(0,2,20);
   sanitizeCamera();resizeWorld();
@@ -10521,8 +10526,8 @@ function wholeWorldView(){
   const stage=mapStageNow();
   const geo=(S.civ&&S.civ.geo)||0;
   freeTarget=geo>=5?{x:0,z:-20}:geo>=1?{x:0,z:0}:{x:0,z:12};
-  camTheta=.28;camPhi=1.18; /* whole world: core + East/West Town + river/farm/lake/pasture all in frame */
-  camRadius=geo>=5?340:geo>=1?300:[230,250,275,315][stage-1]||230;
+  camTheta=.28;camPhi=1.04; /* whole world: core + East/West Town + river/farm/lake/pasture all in frame */
+  camRadius=geo>=5?300:geo>=1?262:[196,216,240,272][stage-1]||196;
   if(camera){camera.fov=60;camera.updateProjectionMatrix();}
   camTarget=new THREE.Vector3(freeTarget.x,2,freeTarget.z);
   sanitizeCamera();resizeWorld();
@@ -11028,9 +11033,9 @@ function wfScan(){
       const d=Math.hypot(sp.position.x-camTarget.x,sp.position.z-camTarget.z);
       /* parent group visibility still applies (future signs stay
          hidden until unlock); also hide far/clustered signs */
-      const major=["Village Square","Market Street","Hospital","Jail","School","Industry","River Dam","Lake","Farm Fields","Riverside Town","College Campus","Temple","Village Bank","Pasture","East Town","West Town","Highway","Main Road","River","Water Tower","Well","Bridge","Waterfall","Stream"].indexOf(sp.userData.signText)>=0;
-      sp.visible=d<(major?520:120)&&(camRadius<190||major);
-      const sc=clamp(Math.max(d/40,camRadius/58),.8,3.6);
+      const core=["Village Square","Market Street","School","Hospital","Farm Fields","Lake","River","College Campus","Temple","Village Bank","Pasture"].indexOf(sp.userData.signText)>=0;
+      sp.visible=core?(camRadius>58&&d<300):(d<62&&camRadius<88);
+      const sc=clamp(camRadius/88,.6,1.45);
       sp.scale.set(10.8*sc,2.02*sc,1);
     });
     if(typeof refreshEventDecor==="function")refreshEventDecor();
