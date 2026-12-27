@@ -181,7 +181,7 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
     <div class="stat"><b id="sStudents">0</b><span>Students</span></div>
     <div class="stat"><b id="sGraduates">0</b><span>Graduates</span></div>
     <div class="stat"><b id="sLiteracy">0%</b><span>Literacy</span></div>
-    <div class="stat"><b id="sEvent">-</b><span>Event today</span></div>
+    <div class="stat"><b id="sEvent">-</b><span id="sEventLabel">Next event</span></div>
     <div class="stat"><b id="sClean">76%</b><span>Cleanliness</span></div>
     <div class="stat"><b id="sDam">62%</b><span>Dam water</span></div>
   </div>
@@ -396,8 +396,8 @@ function stageOf(age){
   if(age<18)return "Teenager"; if(age<60)return "Adult"; return "Elder";
 }
 function scaleOf(age){
-  if(age<2)return .36; if(age<6)return .55; if(age<13)return .72;
-  if(age<18)return .87; if(age<60)return 1; return .95;
+  if(age<2)return .42; if(age<6)return .63; if(age<13)return .82;
+  if(age<18)return .99; if(age<60)return 1.15; return 1.09;
 }
 function makeAgent(o){
   return Object.assign({
@@ -517,8 +517,8 @@ function loadState(){
 function yearNow(){return Math.floor(simNow/YEAR_SEC)+1;}
 function dayNow(){return Math.floor(simNow/DAY_SEC)+1;}
 function seasonNow(){
-  const f=(simNow/YEAR_SEC)%1;
-  return f<.25?"Spring":f<.5?"Summer":f<.75?"Monsoon":"Winter";
+  const d=calendarDayNow();
+  return d<=90?"Spring":d<=180?"Summer":d<=270?"Monsoon":"Winter";
 }
 function remember(a,text){
   a.memories.unshift("Year "+yearNow()+": "+text);
@@ -2825,8 +2825,13 @@ function chooseTarget(a){
     setActivity(a,"jail",a.doing,"rest");return;
   }
   if(a.duty&&simNow<a.duty.until){
-    a.sleeping=false;a.tx=a.duty.x;a.tz=a.duty.z;a.doing=a.duty.doing;
-    setActivity(a,nearestPlaceKey(a.duty.x,a.duty.z),a.doing,activityKindFor(a,a.duty.doing));return;
+    a.sleeping=false;a.tx=a.duty.x;a.tz=a.duty.z;
+    const dkey=a.duty.placeKey||nearestPlaceKey(a.duty.x,a.duty.z);
+    const arrived=Math.hypot(a.x-a.duty.x,a.z-a.duty.z)<3.2;
+    a.doing=arrived?a.duty.doing:
+      "is travelling to "+((PLACES[dkey]||{}).label||"work")+" — then "+a.duty.doing.replace(/^is /,"");
+    a.inside=arrived&&dkey?dkey:null;
+    setActivity(a,dkey,a.doing,activityKindFor(a,a.duty.doing));return;
   }
   if(isSleepTime(a)){
     a.sleeping=true;a.inside="home";
@@ -2935,8 +2940,12 @@ function chooseTarget(a){
     setActivity(a,"homes",act[1],act[2]);
     return;
   }
-  if(["school","college","clinic","shops","police","hall","bank","temple","postoffice","salon","tailor","cityschool","cityhospital","cityshops","twinschool","twinshops","industry","waste","recycling"].indexOf(zone)>=0)
-    a.inside=zone;
+  if(["school","college","clinic","shops","police","hall","bank","temple","postoffice","salon","tailor","cityschool","cityhospital","cityshops","twinschool","twinshops","industry","waste","recycling"].indexOf(zone)>=0){
+    const _f=typeof PLACE_FOOT!=="undefined"?PLACE_FOOT[zone]:null;
+    const _z=ZONES[zone]||{x:0,z:0};
+    a.inside=(_f?a.x>=_f[0]&&a.x<=_f[1]&&a.z>=_f[2]&&a.z<=_f[3]:
+      Math.hypot(a.x-_z.x,a.z-_z.z)<7)?zone:null;
+  }
   const z=ZONES[zone]||ZONES.square;
   const spot=activitySpot(a,zone,doing);
   a.tx=spot.x;a.tz=spot.z;
@@ -2968,8 +2977,8 @@ function updatePeople(dt){
         if(a.talkText&&a.talkUntil<=simNow)a.talkText="";
       }
     }
-    if(a._label)a._label.visible=(showNames&&camTarget&&
-      Math.hypot(a.x-camTarget.x,a.z-camTarget.z)<55)||
+    if(a._label)a._label.visible=(showNames&&camTarget&&camRadius<78&&
+      Math.hypot(a.x-camTarget.x,a.z-camTarget.z)<36)||
       a.id===selectedId||a.id===followId;
     if(a._ring)a._ring.visible=a.id===selectedId||a.id===followId;
     if(a._belly){a._belly.visible=a.pregnant>0;
@@ -3155,7 +3164,7 @@ function updateSky(dt){
   riverMat.color.setHSL(.55,.55,.55+clamp(daylight,0,1)*.3);
   const disasterOn=S.disaster&&simNow<S.disaster.until;
   if(specials.fire)specials.fire.visible=!!(disasterOn&&S.disaster.type==="fire");
-  if(specials.festival)specials.festival.visible=!!(S.festival&&simNow<S.festival.until);
+  if(specials.festival&&typeof refreshEventDecor==="function")refreshEventDecor();
   if(riverMesh){
     const flood=(disasterOn&&(S.disaster.type==="flood"||S.disaster.type==="tsunami"))||weather==="Rain";
     riverMesh.scale.set(1,flood?1.65:1,1);
@@ -3642,15 +3651,16 @@ function thoughtFor(a){
   if(a.age>=62)return "I have seen this village grow. Now I only wish for peace and family time.";
   return "I believe "+a.belief+". Today I want to "+a.goal+".";
 }
-function updateThought(a,announce){
-  a.thought=thoughtFor(a);a.thoughtAt=simNow;
-  if(announce&&!catchingUp&&chance(.3))
-    logEvent(a.name+" is thinking: \""+a.thought+"\"","");
-  return a.thought;
-}
-function setDuty(a,x,z,doing,seconds){
+/* updateThought: single definition in watch-fix section */
+function setDuty(a,x,z,doing,seconds,placeKey){
   if(!a||!a.alive)return;
-  a.duty={x:x,z:z,doing:doing,until:simNow+(seconds||18)*4};
+  const key=placeKey||(typeof PLACES!=="undefined"&&typeof nearestPlaceKey==="function"?
+    nearestPlaceKey(x,z,40):"");
+  /* A worker on a staffed shift (industry/dam/waste/school/clinic...)
+     is not pulled away by random scans; wfScan owns that assignment. */
+  if(a._wfPlace&&a._wfUntil>simNow&&key&&key!==a._wfPlace&&!a._wfOverride)
+    return;
+  a.duty={x:x,z:z,doing:doing,until:simNow+(seconds||18)*4,placeKey:key};
   a.tx=x;a.tz=z;a.wait=0;a.doing=doing;
 }
 function rolePerson(job){
@@ -5371,6 +5381,9 @@ function nextMovieScene(force){
   movieTour.nextAt=simNow+rand(16,24);
   followId=null;freeTarget={x:stop.x,z:stop.z};
   camRadius=stop.radius;camPhi=stop.key==="home"?.72:.86;
+  if(stop.key==="dam"){camTheta=-2.25;camPhi=1.06;camRadius=42;}
+  if(stop.key==="event"||stop.key==="festival"){camRadius=34;camPhi=.9;}
+  if(stop.key==="industry"||stop.key==="waste")camRadius=40;
   // Snap straight to the scene (no slow drift across empty sky) and
   // render one framed shot immediately, even right after fullscreen.
   if(typeof THREE!=="undefined")camTarget=new THREE.Vector3(stop.x,1.8,stop.z);
@@ -5477,17 +5490,46 @@ function placeKeyForLabel(label){
     "Hair Salon":"salon"};
   return map[label]||nearestPlaceKey(0,0,1e9)||"square";
 }
-function peopleAtPlace(key){
-  const p=PLACES[key];if(!p)return[];
-  return aliveAgents().filter(a=>{
-    if(key==="homes")return a.inside==="home"||a.placeKey==="homes";
-    if(a.placeKey===key)return true;
-    if(a.inside===key)return true;
+/* ONE counting source for panel, now-list and movie overlay.
+   people = physically here (inside footprint + nearby ring).
+   Travelling assignees are listed separately, never counted inside.
+   Title total therefore always equals inside + nearby exactly. */
+const PLACE_FOOT={industry:[74,94,40,60],dam:[89,111,22,51],
+  waste:[74,94,66,83],recycling:[96,112,59,73],landfill:[114,138,80,96],
+  school:[-16,4,-31,-17],cityschool:[132,148,-57,-43],
+  twinschool:[-178,-162,34,48],clinic:[9,23,-26,-14],
+  cityhospital:[165,179,-57,-43],police:[20,33,-19,-7],bank:[30,43,-16,-4],
+  square:[-9,9,-6,10],market:[46,65,6,21],farm:[-72,-40,2,26]};
+function placeCount(key){
+  const p=PLACES[key];
+  if(!p)return {key:key,label:key,people:[],inside:[],outside:[],
+    travelling:[],total:0};
+  const foot=PLACE_FOOT[key],inside=[],outside=[],travelling=[];
+  aliveAgents().forEach(a=>{
     const d=Math.hypot(a.x-p.x,a.z-p.z);
-    if(a.placeKey&&a.placeKey!==key)return d<=p.r*.55;
-    return d<=p.r;
-  }).sort((x,y)=>(y.age>=18)-(x.age>=18)||y.age-x.age);
+    let isIn=false,isNear=false;
+    if(key==="homes"){
+      isIn=a.inside==="home";
+      isNear=!isIn&&d<=p.r;
+    }else if(foot){
+      isIn=a.x>=foot[0]&&a.x<=foot[1]&&a.z>=foot[2]&&a.z<=foot[3];
+      isNear=!isIn&&d<=p.r;
+    }else{
+      isIn=d<=p.r*.55;
+      isNear=!isIn&&d<=p.r;
+    }
+    if(isIn)inside.push(a);
+    else if(isNear)outside.push(a);
+    else if((a.duty&&simNow<a.duty.until&&a.duty.placeKey===key)||
+      (a._wfPlace===key&&a._wfUntil>simNow))travelling.push(a);
+  });
+  const sortFn=(x,y)=>(y.age>=18)-(x.age>=18)||y.age-x.age;
+  inside.sort(sortFn);outside.sort(sortFn);travelling.sort(sortFn);
+  const people=inside.concat(outside);
+  return {key:key,label:p.label,x:p.x,z:p.z,people:people,inside:inside,
+    outside:outside,travelling:travelling,total:people.length};
 }
+function peopleAtPlace(key){return placeCount(key).people;}
 function subjectNow(){
   const subjects=["Maths","Science","English","Hindi","Social Science","Art","Computer","Sports"];
   return subjects[Math.floor(dayNow()*3+hourNow())%subjects.length];
@@ -5498,7 +5540,7 @@ function cropWorkNow(){
     c<.68?"weeding and caring for growing crops":c<.9?
     "crops are tall; farmers are checking them":"harvesting ripe crops";
 }
-function placeStatus(key,people,inside){
+function placeStatusDetail(key,people,inside){
   const h=hourNow(),n=people.length;
   const names=people.slice(0,3).map(a=>a.name).join(", ");
   const activeCase=(S.cases||[]).find(c=>c.stage!=="done");
@@ -5584,40 +5626,24 @@ function placeStatus(key,people,inside){
   }
 }
 function placeDetails(key){
-  const p=PLACES[key];if(!p)return null;
-  let people=peopleAtPlace(key);
-  if(key==="homes"&&selectedId&&byId[selectedId]){
-    const res=householdOf(byId[selectedId]);
-    const ids=new Set(res.map(a=>a.id));
-    people=res.concat(people.filter(a=>!ids.has(a.id)));
-  }
-  const INDOOR={school:1,cityschool:1,twinschool:1,college:1,clinic:1,
-    cityhospital:1,police:1,court:1,hall:1,bank:1,library:1,temple:1,
-    postoffice:1,salon:1,tailor:1,shops:1,cityshops:1,twinshops:1,garage:1,
-    industry:1,waste:1,recycling:1};
-  const inside=people.filter(a=>a.inside===key||
-    (key==="homes"&&a.inside==="home")||
-    (INDOOR[key]&&a.placeKey===key&&!a.sleeping));
-  const outside=people.filter(a=>inside.indexOf(a)<0);
-  return {key:key,label:p.label,x:p.x,z:p.z,people:people,inside:inside,
-    outside:outside,status:placeStatus(key,people,inside)};
+  const d=placeCount(key);
+  if(!PLACES[key])return null;
+  d.status=placeStatus(key,d.people,d.inside,d.travelling);
+  return d;
 }
 function placeSummary(key){
   const d=placeDetails(key);if(!d)return "";
-  return d.label+": "+d.status;
+  return d.label+" · "+d.total+" people ("+d.inside.length+" inside, "+
+    d.outside.length+" nearby"+
+    (d.travelling.length?", "+d.travelling.length+" travelling":"")+
+    "): "+d.status;
 }
-function openPlace(key,x,z){
-  if(!PLACES[key])return;
-  selectedPlace=key;
-  followId=null;const rel=$("btnRelease");if(rel)rel.style.display="none";
-  freeTarget={x:PLACES[key].x,z:PLACES[key].z};
-  camRadius=key==="homes"?30:Math.max(24,PLACES[key].r*1.7);camPhi=.72;
-  $("placePanel").style.display="block";
-  renderPlacePanel();
-}
+/* openPlace: single definition in watch-fix section */
 function personRow(a){
   const role=a.age<16?stageOf(a.age):a.job;
   const where=a.bathroomUntil>simNow?"inside bathroom (privacy)":
+    a.duty&&simNow<a.duty.until&&a.duty.placeKey&&
+      Math.hypot(a.x-a.duty.x,a.z-a.duty.z)>=3.2?"travelling":
     a.inside?"inside":"outside";
   return '<button type="button" class="person" data-person="'+a.id+'"><b>'+
     esc(a.name)+'</b> · '+esc(role)+' · '+where+'<small>'+
@@ -5642,12 +5668,17 @@ function renderPlacePanel(){
       prof.balance+' coins · cash '+prof.cash+' · loan '+prof.loan+
       ' · income '+prof.monthly+'/month from '+esc(prof.source)+'</div>';}
   }
-  $("placeBody").innerHTML='<h3>'+esc(d.label)+'</h3>'+
+  $("placeBody").innerHTML='<h3>'+esc(d.label)+' · '+d.total+' people ('+
+    d.inside.length+' inside, '+d.outside.length+' nearby'+
+    (d.travelling.length?', '+d.travelling.length+' travelling':'')+')</h3>'+
     '<div class="status">'+esc(d.status)+'</div>'+extra+
     '<div class="status"><b>Inside ('+d.inside.length+')</b></div><div class="who">'+
     (d.inside.length?d.inside.slice(0,14).map(personRow).join(""):'<span class="role">Nobody inside right now.</span>')+'</div>'+
     '<div class="status" style="margin-top:9px"><b>Outside / nearby ('+d.outside.length+')</b></div><div class="who">'+
-    (d.outside.length?d.outside.slice(0,14).map(personRow).join(""):'<span class="role">Nobody outside right now.</span>')+'</div>';
+    (d.outside.length?d.outside.slice(0,14).map(personRow).join(""):'<span class="role">Nobody outside right now.</span>')+'</div>'+
+    (d.travelling.length?'<div class="status" style="margin-top:9px"><b>Travelling here ('+
+      d.travelling.length+')</b></div><div class="who">'+
+      d.travelling.slice(0,14).map(personRow).join("")+'</div>':"");
 }
 function nowItems(){
   const keys=["school","police","industry","dam","waste","farm","market","bank","clinic","square","temple","busstop","homes"];
@@ -5663,7 +5694,7 @@ function nowItems(){
     let text=d.status;
     if(k==="square"&&S.disaster)text="Disaster "+S.disaster.phase+": rescue teams, police, army and doctors are helping. "+text;
     if(k==="homes"&&isRaining())text="Rain outside: most people are safe inside homes, some walk with umbrellas. "+text;
-    items.push({key:k,label:d.label,text:text,count:d.people.length});
+    items.push({key:k,label:d.label+" ("+d.inside.length+" inside, "+d.outside.length+" nearby"+(d.travelling.length?", "+d.travelling.length+" travelling":"")+")",text:text,count:d.total});
   });
   return items.slice(0,10);
 }
@@ -5845,7 +5876,7 @@ function activitySpot(a,zone,doing){
   }else if(zone==="army"){
     kind="patrol";text="is on army duty, training and guarding the village";
   }else if(zone==="industry"){
-    x=84+rand(-6,6);zz=48+rand(-3.5,3.5);
+    x=84+rand(-6,6);zz=55+rand(-2,2.5);
     kind=slot%3===0?"carry":"checking";
     text=a.job==="Factory Worker"?
       pick(["is operating a factory machine carefully with a helmet",
@@ -6373,7 +6404,10 @@ function dailyLifeTarget(a,h){
     const z=ZONES[zone]||ZONES.square;
     a.tx=z.x+rand(-3.2,3.2);a.tz=z.z+rand(-2.2,2.2);
   }
-  if(["hall","postoffice","salon","tailor","temple"].indexOf(zone)>=0)a.inside=zone;
+  if(["hall","postoffice","salon","tailor","temple"].indexOf(zone)>=0){
+    const _z2=ZONES[zone]||{x:0,z:0};
+    a.inside=Math.hypot(a.x-_z2.x,a.z-_z2.z)<7?zone:null;
+  }
   a.doing=d[1];setActivity(a,zone,d[1],d[2]);
   if(key==="bargain"&&chance(.35))say(a,"Please give a fair price, I buy from here every week.",3.6);
   if(key==="phone"&&chance(.3))say(a,"Hello, yes, everyone is fine at home.",3.4);
@@ -6402,7 +6436,9 @@ function dailyLifeScan(step){
     }
   }
   // Election voting queue on election day, wedding/funeral rituals in feed.
-  if(chance(1-Math.exp(-.8*rate))&&h>=8&&h<17){
+  if(chance(1-Math.exp(-.8*rate))&&h>=8&&h<17&&
+     typeof currentEvent==="function"&&currentEvent()&&
+     currentEvent().key==="election"){
     aliveAgents().filter(a=>a.age>=18&&!a.sleeping).slice(0,5).forEach((a,i)=>
       setDuty(a,ZONES.hall.x-3+i*1.4,ZONES.hall.z+3.4,
         "is standing in the voting queue at Town Hall",18));
@@ -6432,7 +6468,7 @@ function dailyLifeScan(step){
 /* ===== industry, dam, waste, fights, event calendar, fun animation =====
    Added 27 Dec 2026. All in-world coins, non-graphic fights only.
    Calendar: 1 life-year = 3 world days, mapped to 360 calendar days so
-   every festival has a date; each event lasts 12 calendar days of look. */
+   every festival has a date; each event lasts 4 calendar days of look. */
 const EVENT_CALENDAR=[
  {key:"newyear",name:"New Year Celebration",day:1,season:"Winter",place:"square",x:0,z:2,
   look:"gold banners, string lights, balloons and a stage in the square",
@@ -6477,10 +6513,17 @@ const EVENT_CALENDAR=[
   look:"winter stalls, warm lights, snow-white decorations and a fair stage",
   people:"warm coats, caps and scarves",colors:[0xffffff,0xd90429,0x2e86ab],hat:0xd90429}
 ];
-const EVENT_DAYS=12;
+const EVENT_DAYS=4; // 4 calendar days = 28 real seconds of event look
+/* ONE calendar for everything: a calendar year is 12 world days,
+   so 1 calendar day = 7 real seconds and events are minutes apart.
+   Header, calendar panel, decor, clothes and feed all read this. */
 function calendarDayNow(at){
   const t=(typeof at==="number"?at:simNow);
-  return Math.floor(((t/YEAR_SEC)%1)*360)+1;
+  return Math.floor(((t/(DAY_SEC*12))%1)*360)+1;
+}
+function calendarYearNow(at){
+  const t=(typeof at==="number"?at:simNow);
+  return Math.floor(t/(DAY_SEC*12));
 }
 function eventAtDay(day){
   return EVENT_CALENDAR.find(e=>{
@@ -6489,6 +6532,9 @@ function eventAtDay(day){
   })||null;
 }
 function currentEvent(){return eventAtDay(calendarDayNow());}
+function eventDayIndex(ev,day){
+  let d=(day==null?calendarDayNow():day)-ev.day; if(d<0)d+=360; return d;
+}
 function nextEventInfo(){
   const day=calendarDayNow(),cur=currentEvent();
   let best=null,bestIn=999;
@@ -6497,7 +6543,8 @@ function nextEventInfo(){
     if(d<bestIn){bestIn=d;best=e;}
   });
   return {current:cur,next:best,inDays:bestIn,
-    simSeconds:bestIn/360*YEAR_SEC};
+    endsIn:cur?EVENT_DAYS-eventDayIndex(cur,day):0,
+    simSeconds:bestIn*(DAY_SEC*12)/360};
 }
 function ensureNewSystems(){
   if(!S.industry)S.industry={ownerId:null,workers:[],production:0,stock:40,
@@ -6587,12 +6634,14 @@ function buildIndustryDamWaste(){
   box(damG,.12,.12,14.5,0x475569,94.4,6.05,32);
   damGateMeshes=[];
   [-3.6,0,3.6].forEach(off=>{
-    const gate=box(damG,.5,2.6,2.6,0x1d4ed8,94.2,1.6,32+off);
+    const gate=box(damG,.85,3.1,3.0,0xff5722,93.9,1.7,32+off);
+    box(damG,.2,.55,3.05,0xffffff,93.4,2.35,32+off);
+    box(damG,.2,.55,3.05,0xffc93c,93.4,1.05,32+off);
     damGateMeshes.push(gate);
     cyl(damG,.16,.16,2.2,0x334155,96,5.9,32+off,8);
   });
-  damFlowMesh=new THREE.Mesh(new THREE.PlaneGeometry(15,6.4),
-    new THREE.MeshStandardMaterial({color:0xbfe6ff,transparent:true,opacity:.55,roughness:.15}));
+  damFlowMesh=new THREE.Mesh(new THREE.PlaneGeometry(17,8.2),
+    new THREE.MeshStandardMaterial({color:0x7dd3fc,transparent:true,opacity:.8,roughness:.12}));
   damFlowMesh.rotation.x=-Math.PI/2;damFlowMesh.position.set(86,.14,32);
   damFlowMesh.visible=false;damG.add(damFlowMesh);
   for(let i=0;i<5;i++){ // white foam below gates
@@ -6766,9 +6815,10 @@ function refreshEventDecor(){
   Object.keys(eventDecorGroups).forEach(k=>{
     eventDecorGroups[k].visible=(k===key);
   });
+  if(!ev&&S.festival&&S.festival.calendarKey)S.festival=null;
   if(specials.festival)
-    specials.festival.visible=!!((S.festival&&simNow<S.festival.until)||
-      (ev&&qualityLevel>0));
+    specials.festival.visible=!!(ev&&qualityLevel>0)||
+      !!(S.festival&&!S.festival.calendarKey&&simNow<S.festival.until);
   if(key!==lastEventLookKey){
     lastEventLookKey=key;
     agents.forEach(a=>{if(a.alive)applyPersonLook(a);});
@@ -6780,30 +6830,7 @@ function personBaseCloth(a){
   return a.job==="Police Officer"?0x1e3a8a:a.job==="Judge"?0x1f2430:
     a.job==="Soldier"?0x4d6b35:a.clothes;
 }
-function applyPersonLook(a){
-  if(!a._clothM)return;
-  const ev=currentEvent(),season=seasonNow();
-  const raining=S.weather&&(S.weather.type==="Rain"||S.weather.type==="Storm");
-  let cloth=personBaseCloth(a),hat=null,scarf=null;
-  const uniform=["Police Officer","Judge","Soldier"].indexOf(a.job)>=0;
-  if(ev&&!uniform&&a.age>=3){
-    cloth=ev.colors[a.id%ev.colors.length];
-    hat=ev.hat;
-    if(ev.key==="winterfair"||season==="Winter")scarf=ev.colors[(a.id+1)%3];
-    if(ev.key==="wedding")scarf=0xffc93c;
-    if(ev.key==="cleanup")cloth=0x06d6a0;
-    if(ev.key==="sports")cloth=ev.colors[a.id%3];
-  }else if(raining&&a.age>=3){cloth=0xf2c94c;hat=0x118ab2;}
-  else if(season==="Winter"&&a.age>=3){scarf=[0xd90429,0x2e86ab,0x9b5de5][a.id%3];
-    hat=scarf;}
-  a._clothM.color.setHex(cloth);
-  if(a._eventHat){a._eventHat.visible=!!hat&&!a.sleeping;
-    if(hat)a._eventHat.children.forEach(c=>{
-      if(c.material&&c.material.color)c.material.color.setHex(hat);});}
-  if(a._eventScarf){a._eventScarf.visible=!!scarf&&!a.sleeping;
-    if(scarf&&a._eventScarf.material)a._eventScarf.material.color.setHex(scarf);}
-  a._lookKey=(ev?ev.key:"")+season+(raining?"rain":"");
-}
+/* applyPersonLook: single definition in watch-fix section */
 /* ---------- simulation scans ---------- */
 function industryScan(step){
   ensureNewSystems();
@@ -7039,69 +7066,47 @@ function calendarScan(step){
   const ev=currentEvent(),info=nextEventInfo();
   refreshEventDecor();
   if(ev){
-    const yr=yearNow();
+    const yr=calendarYearNow();
     if(S.calendar.lastEventKey!==ev.key||S.calendar.lastEventYear!==yr){
       S.calendar.lastEventKey=ev.key;S.calendar.lastEventYear=yr;
-      // event life: people gather, dance/clap, mood up
-      const crowd=aliveAgents().filter(a=>!a.sleeping&&a.age>=4)
-        .slice(0,14);
-      crowd.forEach((a,i)=>{
-        if(i<8)setDuty(a,ev.x+rand(-7,7),ev.z+rand(-5,5),
-          "is celebrating "+ev.name+" with everyone",44);
-        a._anim=i%3===0?"dance":i%3===1?"clap":"wave";
-        a._animUntil=simNow+rand(14,30);
-        a.mood=clamp(a.mood+9,0,100);
-      });
       if(ev.key==="cleanup"&&S.waste){
         S.waste.cleanliness=clamp(S.waste.cleanliness+18,18,99);
         S.waste.segregation=clamp(S.waste.segregation+6,30,96);
       }
       if(ev.key==="plantation"&&S.eco)
         S.eco.forest=clamp(S.eco.forest+3,15,100);
-      if(ev.key==="election"){
-        // voting queue at Town Hall; leader result handled by yearly election too
-        aliveAgents().filter(isAdult).slice(0,8).forEach((a,i)=>
-          setDuty(a,5+i*1.4,-15.5,"is standing in the voting queue on Election Day",40));
-      }
       if(!catchingUp){
         startFestival(ev.name+" — "+ev.look+". People are wearing "+ev.people+".",
           ev.x,ev.z);
+        /* festival bunting lives exactly as long as the event window */
+        if(S.festival){
+          S.festival.calendarKey=ev.key;
+          S.festival.until=simNow+info.endsIn*(DAY_SEC*12)/360;
+        }
         if(typeof playEventSound==="function")playEventSound("festival");
       }else{
         addRecord("Event calendar: "+ev.name+" was celebrated. "+ev.look+".","village");
       }
     }
+  }else if(S.festival&&S.festival.calendarKey){
+    S.festival=null; /* event ended: bunting/decor go away with it */
+    refreshEventDecor();
   }
   return info;
 }
-function renderCalendar(){
-  const box=$("calendarList");if(!box||!S)return;
-  ensureNewSystems();
-  const info=nextEventInfo(),day=calendarDayNow();
-  const head=$("calendarHead");
-  if(head)head.innerHTML=(info.current?
-    "<b>Today: "+esc(info.current.name)+"</b> — "+esc(info.current.look)+
-    ". People: "+esc(info.current.people)+".":
-    "<b>No festival today.</b> Next: "+esc(info.next.name)+" in "+
-    info.inDays+" calendar days.")+
-    "<br><span class='role'>Calendar day "+day+" of 360 · "+seasonNow()+
-    " · Next event: "+esc(info.next.name)+" ("+info.inDays+" days)</span>";
-  box.innerHTML=EVENT_CALENDAR.map(ev=>{
-    let d=ev.day-day;if(d<0)d+=360;
-    const now=info.current&&info.current.key===ev.key;
-    return '<button type="button" class="nowitem" data-place="'+ev.place+'"><b>'+
-      esc(ev.name)+(now?" · TODAY":"")+'</b>Day '+ev.day+' · '+esc(ev.season)+
-      (now?" · happening now":" · in "+d+" days")+'<br>'+esc(ev.look)+
-      '<br><span class="role">People: '+esc(ev.people)+'</span></button>';
-  }).join("");
-}
+/* renderCalendar: single definition in watch-fix section */
 /* ---------- fun character animation ---------- */
 const ANIM_STATES=["walk","run","sit","stand","wave","talk","laugh","dance",
   "clap","hoe","sweep","carry","type","teach","stir","fishcast","skip",
   "ball","cane","holdhands","hug","angry","sad","sleepbreathe","swim",
   "cycle","drive","queue","prayer","exercise"];
 function animStateFor(a,moving,talking){
-  if(a._anim&&a._animUntil>simNow)return a._anim;
+  if(a._anim&&a._animUntil>simNow){
+    const hh=hourNow();
+    if((hh>=20||hh<7)&&["dance","clap","wave"].indexOf(a._anim)>=0)
+      a._anim=null;
+    else return a._anim;
+  }
   if(a.sleeping)return "sleepbreathe";
   if(S&&S.fight&&(S.fight.aId===a.id||S.fight.bId===a.id))return "angry";
   const k=a.activityKind||"";
@@ -7158,8 +7163,9 @@ function animatePerson(a,dt,moving,talking){
     legLx=-1.35;legRx=-1.35;bob=-.42;squash=.96;
     armLx=-.55;armRx=-.55+Math.sin(t*1.4)*.12;headX=.12;
   }else if(state==="wave"){
-    armRx=-3.0;armRz=-.65+Math.sin(t*4.6)*.85*amp;armLx=-.2;
-    bob=Math.abs(Math.sin(t*2.1))*.05;headZ=Math.sin(t*2)*.08;
+    armRx=-3.05;armRz=-.8+Math.sin(t*5.2)*1.25*amp;armLx=-.35;
+    armLz=.55+Math.sin(t*5.2)*.4*amp;
+    bob=Math.abs(Math.sin(t*2.6))*.16;headZ=Math.sin(t*2.6)*.14;
   }else if(state==="talk"){
     armRx=-.85+Math.sin(t*2.7)*.42*amp;
     armLx=-.55+Math.cos(t*2.2)*.3*amp;
@@ -7173,17 +7179,17 @@ function animatePerson(a,dt,moving,talking){
     bob=Math.abs(Math.sin(t*9))*.13;headX=-.34+sh;
     armLx=-.9+sh*2;armRx=-.9-sh*2;armLz=.55;armRz=-.55;squash=1+sh*.35;
   }else if(state==="dance"){
-    const beat=Math.sin(t*3.4);
-    bob=Math.abs(Math.sin(t*3.4))*.38*amp;
-    legLx=beat*.65;legRx=-beat*.65;
-    armLx=-2.7+Math.sin(t*3.4)*1.0*amp;
-    armRx=-2.7-Math.sin(t*3.4)*1.0*amp;
-    armLz=.8;armRz=-.8;headZ=beat*.18;squash=1+beat*.05*amp;
-    a._mesh.rotation.y=a.faceA+Math.sin(t*1.7)*.55;
+    const beat=Math.sin(t*3.6);
+    bob=Math.abs(Math.sin(t*3.6))*.58*amp;
+    legLx=beat*.95;legRx=-beat*.95;
+    armLx=-2.85+Math.sin(t*3.6)*1.45*amp;
+    armRx=-2.85-Math.sin(t*3.6)*1.45*amp;
+    armLz=1.05;armRz=-1.05;headZ=beat*.26;squash=1+beat*.08*amp;
+    a._mesh.rotation.y=a.faceA+Math.sin(t*1.8)*.8;
   }else if(state==="clap"){
     const c=Math.sin(t*6.5);
-    armLx=-1.45;armRx=-1.45;armLz=.2+c*.6*amp;armRz=-.2-c*.6*amp;
-    bob=Math.abs(Math.sin(t*6.5))*.045;headX=-.06;
+    armLx=-1.6;armRx=-1.6;armLz=.15+c*.95*amp;armRz=-.15-c*.95*amp;
+    bob=Math.abs(Math.sin(t*6.5))*.14;headX=-.1;
   }else if(state==="hoe"){
     const chop=Math.sin(t*1.9);
     lean=.38+chop*.16;headX=.42;
@@ -7322,9 +7328,9 @@ function updateNewWorldVisuals(dt){
     puff.material.color.setHex(ind.pollution>30?0xb9c0c9:0xe8edf2);
   });
   // dam gates + flow + reservoir level
-  damGateMeshes.forEach(g=>{g.position.y=1.6-dam.gates*1.25;});
+  damGateMeshes.forEach(g=>{g.position.y=1.7-dam.gates*1.45;});
   if(damFlowMesh){
-    damFlowMesh.visible=dam.gates>.18;
+    damFlowMesh.visible=dam.gates>.08;
     damFlowMesh.material.opacity=.18+dam.gates*.5;
     damFlowMesh.scale.x=.55+dam.gates*.8;
   }
@@ -7523,8 +7529,10 @@ function renderStats(){
   const _evEl=$("sEvent");
   if(_evEl&&typeof nextEventInfo==="function"){
     const _info=nextEventInfo();
-    _evEl.textContent=_info.current?_info.current.name.split(" ")[0]+" ✓":
-      _info.next.name.split(" ")[0]+" in "+_info.inDays+"d";
+    _evEl.textContent=_info.current?_info.current.name:
+      _info.next.name+" in "+_info.inDays+"d";
+    const _evLab=$("sEventLabel");
+    if(_evLab)_evLab.textContent=_info.current?"Event today":"Next event";
     _evEl.title=_info.current?_info.current.name:
       "Next: "+_info.next.name+" in "+_info.inDays+" calendar days";
   }
@@ -7939,20 +7947,7 @@ function resetView(){
   sanitizeCamera();resizeWorld();
   if(camera)updateCamera(1);
 }
-function wholeWorldView(){
-  followId=null;freeTarget={x:0,z:2};
-  const rel=$("btnRelease");if(rel)rel.style.display="none";
-  const stage=mapStageNow();
-  const ext=[[98,88],[112,92],[196,104],[196,116]][stage-1];
-  const aspect=(camera&&camera.aspect)||1.6;
-  const tanHalf=Math.tan((50*Math.PI/180)/2);
-  const fit=Math.max(ext[1]/tanHalf,ext[0]/(tanHalf*Math.max(.55,aspect)));
-  camTheta=.55;camPhi=1.02;
-  camRadius=clamp(fit*1.08,120,maxCamRadius());
-  camTarget=new THREE.Vector3(0,2,2);
-  sanitizeCamera();resizeWorld();
-  if(camera)updateCamera(1);
-}
+/* wholeWorldView: single definition in watch-fix section */
 function updateCamera(dt){
   sanitizeCamera();
   const followed=followId?byId[followId]:null;
@@ -8076,52 +8071,7 @@ function setupControls(){
 }
 
 /* ============================ minimap ============================ */
-function drawMinimap(){
-  const cv=$("minimap");if(!cv||!cv.getContext)return;
-  const g=cv.getContext("2d"),W=cv.width,H=cv.height;
-  const bounds=mapBounds();
-  const mx=x=>(x/(bounds.hw*2)+.5)*W,mz=z=>(z/(bounds.hh*2)+.5)*H;
-  g.fillStyle="#4c8a44";g.fillRect(0,0,W,H);
-  g.fillStyle="#2f6b35";g.beginPath();g.ellipse(mx(-72),mz(-38),34,26,0,0,6.29);g.fill();
-  g.strokeStyle="#53b7e8";g.lineWidth=7;g.beginPath();
-  g.moveTo(0,mz(32));g.lineTo(W,mz(32));g.stroke();
-  g.fillStyle="#53b7e8";g.beginPath();
-  g.ellipse(mx(-58),mz(64),24,19,0,0,6.29);g.fill();
-  g.strokeStyle="#596273";g.lineWidth=5;g.beginPath();
-  g.ellipse(mx(0),mz(0),82/(bounds.hw*2)*W,62/(bounds.hh*2)*H,0,0,6.29);g.stroke();
-  g.lineWidth=3.4;g.beginPath();g.moveTo(mx(-78),mz(14));g.lineTo(mx(80),mz(14));g.stroke();
-  g.beginPath();g.moveTo(mx(48),mz(-62));g.lineTo(mx(48),mz(53));g.stroke();
-  g.beginPath();g.moveTo(mx(-42),mz(14));g.lineTo(mx(-42),mz(-54));g.stroke();
-  g.fillStyle="#8a6a3e";g.fillRect(mx(-77),mz(4),mx(-51)-mx(-77),mz(20)-mz(4));
-  g.fillRect(mx(-44),mz(42),mx(-24)-mx(-44),mz(54)-mz(42));
-  g.strokeStyle="#596273";g.lineWidth=3.4;
-  const stage=mapStageNow();
-  g.strokeStyle="#596273";g.lineWidth=3.4;
-  if(stage>=3){g.beginPath();g.moveTo(mx(78),mz(14));g.lineTo(mx(152),mz(-28));g.stroke();}
-  if(stage>=4){g.beginPath();g.moveTo(mx(-78),mz(14));g.lineTo(mx(-150),mz(50));g.stroke();}
-  const places=[[0,2,"Village"],[55,13.5,"Market"],[68,-46,"Riverside Town"],
-    [-42,-50,"Campus"],[-64,12,"Farm"],[-58,64,"Lake"],[42,68,"Pasture"],[36,20,"Graveyard"],
-    [36,-12,"Bank"],[-30,-5,"Temple"],[8,22,"Post"],[-8,22,"Salon"],[20,18,"Tea"],[8,17,"Bus"],
-    [84,48,"Industry"],[102,32,"Dam"],[84,74,"Waste"],[104,66,"Recycling"],
-    [155,-35,stage>=3?"City District":"Future City"],
-    [-155,55,stage>=4?"Twin City":"Future Twin City"]];
-  g.font="600 15px system-ui,sans-serif";g.textAlign="center";
-  places.forEach(pl=>{
-    g.fillStyle="#ffd98a";g.beginPath();g.arc(mx(pl[0]),mz(pl[1]),4,0,6.29);g.fill();
-    g.fillStyle="rgba(6,10,24,.85)";g.fillText(pl[2],mx(pl[0])+1,mz(pl[1])-8);
-    g.fillStyle="#ffffff";g.fillText(pl[2],mx(pl[0]),mz(pl[1])-9);
-  });
-  animals3d.forEach(a=>{if(!a.mesh.visible)return;
-    g.fillStyle="rgba(255,240,200,.75)";g.fillRect(mx(a.x)-1.4,mz(a.z)-1.4,2.8,2.8);});
-  aliveAgents().forEach(a=>{
-    g.fillStyle=a.id===selectedId?"#ffc93c":"#ffffff";
-    g.beginPath();g.arc(mx(a.x),mz(a.z),a.id===selectedId?4.4:2.7,0,6.29);g.fill();
-  });
-  if(camTarget){
-    g.strokeStyle="#ffc93c";g.lineWidth=2.4;
-    g.beginPath();g.arc(mx(camTarget.x),mz(camTarget.z),9,0,6.29);g.stroke();
-  }
-}
+/* drawMinimap: single definition in watch-fix section */
 function setupMinimap(){
   const cv=$("minimap");if(!cv)return;
   cv.addEventListener("pointerdown",e=>{e.preventDefault();
@@ -8621,16 +8571,10 @@ function districtSign(x,z,text){
   WF_SIGN_LIST.push(sp);
   cyl(scene,.07,.09,5.4,0x6b4423,x,2.7,z,7);
 }
-/* Calendar year = 12 world days, so an event's 12 calendar days last
-   about 84 real seconds and events are days apart, not minutes. */
-function calendarDayNow(at){
-  const t=(typeof at==="number"?at:simNow);
-  return Math.floor(((t/(DAY_SEC*12))%1)*360)+1;
-}
-function seasonNow(){
-  const d=calendarDayNow();
-  return d<=90?"Spring":d<=180?"Summer":d<=270?"Monsoon":"Winter";
-}
+/* Calendar year = 12 world days (see calendarDayNow); an event's
+   4 calendar days last about 28 real seconds. */
+/* calendarDayNow: single definition above */
+/* seasonNow: single definition above */
 EVENT_CALENDAR.forEach(e=>{e.season=e.day<=90?"Spring":e.day<=180?"Summer":
   e.day<=270?"Monsoon":"Winter";});
 function wfOpenHours(key){
@@ -8645,8 +8589,10 @@ function wfOpenHours(key){
 }
 function wfIsOpen(key){const h=hourNow(),o=wfOpenHours(key);
   return h>=o[0]&&h<o[1];}
-function placeStatus(key,people,inside){
+function placeStatus(key,people,inside,travelling){
   const h=hourNow(),n=people.length,inN=(inside||[]).length;
+  const trav=(travelling||[]).length;
+  const travTxt=trav?" "+trav+" more travelling here.":"";
   const names=people.slice(0,3).map(a=>a.name).join(", ");
   const open=wfIsOpen(key),o=wfOpenHours(key);
   const label=(PLACES[key]||{}).label||key;
@@ -8655,15 +8601,18 @@ function placeStatus(key,people,inside){
     "farm","hall","court","library","garage","postoffice","salon","tailor",
     "teastall","clinic"].indexOf(key)>=0)
     return label+" is closed now ("+o[0]+":00-"+o[1]+":00). "+
-      (n?n+" people are nearby: "+names+".":"Nobody is here; everyone is home resting.");
-  if(n===0)return label+" is empty right now. Nobody is here at this hour.";
+      (n?n+" people are nearby (not inside): "+names+".":"Nobody is here; everyone is home resting.");
+  if(n===0)return label+" is empty right now."+(trav?" "+trav+
+    " travelling here, not arrived yet.":" Nobody is here at this hour.");
   const byJob=j=>people.filter(a=>a.job===j).length;
   switch(key){
     case "school":case "cityschool":case "twinschool":{
-      const st=people.filter(a=>a.age>=6&&a.age<18).length;
+      const st=(inside||[]).filter(a=>a.age>=6&&a.age<18).length;
+      const tch=(inside||[]).filter(a=>a.job==="Teacher").length;
       return st?subjectNow()+" class time: "+st+" students and "+
-        byJob("Teacher")+" teacher(s) are here now.":
-        "School is open but no students are inside right now ("+n+" people nearby).";}
+        tch+" teacher(s) inside now."+travTxt:
+        "School is open but no students are inside right now ("+n+
+        " people nearby)."+travTxt;}
     case "police":{
       const off=byJob("Police Officer");
       const c=(S.cases||[]).find(x=>x.stage!=="done");
@@ -8683,18 +8632,21 @@ function placeStatus(key,people,inside){
       return sh+" shops are open with stocked stalls, "+n+
         " people buying and selling here now: "+names+".";}
     case "industry":{ensureNewSystems();
-      return "Factory shift is running with "+byJob("Factory Worker")+
-        " factory worker(s) inside/nearby ("+n+" people). Stock "+
+      return "Factory shift is running with "+
+        (inside||[]).filter(a=>a.job==="Factory Worker").length+
+        " factory worker(s) inside ("+n+" people here)."+travTxt+" Stock "+
         Math.round(S.industry.stock)+" boxes, filters "+
         Math.round(S.industry.filterLevel)+"% clean, safety "+
         Math.round(S.industry.safety)+" %.";}
     case "dam":{ensureNewSystems();
-      return "Dam duty: "+byJob("Dam Engineer")+" dam engineer(s) here ("+n+
-        " people). Reservoir "+Math.round(S.dam.level)+"% full, gates "+
+      return "Dam duty: "+
+        (inside||[]).filter(a=>a.job==="Dam Engineer").length+
+        " dam engineer(s) inside ("+n+" people here)."+travTxt+" Reservoir "+Math.round(S.dam.level)+"% full, gates "+
         Math.round(S.dam.gates*100)+"% open, hydro +"+S.dam.hydro+".";}
     case "waste":{ensureNewSystems();
-      return "Waste work: "+byJob("Waste Worker")+" waste worker(s) here ("+n+
-        " people). Cleanliness "+Math.round(S.waste.cleanliness)+
+      return "Waste work: "+
+        (inside||[]).filter(a=>a.job==="Waste Worker").length+
+        " waste worker(s) inside ("+n+" people here)."+travTxt+" Cleanliness "+Math.round(S.waste.cleanliness)+
         "%, segregation "+Math.round(S.waste.segregation)+"%, compost "+
         Math.round(S.waste.compost)+".";}
     case "farm":{
@@ -8718,10 +8670,10 @@ function placeStatus(key,people,inside){
         "washing and resting with family."+
         (isNight()?" Most are sleeping in their beds.":"");
     default:
-      return label+": "+n+" people here now ("+names+"), "+inN+" inside.";
+      return placeStatusDetail(key,people,inside)+travTxt;
   }
 }
-const WF_CAM={industry:{r:46,phi:.78,theta:-.7},dam:{r:52,phi:.8,theta:-.9},
+const WF_CAM={industry:{r:44,phi:.85,theta:-.7},dam:{r:42,phi:1.06,theta:-2.25},
   waste:{r:44,phi:.78,theta:-.6},recycling:{r:42,phi:.78,theta:-.6},
   landfill:{r:50,phi:.82,theta:-.7},mountain:{r:58,phi:.85,theta:.6},
   city:{r:78,phi:.85,theta:.55},twincity:{r:78,phi:.85,theta:.55}};
@@ -8729,7 +8681,7 @@ function openPlace(key,x,z){
   if(!PLACES[key])return;
   selectedPlace=key;
   followId=null;const rel=$("btnRelease");if(rel)rel.style.display="none";
-  freeTarget={x:PLACES[key].x,z:PLACES[key].z};
+  freeTarget=key==="dam"?{x:97,z:34}:{x:PLACES[key].x,z:PLACES[key].z};
   const c=WF_CAM[key];
   camRadius=c?c.r:(key==="homes"?30:Math.max(26,PLACES[key].r*1.8));
   camPhi=c?c.phi:.8; if(c)camTheta=c.theta;
@@ -8761,15 +8713,23 @@ function drawMinimap(){
   g.strokeStyle="#596273";g.lineWidth=4;g.beginPath();
   g.ellipse(mx(0),mz(0),82/(bounds.hw*2)*W,62/(bounds.hh*2)*H,0,0,6.29);g.stroke();
   const stage=mapStageNow();
-  const places=[[0,2,"Village"],[55,13,"Market"],[-56,14,"Farm"],
-    [-58,64,"Lake"],[84,48,"Industry"],[102,34,"Dam"],[84,74,"Waste"]];
-  if(stage>=3)places.push([155,-35,"City"]);
-  if(stage>=4)places.push([-155,55,"Twin City"]);
-  g.font="600 14px system-ui,sans-serif";g.textAlign="center";
-  places.forEach(pl=>{
+  /* dots for every place, text only for 5 major places (readable) */
+  const dots=[[0,2],[55,13],[-56,14],[-58,64],[84,48],[102,34],[84,74],
+    [104,66],[36,-12],[-30,-5],[42,68]];
+  if(stage>=3)dots.push([155,-35]);
+  if(stage>=4)dots.push([-155,55]);
+  dots.forEach(pl=>{
     g.fillStyle="#ffd98a";g.beginPath();g.arc(mx(pl[0]),mz(pl[1]),4,0,6.29);g.fill();
-    g.fillStyle="rgba(6,10,24,.9)";g.fillText(pl[2],mx(pl[0])+1,mz(pl[1])-8);
-    g.fillStyle="#ffffff";g.fillText(pl[2],mx(pl[0]),mz(pl[1])-9);
+  });
+  const labels=[[0,2,"Village"],[55,13,"Market"],[84,48,"Industry"],
+    [102,34,"Dam"],
+    stage>=3?[155,-35,"City"]:[-58,64,"Lake"]];
+  g.font="700 19px system-ui,sans-serif";g.textAlign="center";
+  labels.forEach(pl=>{
+    const tx=mx(pl[0]),ty=mz(pl[1])-10,tw=g.measureText(pl[2]).width+12;
+    g.fillStyle="rgba(6,10,24,.82)";
+    g.beginPath();g.roundRect(tx-tw/2,ty-15,tw,21,7);g.fill();
+    g.fillStyle="#ffffff";g.fillText(pl[2],tx,ty);
   });
   aliveAgents().forEach(a=>{
     g.fillStyle=a.id===selectedId?"#ffc93c":"#ffffff";
@@ -8795,10 +8755,11 @@ function renderCalendar(){
   box.innerHTML=EVENT_CALENDAR.map(ev=>{
     let d=ev.day-day;if(d<0)d+=360;
     const now=info.current&&info.current.key===ev.key;
+    const when=now?"happening now, ends in "+info.endsIn+" calendar days":
+      d===0?"starts today":"in "+d+" calendar days";
     return '<button type="button" class="nowitem" data-event="'+ev.key+
       '" data-place="'+ev.place+'"><b>'+esc(ev.name)+(now?" · TODAY":"")+
-      '</b>Day '+ev.day+' · '+esc(ev.season)+
-      (now?" · happening now":" · in "+d+" days")+'<br>'+esc(ev.look)+
+      '</b>Day '+ev.day+' · '+esc(ev.season)+' · '+when+'<br>'+esc(ev.look)+
       '<br><span class="role">People: '+esc(ev.people)+'</span></button>';
   }).join("");
 }
@@ -8834,7 +8795,8 @@ function applyPersonLook(a){
   const uniform=["Police Officer","Judge","Soldier"].indexOf(a.job)>=0;
   let cloth=uniform?personBaseCloth(a):a._wfCol.shirt,hat=null,scarf=null;
   if(ev&&!uniform&&a.age>=3&&hourNow()>=7&&hourNow()<21){
-    cloth=ev.colors[a.id%ev.colors.length];hat=ev.hat;
+    cloth=ev.colors[a.id%ev.colors.length];
+    if(cloth===0xffffff)cloth=ev.hat;hat=ev.hat;
     if(ev.key==="winterfair"||season==="Winter")scarf=ev.colors[(a.id+1)%3];
     if(ev.key==="wedding")scarf=0xffc93c;
     if(ev.key==="cleanup")cloth=0x06d6a0;
@@ -8871,18 +8833,153 @@ function updateThought(a,announce){
   return a.thought;
 }
 /* shift staffing + consistency scan, every 2 real seconds */
+
+/* ===== watch-fix 2: staffing, counts, event crowd (27 Dec 2026) =====
+   Staff are physically sent to visible work spots inside each place
+   footprint, protected from random duty overrides during their shift,
+   and counted by placeCount() from real coordinates. Each section is
+   isolated so one error can never stop staffing. */
 function wfSend(a,x,z,doing,key,anim){
-  if(!a||!a.alive||a.sick||a.inJail||a.injuredUntil>simNow)return;
-  if(isSleepTime(a)&&!isNightShift(a))return;
-  setDuty(a,x,z,doing,9);
-  a.placeKey=key;a.inside=key;a.sleeping=false;
-  if(anim){a._anim=anim;a._animUntil=simNow+26;}
+  if(!a||!a.alive||a.sick||a.inJail||a.injuredUntil>simNow)return false;
+  if(isSleepTime(a)&&!isNightShift(a))return false;
+  a._wfPlace=key;a._wfUntil=simNow+14;a._wfOverride=true;
+  setDuty(a,x,z,doing,14,key);
+  a._wfOverride=false;
+  a.placeKey=key;a.sleeping=false;
+  /* inside only when physically arrived — travelling stays honest */
+  a.inside=Math.hypot(a.x-x,a.z-z)<3.2?key:null;
+  if(anim){a._anim=anim;a._animUntil=simNow+30;}
+  return true;
+}
+function wfRelease(a){
+  if(!a)return;
+  if(a._wfPlace&&a.duty&&a.duty.placeKey===a._wfPlace)a.duty=null;
+  a._wfPlace=null;a._wfUntil=0;
+  if(a._anim&&["dance","clap","wave"].indexOf(a._anim)>=0)a._anim=null;
+  a.wait=Math.min(a.wait||0,.4);
+}
+function wfEnsureStaff(){
+  ensureNewSystems();
+  const alive=aliveAgents();
+  const essential=["Police Officer","Doctor","Nurse","Teacher","Judge",
+    "Bank Manager","Bank Clerk","Soldier"];
+  const need=[["Factory Worker",2],["Dam Engineer",1],["Waste Worker",1]];
+  need.forEach(([job,count])=>{
+    let have=alive.filter(a=>a.job===job&&a.age>=18&&a.age<=60);
+    if(job==="Dam Engineer"&&S.dam.engineerId&&byId[S.dam.engineerId]&&
+       byId[S.dam.engineerId].alive&&essential.indexOf(byId[S.dam.engineerId].job)<0)
+      byId[S.dam.engineerId].job="Dam Engineer";
+    have=alive.filter(a=>a.job===job&&a.age>=18&&a.age<=60);
+    while(have.length<count){
+      const cand=alive.filter(a=>a.age>=21&&a.age<=55&&!a.inJail&&!a.sick&&
+        essential.indexOf(a.job)<0&&
+        ["Factory Worker","Dam Engineer","Waste Worker"].indexOf(a.job)<0)
+        .sort((x,y)=>(x.employed?1:0)-(y.employed?1:0))[0];
+      if(!cand)break;
+      cand.job=job;cand.employed=true;
+      if(job==="Dam Engineer")S.dam.engineerId=cand.id;
+      have.push(cand);
+    }
+  });
+}
+function wfStaffing(h){
+  wfEnsureStaff();
+  const alive=aliveAgents();
+  /* visible work spots inside each footprint (front yard / crest /
+     sorting yard), so workers are seen, not hidden under a roof */
+  const sendJob=(job,spots,doing,key,h0,h1)=>{
+    const workers=alive.filter(a=>a.job===job&&a.age>=18);
+    if(h<h0||h>=h1){workers.forEach(wfRelease);return;}
+    workers.slice(0,spots.length).forEach((a,i)=>
+      wfSend(a,spots[i][0],spots[i][1],doing,key));
+  };
+  sendJob("Factory Worker",[[79,55.5],[84,56.5],[89,55.5],[81.5,53],[86.5,53]],
+    "is working in the factory yard on shift, packing and loading goods",
+    "industry",6,22);
+  sendJob("Dam Engineer",[[96,28.5],[96,35.5]],
+    "is checking dam gates and turbines","dam",6,20);
+  sendJob("Waste Worker",[[80,80],[84,81],[88,80]],
+    "is sorting waste and loading the garbage truck","waste",6,18);
+  sendJob("Teacher",[[-8,-20],[-4,-20]],
+    "is teaching children at school","school",8,16);
+  sendJob("Doctor",[[14,-16.5]],"is checking patients at the clinic","clinic",8,20);
+  sendJob("Nurse",[[18,-16.5]],"is caring for patients at the clinic","clinic",8,20);
+  sendJob("Bank Manager",[[35,-7]],"is managing the village bank","bank",9,17);
+  sendJob("Bank Clerk",[[37.5,-7]],"is serving customers at the bank counter","bank",9,17);
+  sendJob("Farmer",[[-62,10],[-56,16],[-50,10],[-59,20],[-53,5],[-66,18]],
+    "is working in the farm fields","farm",6,18);
+  sendJob("Shopkeeper",[[52,16],[58,16]],
+    "is selling at the stocked market stall","market",8,20);
+  const police=alive.filter(a=>a.job==="Police Officer"&&a.age>=18);
+  if(police.length)wfSend(police[0],26,-10.5,
+    "is on duty at the police station","police");
+  /* school children inside during school hours, home at night */
+  const kids=alive.filter(a=>a.age>=6&&a.age<18&&!a.sick&&!a.inJail);
+  if(h>=8&&h<16){
+    kids.slice(0,16).forEach((a,i)=>wfSend(a,
+      -11+(i%4)*3.2,-25+Math.floor(i/4)*2.6,
+      "is studying at school","school"));
+  }else kids.forEach(a=>{if(a._wfPlace==="school")wfRelease(a);});
+}
+function wfEventCrowd(h){
+  const ev=currentEvent(),info=nextEventInfo();
+  const alive=aliveAgents();
+  const daytime=h>=9&&h<20;
+  /* pre-gather shortly before the event so the crowd is already at
+     the centre when it starts; dance only while it is on, daytime */
+  const gathering=daytime&&(ev||info.inDays<=2);
+  const target=ev||(info.inDays<=2?info.next:null);
+  if(!gathering||!target){
+    alive.forEach(a=>{
+      if(a._wfPlace&&a.duty&&/celebrat|preparing for/.test(a.duty.doing||""))
+        wfRelease(a);
+      if((h>=20||h<7)&&a._anim&&
+         ["dance","clap","wave"].indexOf(a._anim)>=0)a._anim=null;
+    });
+    return;
+  }
+  const crowd=alive.filter(a=>a.age>=5&&!a.sick&&!a.inJail&&!a.sleeping&&
+    ["Police Officer","Doctor","Nurse","Factory Worker","Dam Engineer",
+     "Waste Worker","Teacher"].indexOf(a.job)<0&&
+    !(a.age<18&&h>=8&&h<16))
+    .slice(0,12);
+  crowd.forEach((a,i)=>{
+    const col=i%4,row=Math.floor(i/4);
+    const x=target.x+(col-1.5)*3.4,z=target.z+(row-1)*3.6;
+    wfSend(a,x,z,ev?"is celebrating "+target.name+" with everyone":
+      "is preparing for "+target.name+" at the event place",
+      target.place,ev?(i%3===0?"dance":i%3===1?"clap":"wave"):null);
+    a.faceA=Math.atan2(target.x-a.x,target.z-a.z);
+    applyPersonLook(a);
+  });
+  if(typeof refreshEventDecor==="function")refreshEventDecor();
 }
 function wfScan(){
   if(!S||!agents||!agents.length)return;
-  try{
-    const h=hourNow(),ev=currentEvent();
-    /* weather-season consistency */
+  const h=hourNow();
+  const section=(name,fn)=>{try{fn();}catch(e){
+    if(typeof console!=="undefined")console.warn("wfScan "+name,e&&e.message);}};
+  section("staffing",()=>wfStaffing(h));
+  section("event",()=>wfEventCrowd(h));
+  section("night",()=>{
+    agents.forEach(a=>{
+      if(!a.alive)return;
+      wfPersonColours(a);
+      a.energy=clamp(a.energy==null?70:a.energy,8,100);
+      a.hygiene=clamp(a.hygiene==null?70:a.hygiene,10,100);
+      if(a.sleeping)a.energy=clamp(a.energy+2.5,8,100);
+      /* closed places at night: release work/school/event duty,
+         children go home, nobody studies or dances at night */
+      if((h>=22||h<5.5)&&!isNightShift(a)&&a._wfPlace&&
+         a._wfPlace!=="police")wfRelease(a);
+      if(a.age<18&&(h>=20||h<6)&&a._wfPlace)wfRelease(a);
+      if((h>=20||h<7)&&a._anim&&
+         ["dance","clap","wave"].indexOf(a._anim)>=0)a._anim=null;
+      if(a.duty&&/celebrat/i.test(a.duty.doing||"")&&!currentEvent())
+        wfRelease(a);
+    });
+  });
+  section("weather",()=>{
     if(S.weather){
       const season=seasonNow();
       const bad=(season==="Winter"&&(S.weather.type==="Heatwave"||S.weather.type==="Drought"))||
@@ -8897,23 +8994,15 @@ function wfScan(){
     const raining=S.weather&&(S.weather.type==="Rain"||S.weather.type==="Storm");
     agents.forEach(a=>{
       if(!a.alive)return;
-      wfPersonColours(a);
-      a.energy=clamp(a.energy==null?70:a.energy,8,100);
-      a.hygiene=clamp(a.hygiene==null?70:a.hygiene,10,100);
-      if(a.sleeping)a.energy=clamp(a.energy+2.5,8,100);
       if(raining&&!a.inside&&!a.sleeping)a.umbrella=true;
       if(a._umbrella)a._umbrella.visible=!!(raining&&!a.inside&&!a.sleeping);
-      /* night: no celebrating / working duty, go sleep */
-      if((h>=22||h<5.5)&&a.duty&&/celebrat|factory|dam|waste|school|bank|market|farm/i.test(a.duty.doing||"")
-        &&!isNightShift(a)){a.duty=null;a._anim=null;}
-      if(a.duty&&/celebrat/i.test(a.duty.doing||"")&&!ev)a.duty=null;
     });
-    /* dead pets never show / go to clinic */
+  });
+  section("pets-animals",()=>{
     if(Array.isArray(S.pets))S.pets.forEach(p=>{
       if(!p.alive){p.sick=false;p.doing="";}});
     if(typeof petMeshes!=="undefined")petMeshes.forEach(pm=>{
       if(!pm.pet.alive)pm.mesh.visible=false;});
-    /* animals stay at their home area */
     if(typeof animals3d!=="undefined")animals3d.forEach(an=>{
       const d=Math.hypot(an.x-an.hx,an.z-an.hz);
       if(d>an.homeR+4){an.tx=an.hx;an.tz=an.hz;}
@@ -8923,63 +9012,27 @@ function wfScan(){
       moonMesh.position.y=90;
     if(typeof sunMesh!=="undefined"&&sunMesh&&sunMesh.visible&&sunMesh.position.y<8)
       sunMesh.visible=false;
-    /* label caps: hide far signs, shrink with distance */
+  });
+  section("signs-decor",()=>{
     WF_SIGN_LIST.forEach(sp=>{
       if(!camTarget){sp.visible=true;return;}
       const d=Math.hypot(sp.position.x-camTarget.x,sp.position.z-camTarget.z);
-      sp.visible=d<110&&qualityLevel>0;
-      const s=clamp(d/55,.55,1.15);
-      sp.scale.set(8.2*s,1.55*s,1);
+      sp.visible=d<95&&camRadius<150&&qualityLevel>0;
+      const sc=clamp(d/55,.55,1.15);
+      sp.scale.set(8.2*sc,1.55*sc,1);
     });
-    /* staffing by shift */
-    const alive=aliveAgents();
-    const sendJob=(job,x,z,doing,key,h0,h1,max)=>{
-      if(h<h0||h>=h1)return;
-      alive.filter(a=>a.job===job&&a.age>=18).slice(0,max||9)
-        .forEach((a,i)=>wfSend(a,x+((i%3)-1)*2.4,z+(Math.floor(i/3)-1)*2,
-          doing,key));
-    };
-    sendJob("Factory Worker",84,48,"is working in the factory on shift","industry",6,22);
-    sendJob("Dam Engineer",100,38,"is checking dam gates and turbines","dam",6,20);
-    sendJob("Waste Worker",84,74,"is sorting waste and loading the garbage truck","waste",6,18);
-    sendJob("Teacher",-6,-23,"is teaching children at school","school",8,16);
-    sendJob("Doctor",16,-19,"is checking patients at the clinic","clinic",8,20);
-    sendJob("Nurse",17,-18,"is caring for patients at the clinic","clinic",8,20);
-    sendJob("Bank Manager",36,-10,"is managing the village bank","bank",9,17);
-    sendJob("Bank Clerk",35,-9,"is serving customers at the bank counter","bank",9,17);
-    sendJob("Farmer",-56,14,"is working in the farm fields","farm",6,18,6);
-    sendJob("Shopkeeper",55,13,"is selling at the stocked market stall","market",8,20);
-    /* police: at least one at station day and night */
-    const police=alive.filter(a=>a.job==="Police Officer"&&a.age>=18);
-    if(police.length)wfSend(police[0],26,-12,
-      "is on duty at the police station","police");
-    if(h>=8&&h<16)alive.filter(a=>a.age>=6&&a.age<18&&!a.sick)
-      .slice(0,16).forEach((a,i)=>wfSend(a,-6+((i%4)-1.5)*2.2,
-        -22+(Math.floor(i/4)-1.5)*1.8,"is studying at school","school"));
-    /* event crowd dances/claps at the event place, daytime only */
-    if(ev&&h>=9&&h<20){
-      alive.filter(a=>a.age>=5&&!a.sick&&!a.inJail&&
-        ["Police Officer","Doctor","Factory Worker"].indexOf(a.job)<0)
-        .slice(0,10).forEach((a,i)=>{
-          wfSend(a,ev.x+((i%5)-2)*2.6,ev.z+(Math.floor(i/5)-.5)*3.4,
-            "is celebrating "+ev.name+" with everyone",ev.place,
-            i%3===0?"dance":i%3===1?"clap":"wave");
-          applyPersonLook(a);
-        });
-      if(typeof refreshEventDecor==="function")refreshEventDecor();
-    }
-    /* loading overlay off once world exists */
+    if(typeof refreshEventDecor==="function")refreshEventDecor();
+  });
+  section("ui-quality",()=>{
     const lo=document.getElementById("wfLoading");
     if(lo&&typeof renderer!=="undefined"&&renderer)lo.style.display="none";
-    /* auto quality: drop sooner at low FPS */
     if(qualityMode==="auto"&&typeof fpsNow!=="undefined"&&fpsNow>0&&fpsNow<26
-      &&qualityLevel>0&&typeof applyQuality==="function"){
+      &&qualityLevel>0&&typeof applyQuality==="function")
       applyQuality(qualityLevel-1);
-    }
-  }catch(e){}
+  });
 }
-setInterval(wfScan,2000);
-setTimeout(wfScan,3500);
+setInterval(wfScan,1000);
+setTimeout(wfScan,1200);
 
 bootWorld();
 </script>
