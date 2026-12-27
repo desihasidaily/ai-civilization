@@ -22,6 +22,8 @@ h1 .ai{color:var(--cyan)}h1 .civ{color:var(--gold)}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:9px 6px;text-align:center}
 .stat b{font-size:clamp(14px,2.4vw,19px);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stat span{color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.5px}
+.stat:has(#sEvent){grid-column:span 2}
+#sEvent{white-space:normal;overflow:visible;text-overflow:clip;font-size:13.5px;line-height:1.3;overflow-wrap:anywhere}
 .stagepanel{background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:11px 14px;margin:0 0 10px}
 .stagepanel .row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px}
 .stagepanel b{color:var(--gold)}
@@ -1821,7 +1823,7 @@ function buildWorld(){
 
   // mountains with snow
   [[-58,-78,30,34],[18,-92,38,42],[78,-80,30,34],[104,-30,24,26],[-104,-34,24,26],
-   [96,44,20,18],[-98,58,22,20],[30,-104,30,30]].forEach(m=>{
+   [124,54,13,11] /* east hill, clear of dam wall/gates/powerhouse */,[-98,58,22,20],[30,-104,30,30]].forEach(m=>{
     cone(scene,m[2],m[3],texMat("rock",0x9db38f,7,4),m[0],m[3]/2-1.5,m[1],9);
     cone(scene,m[2]*.42,m[3]*.4,texMat("rock",0xffffff,5,3),m[0],m[3]-1.5-m[3]*.2,m[1],9);
     cone(scene,m[2]*.24,m[3]*.24,0xffffff,m[0],m[3]-1.5-m[3]*.12,m[1],9);
@@ -3661,7 +3663,11 @@ function setDuty(a,x,z,doing,seconds,placeKey){
   if(a._wfPlace&&a._wfUntil>simNow&&key&&key!==a._wfPlace&&!a._wfOverride)
     return;
   a.duty={x:x,z:z,doing:doing,until:simNow+(seconds||18)*4,placeKey:key};
-  a.tx=x;a.tz=z;a.wait=0;a.doing=doing;
+  a.tx=x;a.tz=z;a.wait=0;
+  a.doing=Math.hypot(a.x-x,a.z-z)<3.2?doing:
+    "is travelling to "+((PLACES[key]||{}).label||"work")+
+    " — then "+String(doing||"").replace(/^is /,"");
+  a.activity=a.doing;
 }
 function rolePerson(job){
   return aliveAgents().find(a=>a.job===job&&a.age>=18&&!isJailed(a)&&!a.sick);
@@ -3867,6 +3873,9 @@ function routineStatus(a){
   const h=hourNow();
   if(a.bathroomUntil>simNow)return a.bathroomKind==="bath"?"Taking a bath (privacy screen)":"In the bathroom";
   if(a.inJail)return "In jail";
+  if(a.duty&&simNow<a.duty.until)return Math.hypot(a.x-a.duty.x,a.z-a.duty.z)<3.2?
+    a.duty.doing.replace(/^is /,"").replace(/^./,c=>c.toUpperCase()):
+    "Travelling to "+((PLACES[a.duty.placeKey]||{}).label||"work");
   if(a.sleeping||isSleepTime(a))return "Sleeping "+sleepArrangement(a).label;
   if(a.injuredUntil>simNow)return "Resting in hospital";
   if(a.sick)return "Resting (sick)";
@@ -5337,7 +5346,7 @@ function tourStops(){
   if(_cev)add("event",_cev.x,_cev.z,40,"Event Calendar: "+_cev.name+" — "+_cev.look+". People are wearing "+_cev.people+".");
   if(S.fight)add("fight",S.fight.x,S.fight.z,26,"A fight over "+S.fight.cause+" — neighbours and police are separating them, nobody seriously hurt.");
   add("industry",84,48,44,placeSummary("industry"));
-  add("dam",102,36,52,placeSummary("dam"));
+  add("dam",94.5,32,34,placeSummary("dam"));
   add("waste",92,72,48,placeSummary("waste"));
   add("busstop",8,18,28,placeSummary("busstop"));
   add("market",55,13.5,40,placeSummary("market"));
@@ -5381,7 +5390,7 @@ function nextMovieScene(force){
   movieTour.nextAt=simNow+rand(16,24);
   followId=null;freeTarget={x:stop.x,z:stop.z};
   camRadius=stop.radius;camPhi=stop.key==="home"?.72:.86;
-  if(stop.key==="dam"){camTheta=-2.25;camPhi=1.06;camRadius=42;}
+  if(stop.key==="dam"){camTheta=-1.96;camPhi=.62;camRadius=34;}
   if(stop.key==="event"||stop.key==="festival"){camRadius=34;camPhi=.9;}
   if(stop.key==="industry"||stop.key==="waste")camRadius=40;
   // Snap straight to the scene (no slow drift across empty sky) and
@@ -5523,6 +5532,16 @@ function placeCount(key){
     else if((a.duty&&simNow<a.duty.until&&a.duty.placeKey===key)||
       (a._wfPlace===key&&a._wfUntil>simNow))travelling.push(a);
   });
+  /* A closed place has nobody "inside": anyone physically in the
+     footprint is nearby/outside, so title, status text and lists
+     (all from this one count) can never contradict each other. */
+  const CLOSED_KEYS=["school","cityschool","twinschool","college","bank",
+    "market","shops","cityshops","twinshops","industry","dam","waste",
+    "recycling","farm","hall","court","library","garage","postoffice",
+    "salon","tailor","teastall","clinic"];
+  if(CLOSED_KEYS.indexOf(key)>=0&&typeof wfIsOpen==="function"&&!wfIsOpen(key)){
+    outside.push.apply(outside,inside);inside.length=0;
+  }
   const sortFn=(x,y)=>(y.age>=18)-(x.age>=18)||y.age-x.age;
   inside.sort(sortFn);outside.sort(sortFn);travelling.sort(sortFn);
   const people=inside.concat(outside);
@@ -5645,9 +5664,13 @@ function personRow(a){
     a.duty&&simNow<a.duty.until&&a.duty.placeKey&&
       Math.hypot(a.x-a.duty.x,a.z-a.duty.z)>=3.2?"travelling":
     a.inside?"inside":"outside";
+  const doingTxt=where==="travelling"?
+    "is travelling to "+((PLACES[a.duty.placeKey]||{}).label||"work")+
+      " — then "+String(a.duty.doing||"").replace(/^is /,""):
+    (a.activity||a.doing);
   return '<button type="button" class="person" data-person="'+a.id+'"><b>'+
     esc(a.name)+'</b> · '+esc(role)+' · '+where+'<small>'+
-    esc(a.name+" "+(a.activity||a.doing))+'</small></button>';
+    esc(a.name+" "+doingTxt)+'</small></button>';
 }
 function renderPlacePanel(){
   if(!selectedPlace)return;
@@ -6467,7 +6490,7 @@ function dailyLifeScan(step){
 
 /* ===== industry, dam, waste, fights, event calendar, fun animation =====
    Added 27 Dec 2026. All in-world coins, non-graphic fights only.
-   Calendar: 1 life-year = 3 world days, mapped to 360 calendar days so
+   Calendar: 36 world days = 360 calendar days so
    every festival has a date; each event lasts 4 calendar days of look. */
 const EVENT_CALENDAR=[
  {key:"newyear",name:"New Year Celebration",day:1,season:"Winter",place:"square",x:0,z:2,
@@ -6513,17 +6536,21 @@ const EVENT_CALENDAR=[
   look:"winter stalls, warm lights, snow-white decorations and a fair stage",
   people:"warm coats, caps and scarves",colors:[0xffffff,0xd90429,0x2e86ab],hat:0xd90429}
 ];
-const EVENT_DAYS=4; // 4 calendar days = 28 real seconds of event look
-/* ONE calendar for everything: a calendar year is 12 world days,
-   so 1 calendar day = 7 real seconds and events are minutes apart.
-   Header, calendar panel, decor, clothes and feed all read this. */
+const EVENT_DAYS=4; // event window: day .. day+3 inclusive
+/* ONE calendar for everything, from the world clock only:
+   a calendar year is 36 world days, so 1 calendar day = 21 real
+   seconds, an event lasts 84 seconds and the countdown changes
+   slowly and only ever decreases. Header, calendar panel, decor,
+   clothes and feed all read this single formula. */
+const CAL_YEAR_WORLD_DAYS=36;
 function calendarDayNow(at){
   const t=(typeof at==="number"?at:simNow);
-  return Math.floor(((t/(DAY_SEC*12))%1)*360)+1;
+  const frac=((t/(DAY_SEC*CAL_YEAR_WORLD_DAYS))%1+1)%1;
+  return Math.floor(frac*360)+1;
 }
 function calendarYearNow(at){
   const t=(typeof at==="number"?at:simNow);
-  return Math.floor(t/(DAY_SEC*12));
+  return Math.floor(t/(DAY_SEC*CAL_YEAR_WORLD_DAYS));
 }
 function eventAtDay(day){
   return EVENT_CALENDAR.find(e=>{
@@ -6544,7 +6571,7 @@ function nextEventInfo(){
   });
   return {current:cur,next:best,inDays:bestIn,
     endsIn:cur?EVENT_DAYS-eventDayIndex(cur,day):0,
-    simSeconds:bestIn*(DAY_SEC*12)/360};
+    simSeconds:bestIn*(DAY_SEC*CAL_YEAR_WORLD_DAYS)/360};
 }
 function ensureNewSystems(){
   if(!S.industry)S.industry={ownerId:null,workers:[],production:0,stock:40,
@@ -6751,6 +6778,16 @@ function buildEventDecor(){
     const g=new THREE.Group();g.visible=false;scene.add(g);
     eventDecorGroups[ev.key]=g;
     decorBanner(g,ev.x,ev.z-6,0,ev.colors,ev.name);
+    /* Big celebration hub in Village Square for EVERY event, so the
+       look is unmistakable even from Whole World view: two banners,
+       a stage, stalls and a ring of lights around the square. */
+    decorBanner(g,0,-5,0,ev.colors,ev.name);
+    decorBanner(g,0,11,Math.PI,ev.colors,ev.name);
+    decorStage(g,0,7.5,Math.PI,ev.colors);
+    decorStalls(g,-13,2,ev.colors,2);
+    decorStalls(g,13,2,ev.colors,2);
+    decorLights(g,[[-8,-3],[8,-3],[-8,9],[8,9],[0,-8],[-13,6],[13,6]],ev.colors[0]);
+    decorGarlands(g,[[-6,-4],[6,-4],[-6,10],[6,10]],ev.colors);
     if(["newyear","school","harvest","wedding","winterfair","sports"].indexOf(ev.key)>=0)
       decorStage(g,ev.x,ev.z+4.5,Math.PI,ev.colors);
     if(["marketfair","winterfair","spring","harvest"].indexOf(ev.key)>=0)
@@ -6772,10 +6809,15 @@ function buildEventDecor(){
         ball(g,.5,0x3e9e4f,-72+i*2,1.15,-24+(i%3)*3);}
     }
     if(ev.key==="monsoon"){
-      for(let i=0;i<8;i++){ // paper boats on lake edge
-        const boat=cone(g,.42,.5,0xffffff,-52+i*2.2,.35,50+(i%3)*2,4);
+      for(let i=0;i<10;i++){ // big paper boats on lake edge + square
+        const boat=cone(g,.95,1.1,i%2?0xffffff:0x7dd3fc,-56+i*2.6,.55,49+(i%3)*2.4,4);
         boat.rotation.y=rand(0,3);}
-      decorLights(g,[[-44,50],[-38,55],[-52,46]],0x38e1ff);
+      for(let i=0;i<6;i++){
+        const boat=cone(g,.8,.95,i%2?0xffd166:0xffffff,-5+i*2,.5,4.6+(i%2)*1.6,4);
+        boat.rotation.y=rand(0,3);}
+      decorBanner(g,-50,46,0,ev.colors,"Monsoon Festival");
+      decorStage(g,-50,59,Math.PI,ev.colors);
+      decorLights(g,[[-44,50],[-38,55],[-52,46],[-58,58],[-42,60]],0x38e1ff);
     }
     if(ev.key==="cleanup"){
       [[5,9],[15,17],[0,-9],[55,18],[36,-5],[-30,3]].forEach((p,i)=>{
@@ -7529,7 +7571,8 @@ function renderStats(){
   const _evEl=$("sEvent");
   if(_evEl&&typeof nextEventInfo==="function"){
     const _info=nextEventInfo();
-    _evEl.textContent=_info.current?_info.current.name:
+    _evEl.textContent=_info.current?
+      _info.current.name+" · today (ends in "+_info.endsIn+"d)":
       _info.next.name+" in "+_info.inDays+"d";
     const _evLab=$("sEventLabel");
     if(_evLab)_evLab.textContent=_info.current?"Event today":"Next event";
@@ -8571,8 +8614,8 @@ function districtSign(x,z,text){
   WF_SIGN_LIST.push(sp);
   cyl(scene,.07,.09,5.4,0x6b4423,x,2.7,z,7);
 }
-/* Calendar year = 12 world days (see calendarDayNow); an event's
-   4 calendar days last about 28 real seconds. */
+/* Calendar year = 36 world days (see calendarDayNow); an event's
+   4 calendar days last about 84 real seconds. */
 /* calendarDayNow: single definition above */
 /* seasonNow: single definition above */
 EVENT_CALENDAR.forEach(e=>{e.season=e.day<=90?"Spring":e.day<=180?"Summer":
@@ -8673,7 +8716,11 @@ function placeStatus(key,people,inside,travelling){
       return placeStatusDetail(key,people,inside)+travTxt;
   }
 }
-const WF_CAM={industry:{r:44,phi:.85,theta:-.7},dam:{r:42,phi:1.06,theta:-2.25},
+/* Dam gates are the orange boxes at x=93.9, z=28.4/32/35.6 on the
+   west face of the wall (96,32). Camera sits west-northwest in open
+   air looking east at the gates: theta=-1.96, phi=.62, r=34. */
+const DAM_GATE_CENTRE={x:94.5,z:32};
+const WF_CAM={industry:{r:44,phi:.85,theta:-.7},dam:{r:34,phi:.62,theta:-1.96},
   waste:{r:44,phi:.78,theta:-.6},recycling:{r:42,phi:.78,theta:-.6},
   landfill:{r:50,phi:.82,theta:-.7},mountain:{r:58,phi:.85,theta:.6},
   city:{r:78,phi:.85,theta:.55},twincity:{r:78,phi:.85,theta:.55}};
@@ -8681,10 +8728,15 @@ function openPlace(key,x,z){
   if(!PLACES[key])return;
   selectedPlace=key;
   followId=null;const rel=$("btnRelease");if(rel)rel.style.display="none";
-  freeTarget=key==="dam"?{x:97,z:34}:{x:PLACES[key].x,z:PLACES[key].z};
+  freeTarget=key==="dam"?{x:DAM_GATE_CENTRE.x,z:DAM_GATE_CENTRE.z}:
+    {x:PLACES[key].x,z:PLACES[key].z};
   const c=WF_CAM[key];
   camRadius=c?c.r:(key==="homes"?30:Math.max(26,PLACES[key].r*1.8));
   camPhi=c?c.phi:.8; if(c)camTheta=c.theta;
+  /* Snap straight to the place: no slow drift through hillside. */
+  if(typeof THREE!=="undefined")
+    camTarget=new THREE.Vector3(freeTarget.x,2,freeTarget.z);
+  sanitizeCamera();if(camera)updateCamera(1);
   $("placePanel").style.display="block";
   renderPlacePanel();
 }
@@ -8724,12 +8776,27 @@ function drawMinimap(){
   const labels=[[0,2,"Village"],[55,13,"Market"],[84,48,"Industry"],
     [102,34,"Dam"],
     stage>=3?[155,-35,"City"]:[-58,64,"Lake"]];
-  g.font="700 19px system-ui,sans-serif";g.textAlign="center";
+  g.font="700 17px system-ui,sans-serif";g.textAlign="center";
+  /* Collision-checked labels: try spread anchor offsets around each
+     dot, keep the first pill that fits the canvas and overlaps no
+     earlier label; hide a label rather than let it collide. */
+  const placed=[];
+  const offsets=[[0,-12],[0,20],[-38,2],[38,2],[0,-30],[0,34],
+    [-38,-16],[38,-16],[-38,20],[38,20]];
   labels.forEach(pl=>{
-    const tx=mx(pl[0]),ty=mz(pl[1])-10,tw=g.measureText(pl[2]).width+12;
-    g.fillStyle="rgba(6,10,24,.82)";
-    g.beginPath();g.roundRect(tx-tw/2,ty-15,tw,21,7);g.fill();
-    g.fillStyle="#ffffff";g.fillText(pl[2],tx,ty);
+    const tw=g.measureText(pl[2]).width+14,th=21;
+    for(const off of offsets){
+      const tx=mx(pl[0])+off[0],ty=mz(pl[1])+off[1];
+      const box={x:tx-tw/2,y:ty-15,w:tw,h:th};
+      if(box.x<2||box.y<2||box.x+box.w>W-2||box.y+box.h>H-2)continue;
+      if(placed.some(b=>box.x<b.x+b.w+3&&box.x+box.w+3>b.x&&
+        box.y<b.y+b.h+3&&box.y+box.h+3>b.y))continue;
+      placed.push(box);
+      g.fillStyle="rgba(6,10,24,.85)";
+      g.beginPath();g.roundRect(box.x,box.y,box.w,box.h,7);g.fill();
+      g.fillStyle="#ffffff";g.fillText(pl[2],tx,ty);
+      break;
+    }
   });
   aliveAgents().forEach(a=>{
     g.fillStyle=a.id===selectedId?"#ffc93c":"#ffffff";
@@ -8759,7 +8826,7 @@ function renderCalendar(){
       d===0?"starts today":"in "+d+" calendar days";
     return '<button type="button" class="nowitem" data-event="'+ev.key+
       '" data-place="'+ev.place+'"><b>'+esc(ev.name)+(now?" · TODAY":"")+
-      '</b>Day '+ev.day+' · '+esc(ev.season)+' · '+when+'<br>'+esc(ev.look)+
+      '</b>Days '+ev.day+'-'+(ev.day+EVENT_DAYS-1)+' · '+esc(ev.season)+' · '+when+'<br>'+esc(ev.look)+
       '<br><span class="role">People: '+esc(ev.people)+'</span></button>';
   }).join("");
 }
@@ -8794,6 +8861,9 @@ function applyPersonLook(a){
   const raining=S.weather&&(S.weather.type==="Rain"||S.weather.type==="Storm");
   const uniform=["Police Officer","Judge","Soldier"].indexOf(a.job)>=0;
   let cloth=uniform?personBaseCloth(a):a._wfCol.shirt,hat=null,scarf=null;
+  if(a.job==="Dam Engineer"){cloth=0xff5722;hat=0xffc93c;}
+  if(a.job==="Factory Worker")cloth=0x2e86ab;
+  if(a.job==="Waste Worker")cloth=0x06d6a0;
   if(ev&&!uniform&&a.age>=3&&hourNow()>=7&&hourNow()<21){
     cloth=ev.colors[a.id%ev.colors.length];
     if(cloth===0xffffff)cloth=ev.hat;hat=ev.hat;
@@ -8841,13 +8911,16 @@ function updateThought(a,announce){
    isolated so one error can never stop staffing. */
 function wfSend(a,x,z,doing,key,anim){
   if(!a||!a.alive||a.sick||a.inJail||a.injuredUntil>simNow)return false;
-  if(isSleepTime(a)&&!isNightShift(a))return false;
+  /* Explicit shift/event assignment wakes the person: duty text can
+     never flip to sleeping while they are on duty. Night release in
+     wfScan still sends everyone home after hours. */
   a._wfPlace=key;a._wfUntil=simNow+14;a._wfOverride=true;
   setDuty(a,x,z,doing,14,key);
   a._wfOverride=false;
   a.placeKey=key;a.sleeping=false;
   /* inside only when physically arrived — travelling stays honest */
   a.inside=Math.hypot(a.x-x,a.z-z)<3.2?key:null;
+  a.activity=a.doing;
   if(anim){a._anim=anim;a._animUntil=simNow+30;}
   return true;
 }
@@ -8896,7 +8969,9 @@ function wfStaffing(h){
   sendJob("Factory Worker",[[79,55.5],[84,56.5],[89,55.5],[81.5,53],[86.5,53]],
     "is working in the factory yard on shift, packing and loading goods",
     "industry",6,22);
-  sendJob("Dam Engineer",[[96,28.5],[96,35.5]],
+  /* Engineer stands on the open west bank beside the orange gates
+     (not inside the dam wall mesh), in a bright orange vest. */
+  sendJob("Dam Engineer",[[91.8,25.2],[91.8,38.8]],
     "is checking dam gates and turbines","dam",6,20);
   sendJob("Waste Worker",[[80,80],[84,81],[88,80]],
     "is sorting waste and loading the garbage truck","waste",6,18);
@@ -8924,32 +8999,46 @@ function wfStaffing(h){
 function wfEventCrowd(h){
   const ev=currentEvent(),info=nextEventInfo();
   const alive=aliveAgents();
-  const daytime=h>=9&&h<20;
-  /* pre-gather shortly before the event so the crowd is already at
-     the centre when it starts; dance only while it is on, daytime */
-  const gathering=daytime&&(ev||info.inDays<=2);
-  const target=ev||(info.inDays<=2?info.next:null);
+  const daytime=h>=8&&h<20.5;
+  /* Pre-gather up to 6 calendar days ahead (about 2 minutes) so the
+     crowd is already dancing at the square centre when it starts. */
+  const gathering=daytime&&(ev||info.inDays<=6);
+  const target=ev||(info.inDays<=6?info.next:null);
   if(!gathering||!target){
     alive.forEach(a=>{
       if(a._wfPlace&&a.duty&&/celebrat|preparing for/.test(a.duty.doing||""))
         wfRelease(a);
-      if((h>=20||h<7)&&a._anim&&
+      if((h>=20.5||h<8)&&a._anim&&
          ["dance","clap","wave"].indexOf(a._anim)>=0)a._anim=null;
     });
     return;
   }
-  const crowd=alive.filter(a=>a.age>=5&&!a.sick&&!a.inJail&&!a.sleeping&&
-    ["Police Officer","Doctor","Nurse","Factory Worker","Dam Engineer",
-     "Waste Worker","Teacher"].indexOf(a.job)<0&&
+  const raining=S.weather&&(S.weather.type==="Rain"||S.weather.type==="Storm");
+  const onShift=a=>{
+    if(a.job==="Police Officer"||a.job==="Doctor"||a.job==="Nurse")return true;
+    if(a.job==="Factory Worker")return h>=6&&h<22;
+    if(a.job==="Dam Engineer")return h>=6&&h<20;
+    if(a.job==="Waste Worker")return h>=6&&h<18;
+    if(a.job==="Teacher")return h>=8&&h<16;
+    return false;
+  };
+  /* Nearest eligible people to Village Square first, so 10-12 of
+     them really arrive and dance instead of travelling all event. */
+  const crowd=alive.filter(a=>a.age>=5&&!a.sick&&!a.inJail&&!onShift(a)&&
     !(a.age<18&&h>=8&&h<16))
+    .sort((a,b)=>Math.hypot(a.x,a.z-2)-Math.hypot(b.x,b.z-2))
     .slice(0,12);
   crowd.forEach((a,i)=>{
     const col=i%4,row=Math.floor(i/4);
-    const x=target.x+(col-1.5)*3.4,z=target.z+(row-1)*3.6;
+    /* Square centre grid; in rain the grid tightens under the event
+       stage canopy at the south side of the square, still dancing. */
+    const x=raining?(col-1.5)*2.3:(col-1.5)*3.2;
+    const z=raining?5.6+(row-1)*2.2:2+(row-1)*3.4;
     wfSend(a,x,z,ev?"is celebrating "+target.name+" with everyone":
-      "is preparing for "+target.name+" at the event place",
-      target.place,ev?(i%3===0?"dance":i%3===1?"clap":"wave"):null);
-    a.faceA=Math.atan2(target.x-a.x,target.z-a.z);
+      "is preparing for "+target.name+" at Village Square",
+      "square",ev?(i%3===0?"dance":i%3===1?"clap":"wave"):null);
+    if(raining)a.umbrella=true;
+    a.faceA=Math.atan2(0-a.x,7.5-a.z);
     applyPersonLook(a);
   });
   if(typeof refreshEventDecor==="function")refreshEventDecor();
