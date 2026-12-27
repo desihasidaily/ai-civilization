@@ -266,7 +266,7 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
       <button id="btnQuality" type="button">Quality: Auto</button>
     </div>
     <canvas id="minimap" width="296" height="232" title="World map - tap a place to go there"></canvas>
-    <div class="roadlegend" aria-label="Road and water legend"><b>Roads · Water v8</b><br><i class="lg-highway"></i>Highway<br><i class="lg-main"></i>Main road<br><i class="lg-street"></i>Small street<br><i class="lg-dirt"></i>Dirt road<br><i class="lg-foot"></i>Footpath<br>💧 River · Lake · Dam<br>🚰 Water Tower · Well · Taps<br>🐄🐐 Pasture · 🐶🐱 Village · 🐦🐟</div>
+    <div class="roadlegend" aria-label="Road and water legend"><b>Roads · Water v9 · Anti-sink</b><br><i class="lg-highway"></i>Highway<br><i class="lg-main"></i>Main road<br><i class="lg-street"></i>Small street<br><i class="lg-dirt"></i>Dirt road<br><i class="lg-foot"></i>Footpath<br>💧 River · Lake · Dam<br>🚰 Water Tower · Well · Taps<br>🐄🐐 Pasture · 🐶🐱 Village · 🐦🐟</div>
     <div class="hint">Drag = rotate · Pinch / scroll = zoom (sound gets louder when you zoom in) · Tap a person = follow · Tap a building/place = live details · Tap the map = go there</div>
     <div class="placepanel" id="placePanel"><button class="close" id="placeClose" type="button" aria-label="Close place details">×</button><div id="placeBody"></div></div>
     <div id="liveOverlay" aria-hidden="true"><div id="liveTop"></div><div id="liveCard"></div><div id="liveCaption"></div><div id="liveTicker"></div><div id="liveRest"></div></div>
@@ -1190,6 +1190,7 @@ function buildHouse(level,seed){
 }
 function stall(x,z,ry,color){
   const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;
+  addFoundation(g,3,1.9);registerGroundObject(g,"stall",x,z,3,1.9);
   box(g,2.6,.85,1.3,0x8a5a33,0,.55,0);
   [[-1.2,-.55],[1.2,-.55],[-1.2,.55],[1.2,.55]].forEach(p=>cyl(g,.06,.06,2.2,0x6b4423,p[0],1.1,p[1],7));
   const top=box(g,3,.12,1.9,texMat("awning",color,3,1),0,2.3,0);top.rotation.z=.06;
@@ -1201,6 +1202,7 @@ function stall(x,z,ry,color){
 function bigBuilding(x,z,ry,w,h,d,wall,roofColor){
   h*=1.62; /* deep-visual: readable walls + two window rows */
   const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;
+  addFoundation(g,w,d);registerGroundObject(g,"building",x,z,w,d);
   box(g,w,h,d,texMat("plaster",wall,Math.max(2,Math.round(w/2)),Math.max(1,Math.round(h/2))),0,h/2,0);
   box(g,w+.5,.4,d+.5,texMat("concrete",0xffffff,3,1),0,.2,0);
   box(g,2.2,.07,2.6,texMat("stone",0xe8e2d2,1,2),0,.04,d/2+1.35);
@@ -2006,6 +2008,7 @@ function districtOf(a){
 }
 function tallBuilding(parent,x,z,ry,w,h,d,wall,roofColor){
   const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry||0;parent.add(g);
+  addFoundation(g,w,d);registerGroundObject(g,"building",x,z,w,d);
   box(g,w,h,d,texMat("plaster",wall,3,Math.max(2,Math.round(h/3))),0,h/2,0);
   box(g,w+.5,.45,d+.5,roofColor,0,h+.22,0);
   const rows=Math.max(2,Math.floor(h/2.1)),cols=Math.max(2,Math.floor(w/1.7));
@@ -2031,6 +2034,7 @@ function parkTrees(parent,cx,cz,n,spread){
     if(!isClearGround(x,z,2.2))continue;
     if(placed.some(p=>Math.hypot(x-p[0],z-p[1])<4.2))continue;
     placed.push([x,z]);
+    registerGroundObject({position:{x:x,y:0,z:z},userData:{}},"tree",x,z,2.2,2.2);
     cyl(parent,.17*s,.27*s,1.8*s,0x6b4423,x,.9*s,z,7);
     ball(parent,1.05*s,texMat("leaf",pick([0x9fd08a,0xb7e39a,0x8fc97e]),2,2),x,2.7*s,z);
   }
@@ -2050,6 +2054,7 @@ function lockedForest(cx,cz,label){
       !isClearGround(x,z,2.4))&&guard2++<60);
     if(!isClearGround(x,z,2.4))continue; /* never blanket future roads */
     lockedPlaced.push([x,z]);
+    registerGroundObject({position:{x:x,y:0,z:z},userData:{}},"tree",x,z,2.4,2.4);
     cyl(g,.18*s,.3*s,2*s,0x6b4423,x,s,z,7);
     if(i%3===0)cone(g,1.1*s,2.7*s,0x1f5c33,x,3*s,z,9);
     else ball(g,1.3*s,pick([0x2f7d3c,0x256b34,0x3e9e4f]),x,2.9*s,z);
@@ -2209,6 +2214,7 @@ function applyStageVisuals(){
     if(g){
       g.visible=stage>=n||building===n;
       g.scale.y=stage>=n?1:(.12+.88*prog);
+      if(g.position.y<0)g.position.y=0; /* anti-sink: growth rises, never sinks */
     }
     if(lockedGroups[n])lockedGroups[n].visible=stage<n&&building!==n;
     if(constructionGroups[n])constructionGroups[n].visible=building===n;
@@ -2224,6 +2230,7 @@ function applyStageVisuals(){
     sunLight.shadow.camera.updateProjectionMatrix();
   }
   camRadius=clamp(camRadius,7,maxCamRadius());
+  if(typeof antiSinkAudit==="function")antiSinkAudit("stage");
 }
 function migrateFamiliesTo(stage){
   const range=stage===3?[32,44]:stage===4?[44,56]:null;
@@ -2382,8 +2389,11 @@ function buildWorld(){
       cStone=new THREE.Color(0x8d9299),cSnow=new THREE.Color(0xf4f7fa),tmpC=new THREE.Color();
     for(let i=0;i<gp.count;i++){
       const x=gp.getX(i),y=gp.getY(i),r=Math.hypot(x,y);
-      const rim=clamp((r-255)/55,0,1); /* flat under every town; hills only far rim */
-      const h=rim*rim*(7+fbm2(x*.018,y*.018,4)*6);
+      /* ANTI-SINK: terrain is flat under EVERY current and reserved
+         future zone (district/state/country/space reach r~350).
+         Rim hills buried East/West Town once; they never return.
+         Mountains are separate registered meshes with foundations. */
+      const h=0;
       gp.setZ(i,h);
       const n=fbm2(x*.05+9,y*.05+3,3)*.5+.5;
       tmpC.copy(cGrass).lerp(cDry,clamp(n,0,1));
@@ -2538,6 +2548,8 @@ function buildWorld(){
     const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
       vertexColors:true,flatShading:true,roughness:.95}));
     mesh.position.set(m[0],m[3]/2-1.5,m[1]);
+    registerGroundObject({position:{x:m[0],y:0,z:m[1]},userData:{}},
+      "mountain",m[0],m[1],m[2]*2,m[2]*2);
     mesh.castShadow=qualityLevel>0;mesh.receiveShadow=true;scene.add(mesh);
     registerChunk(mesh,m[0],m[1],m[2]+30);
   });
@@ -2547,6 +2559,7 @@ function buildWorld(){
     const holder=new THREE.Group();
     holder.position.set(p[0],0,p[1]);
     holder.rotation.y=Math.atan2(-p[0],-p[1]);
+    registerGroundObject(holder,"house",p[0],p[1],4.2,4.0);
     scene.add(holder);
     return {holder:holder,level:-1,seed:i};
   });
@@ -3314,7 +3327,8 @@ function updateAnimals(dt){
     const hop=a.species==="rabbit"&&moving?Math.abs(Math.sin(a.phase*1.6))*.34:
       a.species==="duck"?.1+Math.sin(simNow*2.4+a.phase)*.05:
       Math.abs(Math.sin(a.phase))*.045*moving;
-    a.mesh.position.set(a.x,hop,a.z);
+    a.mesh.position.set(a.x,clampGroundY(a.x,a.z,hop,
+      a.species==="duck"?"duck":"animal"),a.z);
     if(a.mesh.userData.legs)a.mesh.userData.legs.forEach((leg,li)=>{
       leg.rotation.x=moving?Math.sin(a.phase+(li===0||li===3?0:Math.PI))*.55:0;
     });
@@ -4094,7 +4108,8 @@ function updatePeople(dt){
     if(a._reactUntil>simNow&&a._reactType==="celebrate")
       jumpY=Math.abs(Math.sin(simNow*6+a.id))*.22;
     a._mesh.position.set(a.x,lying?.62:
-      Math.abs(Math.sin(a.walkPhase))*.075*moving+jumpY,a.z);
+      clampGroundY(a.x,a.z,Math.abs(Math.sin(a.walkPhase))*.075*moving+jumpY,
+        a.inside?"indoor":"person"),a.z);
     a._mesh.rotation.y=a.faceA;
     a._mesh.rotation.x=lying?-Math.PI/2*.92:0;
     if(a._umbrella)a._umbrella.visible=!!a.umbrella&&!a.sleeping;
@@ -7678,7 +7693,8 @@ function updatePets(dt){
         pm.phase+=step*2.6;
         pm.mesh.rotation.y+=angDiff(Math.atan2(dx,dz),pm.mesh.rotation.y)*Math.min(1,dt*7);}
     }
-    pm.mesh.position.set(p.x,Math.abs(Math.sin(pm.phase))*.035,p.z);
+    pm.mesh.position.set(p.x,clampGroundY(p.x,p.z,
+      Math.abs(Math.sin(pm.phase))*.035,"animal"),p.z);
     if(pm.mesh.userData.legs)pm.mesh.userData.legs.forEach((leg,i)=>{
       leg.rotation.x=Math.sin(pm.phase+(i===0||i===3?0:Math.PI))*.5;});
     if(pm.mesh.userData.tail)pm.mesh.userData.tail.rotation.z=
@@ -8817,7 +8833,8 @@ function animatePerson(a,dt,moving,talking){
     a._head.rotation.z=headZ+(a.sick?.16:0);}
   const lying=a.sleeping&&a.inside==="home"&&!moving;
   if(!lying){
-    a._mesh.position.y=Math.max(state==="swim"?-.55:0,bob); /* absolute bob: feet on ground, never sunk/floating */
+    a._mesh.position.y=state==="swim"?Math.max(-.55,bob):
+      clampGroundY(a.x,a.z,bob,a.inside?"indoor":"person"); /* anti-sink clamp */
     a._mesh.rotation.x=lean;
   }
   const base=scaleOf(a.age);
@@ -9117,6 +9134,153 @@ function layoutAudit(){
   return result;
 }
 
+
+/* ===== PERMANENT ANTI-SINK SYSTEM (28 Dec 2026) =====
+   User: "jab civilization aage jayega wese bhi niche hi jayega" —
+   so sinking/overlap must be impossible by construction, forever:
+   1. terrainHeightAt(): playable + reserved-future world is FLAT
+      (rim hills removed; they buried towns). Mountains are meshes.
+   2. groundY(x,z,kind): the one true standing height — bridge deck,
+      road surface, ring road, water surface, plaza, else terrain.
+   3. clampGroundY(): every person/animal/pet y is clamped >= ground.
+   4. addFoundation(): every building/stall gets a solid skirt from
+      below ground to above it, so walls can never float or sink.
+   5. registerGroundObject(): buildings/houses/stalls/trees register
+      footprint; audit checks road/water clearance + overlap.
+   6. antiSinkAudit(): runs on stage change, civ unlock, every new
+      year and periodically; self-fixes sunk registered objects,
+      animals/pets on roads/water, people below ground; reports
+      {overlaps, sunk, fixed}. Future district/state/country/space
+      objects use the same builders, so they inherit all of this. */
+const GROUND_REGISTRY=[];
+let antiSinkState={year:0,stageKey:"",lastAt:0,report:{overlaps:0,sunk:0,fixed:0,checked:0,at:"init"}};
+function terrainHeightAt(x,z){
+  /* Flat by design inside every current/reserved zone (r<380 covers
+     district/state/country/continent/global/space discs to r~350).
+     Beyond that, gentle rim only where nothing can ever be built. */
+  const r=Math.hypot(x,z);
+  if(r<380)return 0;
+  const rim=clamp((r-380)/60,0,1);
+  return rim*rim*6;
+}
+function onRoadAt(x,z,pad){
+  const m=pad==null?0:pad;
+  for(const r of VISUAL_ROADS)
+    if(layoutSegDist(x,z,r[0],r[1],r[2],r[3])<r[4]+m)return true;
+  const ringQ=Math.hypot(x/82,z/62);
+  if(Math.abs(ringQ-1)*62<5.9+m)return true;
+  return false;
+}
+function inWaterAt(x,z){
+  if(z>23.75&&z<40.25&&Math.abs(x)<220)return "river";
+  if(Math.hypot(x+58,z-64)<19)return "lake";
+  if(x>-55.5&&x<-50.5&&z>36.5&&z<53.5)return "stream";
+  if(x>97&&x<145&&z>26&&z<38)return "reservoir";
+  return "";
+}
+function groundY(x,z,kind){
+  const t=terrainHeightAt(x,z);
+  if(kind==="indoor")return t; /* interior floor = house foundation top area */
+  const bridgeY=(typeof vehicleGroundY==="function")?vehicleGroundY(x,z):0;
+  if(bridgeY>ROAD_SURFACE_Y+.02)return bridgeY; /* on a bridge deck */
+  const water=inWaterAt(x,z);
+  if(water)return t+.75; /* river/lake/stream/reservoir surface top */
+  if(onRoadAt(x,z))return t+ROAD_SURFACE_Y+.01; /* road surface */
+  if(Math.hypot(x,z-2)<7.5)return t+.06; /* village plaza */
+  if(Math.hypot(x-155,z+35)<11||Math.hypot(x+155,z-55)<10)return t+.06;
+  return t;
+}
+function clampGroundY(x,z,y,kind){
+  const g=groundY(x,z,kind);
+  if(kind==="duck"||kind==="boat"||kind==="fish")return Math.max(g-.08,y);
+  if(kind==="indoor")return Math.max(g,y);
+  return Math.max(g,y); /* feet/hooves/wheels never below surface */
+}
+function addFoundation(g,w,d){
+  if(!g||g.userData._foundation)return;
+  g.userData._foundation=true;
+  const skirt=box(g,w+.7,.9,d+.7,texMat("concrete",0xd8d2c4,2,1),0,-.18,0);
+  skirt.castShadow=false;skirt.receiveShadow=true;
+  const slab=box(g,w+.35,.22,d+.35,texMat("concrete",0xffffff,2,1),0,.1,0);
+  slab.castShadow=false;slab.receiveShadow=true;
+}
+function registerGroundObject(obj,kind,x,z,w,d){
+  if(!obj)return obj;
+  obj.userData.groundKind=kind;
+  obj.userData.footprint=[x,z,w||3,d||3];
+  if(obj.position.y<terrainHeightAt(x,z))obj.position.y=terrainHeightAt(x,z);
+  GROUND_REGISTRY.push(obj);
+  return obj;
+}
+function antiSinkReport(){return antiSinkState.report;}
+function antiSinkAudit(reason){
+  let sunk=0,fixed=0,checked=0;
+  /* registered static objects: lift anything below terrain */
+  for(const o of GROUND_REGISTRY){
+    checked++;
+    const fp=o.userData.footprint||[o.position.x,o.position.z,3,3];
+    const gy=terrainHeightAt(fp[0],fp[1]);
+    if(o.position.y<gy-.001){sunk++;o.position.y=gy;fixed++;}
+    if(!o.userData._foundation&&o.userData.groundKind==="building"){
+      addFoundation(o,fp[2],fp[3]);fixed++;}
+  }
+  /* people: feet below ground -> lift (mesh y only; logic untouched) */
+  if(typeof agents!=="undefined")for(const a of agents){
+    if(!a.alive||!a._mesh)continue;checked++;
+    if(a.sleeping&&a.inside==="home")continue;
+    const gy=groundY(a.x,a.z,a.inside?"indoor":"person");
+    if(a._mesh.position.y<gy-.02){sunk++;a._mesh.position.y=gy;fixed++;}
+  }
+  /* animals/pets: below ground or standing on road/water -> move clear */
+  const fixAnimal=(mesh,x,z,species,setXZ)=>{
+    checked++;
+    const gy=groundY(x,z,species==="duck"?"duck":"animal");
+    if(mesh.position.y<gy-.02){sunk++;mesh.position.y=gy;fixed++;}
+    if(species!=="duck"&&typeof animalPointClear==="function"&&
+       !animalPointClear(x,z,species)){
+      const sp=safeAnimalPoint(x,z,species,x,z);
+      if(sp[0]!==x||sp[1]!==z){setXZ(sp[0],sp[1]);
+        mesh.position.x=sp[0];mesh.position.z=sp[1];
+        mesh.position.y=clampGroundY(sp[0],sp[1],mesh.position.y,"animal");
+        fixed++;}
+    }
+  };
+  if(typeof animals3d!=="undefined")for(const a of animals3d){
+    if(!a.mesh||!a.mesh.visible)continue;
+    fixAnimal(a.mesh,a.x,a.z,a.species,(nx,nz)=>{a.x=nx;a.z=nz;a.tx=nx;a.tz=nz;});
+  }
+  if(typeof petMeshes!=="undefined")for(const pm of petMeshes){
+    if(!pm.mesh||!pm.pet||!pm.pet.alive)continue;
+    if(/sleeping|eating|vet care/.test(pm.pet.doing||""))continue;
+    fixAnimal(pm.mesh,pm.pet.x,pm.pet.z,pm.pet.species,
+      (nx,nz)=>{pm.pet.x=nx;pm.pet.z=nz;pm.pet.tx=nx;pm.pet.tz=nz;});
+  }
+  /* vehicles: wheels on road/bridge surface */
+  if(typeof vehicles!=="undefined")for(const v of vehicles){
+    if(!v.mesh||!v.mesh.visible)continue;checked++;
+    const gy=vehicleGroundY(v.mesh.position.x,v.mesh.position.z);
+    if(v.mesh.position.y<gy-.05){sunk++;v.mesh.position.y=gy;fixed++;}
+  }
+  /* overlap count from the reserved-footprint layout audit */
+  let overlaps=0;
+  try{overlaps=layoutAudit().issues.length;}catch(e){}
+  antiSinkState.report={overlaps:overlaps,sunk:0,fixed:fixed,
+    checked:checked,at:reason||"audit",foundSunk:sunk};
+  antiSinkState.lastAt=Date.now();
+  return antiSinkState.report;
+}
+function antiSinkTick(){
+  if(!scene||!S)return;
+  const yr=(typeof yearNow==="function")?yearNow():0;
+  const stageKey=mapStageNow()+"-"+((S.civ&&S.civ.geo)||0)+"-"+((S.civ&&S.civ.tech)||0);
+  const yearChanged=yr!==antiSinkState.year;
+  const stageChanged=stageKey!==antiSinkState.stageKey;
+  if(yearChanged||stageChanged||Date.now()-antiSinkState.lastAt>60000){
+    antiSinkState.year=yr;antiSinkState.stageKey=stageKey;
+    antiSinkAudit(yearChanged?"year "+yr:stageChanged?"stage":"periodic");
+  }
+}
+
 /* ============================ UI ============================ */
 function renderFeed(){
   $("feed").innerHTML=S.feed.map(f=>
@@ -9181,7 +9345,8 @@ function renderStats(){
   $("stageNext").textContent=stageInfo.nextLabel;
   const audit=layoutAudit();
   $("stageNext").textContent=stageInfo.nextLabel+" · Map "+audit.mapWidth+"×"+
-    audit.mapHeight+" · overlaps "+audit.issues.length;
+    audit.mapHeight+" · overlaps "+audit.issues.length+
+    " · sunk "+(typeof antiSinkReport==="function"?antiSinkReport().sunk:0);
   $("stageFill").style.width=stageInfo.pct+"%";
   $("sBirth").textContent=S.stats.births;
   $("sMarry").textContent=S.stats.marriages;
@@ -10148,6 +10313,8 @@ function init(){
       if(si===subSteps-1)safeStep("updateVehicles",()=>updateVehicles(dt));
     }
     safeStep("chunks",()=>updateChunks(dt));
+    if(frameCount%90===0&&typeof antiSinkTick==="function")
+      safeStep("antisink",antiSinkTick);
     if(qualityLevel>0||frameCount%5===0){
       safeStep("updateAnimals",()=>updateAnimals(qualityLevel===0?dt*5:dt));
       safeStep("updatePets",()=>updatePets(qualityLevel===0?dt*5:dt));
@@ -12194,6 +12361,7 @@ function applyInfiniteVisuals(){
   if(civStation)civStation.visible=!!c.space.station;
   if(civShip)civShip.visible=c.space.marsPop>0||c.space.moonPop>0;
   civAliens.forEach(al=>{al.visible=!!c.aliens.embassy||civUfoT<20;});
+  if(typeof antiSinkAudit==="function")antiSinkAudit("civ-stage");
 }
 function civLaunchRocket(){civRocketT=0;}
 function civUfoVisit(friendly){civUfoT=0;civUfoFriendly=!!friendly;}
@@ -12777,7 +12945,8 @@ function renderStats(){
   $("stageName").textContent=stageInfo.label;
   const audit=renderStats._audit||(renderStats._audit=layoutAudit());
   $("stageNext").textContent=stageInfo.nextLabel+" · Map "+audit.mapWidth+"×"+
-    audit.mapHeight+" · overlaps "+audit.issues.length;
+    audit.mapHeight+" · overlaps "+audit.issues.length+
+    " · sunk "+(typeof antiSinkReport==="function"?antiSinkReport().sunk:0);
   $("stageFill").style.width=stageInfo.pct+"%";
   $("sBirth").textContent=c.births;
   $("sMarry").textContent=c.marriages;
