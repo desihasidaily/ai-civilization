@@ -74,6 +74,10 @@ h1 .ai{color:var(--cyan)}h1 .civ{color:var(--gold)}
 .mini{display:flex;justify-content:space-between;color:var(--muted);font-size:11.5px}
 .family{font-size:13.5px;line-height:1.75;margin-top:8px}
 .family b{color:var(--gold);font-weight:600}
+.famchip{display:inline-block;margin:2px 3px 2px 0;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;font:inherit;font-size:12.5px}
+.famchip:hover{border-color:var(--gold)}
+.famchip small{color:var(--gold);font-weight:700}
+.relto{color:var(--gold);font-size:11.5px;font-weight:700}
 .mem{margin-top:10px;font-size:13px;color:#c9d5f7;line-height:1.65}
 .mem b{color:var(--cyan)}
 .agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:9px;margin-top:10px}
@@ -161,6 +165,7 @@ a{color:var(--cyan)}
       <button id="btnNames" type="button">Names: On</button>
       <button id="btnRelease" type="button" style="display:none">Stop following</button>
       <button id="btnMovie" type="button">Watch Movie</button>
+      <button id="btnNextScene" type="button" style="display:none">Next Scene</button>
       <button id="btnFullscreen" type="button">Fullscreen</button>
       <button id="btnWhole" type="button">Whole World</button>
       <button id="btnQuality" type="button">Quality: Auto</button>
@@ -173,7 +178,7 @@ a{color:var(--cyan)}
 
   <div class="toolbar">
     <button class="btn gold" id="btnShare" type="button">Share this world</button>
-    <span class="role" id="syncStatus" style="align-self:center">Server sync: checking…</span>
+    <span class="role" id="syncStatus" style="align-self:center">Loading your world from server...</span>
   </div>
 
   <div class="grid">
@@ -350,6 +355,7 @@ function makeAgent(o){
     education:0,enrolledCollege:false,studyProgress:0,sleeping:false,bornInfo:"",
     friends:{},love:{},memories:[],doing:"waking up in the civilization",
     alive:true,talkUntil:0,talkText:"",partnerId:null,homePlot:irand(0,19),
+    adoptedBy:[],beggar:false,homeless:false,inside:null,umbrella:false,
     lifespan:rand(68,90),walkPhase:rand(0,6),still:0
   },o||{});
 }
@@ -469,7 +475,7 @@ function recordType(msg,kind){
 function addRecord(msg,kind){
   if(!S.records)S.records=[];
   const type=recordType(msg,kind);
-  if(type==="village"&&!/built|opens|festival|election|harvest|upgrade|arrives/i.test(msg)
+  if(type==="village"&&!/built|opens|festival|election|harvest|upgrade|arrives|adoption|disaster|warning|repair|earthquake|cyclone|flood|lightning|tsunami|shelter/i.test(msg)
      &&Math.random()<.72)return;
   if(type==="business"&&!/started|closed|growing/i.test(msg)&&Math.random()<.62)return;
   if(type==="education"&&/exam results/i.test(msg)&&Math.random()<.5)return;
@@ -816,7 +822,15 @@ function buildHouse(level,seed){
   const wall=[WALLS[level],0xf6ead2,0xffe3ec,0xdff2e2][seed%4]&&level>0?[0xf3e2c2,0xffe3ec,0xdff2e2,0xe2ecff][seed%4]:WALLS[0];
   const wallMat=level===0?texMat("wood",0xc9a06c,2,1):
     level===1?texMat("brick",wall,2,1):texMat("plaster",wall,2,1);
+  const hs=.92+(seed%5)*.07;g.scale.set(hs,1,hs);
+  box(g,3.9,.22,3.5,texMat("concrete",0xffffff,2,1),0,.11,0);
   box(g,3.5,2.2,3.1,wallMat,0,1.1,0);
+  // porch with pillars and sloped shade roof
+  box(g,2.4,.14,1.15,texMat("wood",0xffffff,2,1),0,.16,2.05);
+  cyl(g,.07,.07,1.55,0x6b4423,-1.05,.85,2.5,7);
+  cyl(g,.07,.07,1.55,0x6b4423,1.05,.85,2.5,7);
+  const porchRoof=box(g,2.7,.1,1.45,texMat("roof",ROOFS[level],2,1),0,1.72,2.15);
+  porchRoof.rotation.x=.28;
   box(g,1.1,.08,2.6,texMat("stone",0xffffff,1,2),0,.05,2.7);
   for(let i=0;i<5;i++){box(g,.09,.62,.09,texMat("wood",0xffffff,1,1),-2.2+i*1.1,.31,3.6);}
   box(g,4.6,.09,.09,texMat("wood",0xffffff,3,1),0,.58,3.6);
@@ -838,8 +852,8 @@ function buildHouse(level,seed){
   const roofY=level===2?4.55:2.95;
   const roof=cone(g,3.05,1.65,level===0?texMat("wood",0x9a7b3f,3,2):
     texMat("roof",ROOFS[level]===0xc65a3a?0xffffff:ROOFS[level],3,2),0,roofY,0,4);
-  roof.rotation.y=Math.PI/4;roof.scale.set(1,1,.88);
-  if(level>=1){box(g,.42,1.1,.42,0x9b8b7a,1.15,roofY+.25,-.6);}
+  roof.rotation.y=Math.PI/4;roof.scale.set(1,1,.88);roof.userData.isRoof=true;
+  box(g,.42,1.1,.42,0x9b8b7a,1.15,roofY+.25,-.6); // chimney, smoke at cooking time
   if(level>=1){ // flower boxes under windows
     [-1.05,1.05].forEach(x=>{box(g,.8,.2,.3,0x7a4a26,x,.95,1.66);
       ball(g,.15,0xff6ec7,x-.22,1.12,1.68);ball(g,.15,0xffc93c,x+.2,1.12,1.68);});
@@ -865,6 +879,7 @@ function bigBuilding(x,z,ry,w,h,d,wall,roofColor){
   box(g,Math.min(w-1,4.6),.55,.1,roofColor,0,h-.45,d/2+.06);
   const roof=cone(g,Math.max(w,d)*.78,h*.48,texMat("roof",roofColor,4,2),0,h+h*.24,0,4);
   roof.rotation.y=Math.PI/4;roof.scale.set(w/Math.max(w,d),1,d/Math.max(w,d));
+  roof.userData.isRoof=true;g.userData.buildingRoof=roof;
   box(g,1,1.9,.12,0x5d3a1e,0,.95,d/2+.03);
   const n=Math.max(2,Math.floor(w/1.7));
   for(let i=0;i<n;i++){
@@ -1640,7 +1655,7 @@ function buildWorld(){
   stall(22.5,5.5,-.5,0xe4572e);stall(26,9.5,-1.1,0x2e86ab);stall(23.5,12.5,-.2,0xf2b134);
   specials.market2=new THREE.Group();scene.add(specials.market2);
   // school from the start; annex is the upgrade
-  bigBuilding(-6,-26,.12,8.5,3.6,5,0xffe9a8,0x2e86ab);
+  specials.schoolMain=bigBuilding(-6,-26,.12,8.5,3.6,5,0xffe9a8,0x2e86ab);
   const flagPole=cyl(scene,.05,.05,5.4,0x888888,-1.2,2.7,-23.2,7);
   box(scene,1.25,.75,.05,0xff9933,-.55,4.95,-23.2);
   box(scene,1.25,.25,.06,0xffffff,-.55,4.95,-23.2);
@@ -1946,6 +1961,7 @@ function buildWorld(){
     cl.position.set(rand(-170,170),rand(34,52),rand(-140,90));cl.scale.setScalar(rand(1.6,2.6));
     scene.add(cl);clouds.push(cl);decorGroups.push(cl);
   }
+  if(typeof buildInteriorsAndWeather==="function")buildInteriorsAndWeather();
   resizeWorld();
 }
 function vehiclePos(angle,lane){
@@ -2492,6 +2508,10 @@ function buildPerson(a){
     new THREE.MeshBasicMaterial({color:0xffc93c,transparent:true,opacity:.95,side:THREE.DoubleSide}));
   a._ring.rotation.x=-Math.PI/2;a._ring.position.y=.04;a._ring.visible=false;g.add(a._ring);
   // name label + speech bubble
+  a._umbrella=new THREE.Group();a._umbrella.position.set(.32,2.25,0);
+  const canopy=cone(a._umbrella,.78,.34,a.clothes,0,.12,0,12);canopy.castShadow=false;
+  cyl(a._umbrella,.025,.025,.85,0x475569,0,-.3,0,6);
+  a._umbrella.visible=false;g.add(a._umbrella);
   a._label=textSprite(256,64,2.15,.54);a._label.position.y=2.52;g.add(a._label);
   drawLabel(a);
   a._bubble=textSprite(320,112,3.45,1.21);a._bubble.position.y=3.38;
@@ -2517,6 +2537,7 @@ function homePos(a){
 }
 function chooseTarget(a){
   const h=hourNow(),age=a.age;
+  a.inside=null;a.umbrella=false;
   let zone=null,doing="";
   const parent=a.parents.map(id=>byId[id]).find(x=>x&&x.alive);
   if(age<3&&parent&&!isSleepTime(a)){
@@ -2534,13 +2555,38 @@ function chooseTarget(a){
     a.sleeping=false;a.tx=a.duty.x;a.tz=a.duty.z;a.doing=a.duty.doing;return;
   }
   if(isSleepTime(a)){
-    a.sleeping=true;
-    const home=homePos(a);a.tx=home.x;a.tz=home.z;
-    a.doing=isNightShift(a)?"is sleeping at home after night duty":"is sleeping at home";
+    a.sleeping=true;a.inside="home";
+    const bed=typeof homeInsidePos==="function"?
+      homeInsidePos(a,a.id%2?"bed":"bed2"):homePos(a);
+    a.tx=bed.x;a.tz=bed.z;
+    a.doing=isNightShift(a)?"is sleeping in bed at home after night duty":
+      "is sleeping in bed at home";
     return;
   }
   a.sleeping=false;
-  if(a.injuredUntil>simNow){zone="clinic";doing="is resting and recovering in hospital";}
+  if(a.beggar&&h>=7&&h<20){
+    const spot=pick([[48,10],[55,17],[0,6],[15,18]]);
+    a.tx=spot[0]+rand(-1.5,1.5);a.tz=spot[1]+rand(-1.5,1.5);
+    a.doing="is asking for help with dignity; neighbours bring food";
+    return;
+  }
+  if(typeof isRaining==="function"&&isRaining()&&a.injuredUntil<=simNow){
+    const childPlay=age>=5&&age<13&&chance(.22);
+    if(childPlay){zone="playground";doing="is playing happily in the rain";}
+    else if(chance(.78)){
+      a.inside="home";
+      const spot=h>=17?"sofa":h>=12&&h<15?"kitchen":"sofa";
+      const pos=homeInsidePos(a,spot);a.tx=pos.x;a.tz=pos.z;
+      a.doing="is inside home, safe from the rain";
+      if(chance(.3))a.thought="Rain is falling. Home feels warm and safe.";
+      return;
+    }else{
+      a.umbrella=true;
+      zone=pick(["market","shops","hall","school"]);
+      doing="is walking carefully with an umbrella in the rain";
+    }
+  }
+  else if(a.injuredUntil>simNow){zone="clinic";doing="is resting and recovering in hospital";}
   else if(a.sick){zone=S.unlocked.indexOf("clinic")>=0?"clinic":"homes";
     doing="is sick and resting"+(zone==="clinic"?" at the clinic":" at home");}
   else if(a.communityUntil>simNow){zone=chance(.6)?"square":"farm";
@@ -2584,6 +2630,18 @@ function chooseTarget(a){
       a.job==="Teacher"?"is teaching children at school":
       "is working as a "+a.job.toLowerCase();
   }
+  if(zone==="homes"&&typeof homeInsidePos==="function"){
+    a.inside="home";
+    const spot=h>=6&&h<7.5?(chance(.5)?"bath":"kitchen"):
+      h>=20?"kitchen":h>=13&&h<14?"kitchen":"sofa";
+    const pos=homeInsidePos(a,spot);a.tx=pos.x;a.tz=pos.z;
+    a.doing=spot==="bath"?"is washing at home":
+      spot==="kitchen"?(h>=20?"is cooking and eating dinner with family at home":
+        "is eating at home"):"is resting on the sofa and watching TV at home";
+    return;
+  }
+  if(["school","college","clinic","shops","police","hall","cityschool","cityhospital","cityshops","twinschool","twinshops"].indexOf(zone)>=0)
+    a.inside=zone;
   const z=ZONES[zone]||ZONES.square;
   a.tx=z.x+rand(-4.5,4.5);a.tz=z.z+rand(-3.5,3.5);
   if(a.job==="Fisher"&&zone==="river")a.tz=26.2;
@@ -2659,12 +2717,29 @@ function updatePeople(dt){
     const targetScale=scaleOf(a.age);
     const cur=a._mesh.scale.x;
     a._mesh.scale.setScalar(cur+(targetScale-cur)*Math.min(1,dt*.8));
-    a._mesh.position.set(a.x,Math.abs(Math.sin(a.walkPhase))*.075*moving,a.z);
+    const lying=a.sleeping&&a.inside==="home"&&!moving;
+    let jumpY=0;
+    if(a._reactUntil>simNow&&a._reactType==="celebrate")
+      jumpY=Math.abs(Math.sin(simNow*6+a.id))*.22;
+    a._mesh.position.set(a.x,lying?.62:
+      Math.abs(Math.sin(a.walkPhase))*.075*moving+jumpY,a.z);
     a._mesh.rotation.y=a.faceA;
+    a._mesh.rotation.x=lying?-Math.PI/2*.92:0;
+    if(a._umbrella)a._umbrella.visible=!!a.umbrella&&!a.sleeping;
     const swing=moving?Math.sin(a.walkPhase)*.78:Math.sin(simNow*1.6+a.id)*.05;
     a._legL.rotation.x=swing;a._legR.rotation.x=-swing;
     a._armL.rotation.x=-swing*.85;a._armR.rotation.x=swing*.85;
     if(talking){a._armR.rotation.x=-.7+Math.sin(simNow*7+a.id)*.35;}
+    if(a._reactUntil>simNow){
+      if(a._reactType==="celebrate"||a._reactType==="panic"){
+        a._armL.rotation.x=-2.7+Math.sin(simNow*9+a.id)*.35;
+        a._armR.rotation.x=-2.7-Math.sin(simNow*9+a.id)*.35;
+      }else if(a._reactType==="mourn"||a._reactType==="bow"){
+        a._head.rotation.x=.42;a._armL.rotation.x=-.25;a._armR.rotation.x=-.25;
+      }else if(a._reactType==="help"){
+        a._armL.rotation.x=-1.25;a._armR.rotation.x=-1.25;
+      }
+    }else if(a._head)a._head.rotation.x=a.age>=60?.14:0;
     if(a.sick)a._head.rotation.z=.16;else a._head.rotation.z=0;
   });
 }
@@ -2701,7 +2776,9 @@ function updateSky(dt){
   const sunX=Math.cos(sunA)*300,sunY=Math.sin(sunA)*240-8;
   sunMesh.position.set(sunX,Math.max(sunY,-30),-190);
   sunMesh.visible=h>5.6&&h<19;
-  sunLight.position.set(sunX*.55,Math.max(sunY*.6,10),-90);
+  const focusX=camTarget?camTarget.x:0,focusZ=camTarget?camTarget.z:0;
+  sunLight.position.set(focusX+sunX*.55,Math.max(sunY*.6,10),focusZ-90);
+  sunLight.target.position.set(focusX,0,focusZ);
   const cloudDim=(weather==="Rain"||weather==="Storm")?.45:weather==="Cloudy"?.72:1;
   sunLight.intensity=clamp(daylight,0,1)*1.3*cloudDim;
   sunLight.color.set(h<8||h>17?0xffc38a:0xfff2d8);
@@ -2739,9 +2816,10 @@ function updateSky(dt){
   if(specials.fire)specials.fire.visible=!!(disasterOn&&S.disaster.type==="fire");
   if(specials.festival)specials.festival.visible=!!(S.festival&&simNow<S.festival.until);
   if(riverMesh){
-    const flood=(disasterOn&&S.disaster.type==="flood")||weather==="Rain";
-    riverMesh.scale.set(1,flood?1.5:1,1);
-    riverMesh.position.z=flood?30.9:32;
+    const flood=(disasterOn&&(S.disaster.type==="flood"||S.disaster.type==="tsunami"))||weather==="Rain";
+    riverMesh.scale.set(1,flood?1.65:1,1);
+    riverMesh.position.z=flood?30.6:32;
+    riverMesh.position.y=flood?.22:.06;
   }
   if(specials.windmillBlades)
     specials.windmillBlades.rotation.z+=dt*(weather==="Storm"?3.2:weather==="Windy"?2:1.1)*Math.min(speed,2);
@@ -3032,6 +3110,8 @@ function marry(a,b){
   if(activeBubbles()<MAX_BUBBLES)
     pendingTalks.push({at:simNow+3,id:b.id,text:"Yes! I will marry you, "+a.name+"!"});
   setMovieFocus(a.x,a.z,"Wedding: "+a.name+" and "+b.name);
+  if(typeof crowdReact==="function")crowdReact(a.x,a.z,"celebrate",
+    ["Congratulations!","What a beautiful couple!","Long life and happiness!"],30,9);
   if(!catchingUp)logEvent("Wedding bells! "+a.name+" and "+b.name+" are now married. The whole village celebrates.","love");
   if(!catchingUp)startFestival("Wedding celebration for "+a.name+" and "+b.name+".",a.x,a.z);
 }
@@ -3054,6 +3134,8 @@ function birth(mother){
   baby.bornInfo="Born on "+stampNow()+" at home in the village, to "+
     mother.name+(father?" and "+father.name:"")+".";
   setMovieFocus(mother.x,mother.z,"A baby is born: "+name);
+  if(typeof crowdReact==="function")crowdReact(mother.x,mother.z,"celebrate",
+    ["Welcome, little one!","Congratulations to the family!"],24,7);
   agents.push(baby);byId[baby.id]=baby;
   mother.children.push(baby.id);
   if(father)father.children.push(baby.id);
@@ -3088,6 +3170,8 @@ function die(a,cause){
   a.deathInfo="Died on "+stampNow()+" at age "+Math.floor(a.age)+", "+cause+
     ". Family: "+(spouse?spouse.name+" (spouse) ":"")+
     (a.children.length?a.children.length+" children":"")+".";
+  if(typeof crowdReact==="function")crowdReact(36,20,"mourn",
+    ["We will remember you.","Rest in peace."],30,7);
   if(!catchingUp)logEvent(a.name+" ("+a.job+", age "+Math.floor(a.age)+") has passed away "+cause+
     ". The village mourns, and flowers are placed on the grave.","sad");
 }
@@ -4015,8 +4099,8 @@ function ecoScan(step){
         Sunny:"The sun is shining over the green village."}[S.weather.type];
       if(msg)logEvent("Weather: "+msg,"");
     }
-    if(S.weather.type==="Storm"&&chance(.4)&&!S.disaster){
-      S.disaster={type:"storm",until:simNow+210};
+    if(S.weather.type==="Storm"&&chance(.35)&&!S.disaster&&typeof startDisaster==="function"){
+      startDisaster(chance(.5)?"lightning":"storm",false);
     }
   }
   // crops grow, harvest, food is eaten
@@ -4249,7 +4333,8 @@ function tickSim(dt){
     crimeScan(step);
     progressCases(step);
     protestScan(step);
-    disasterScan(step);
+    disasterScanNew(step);
+    familyCareScan(step);
     economyScan(step);
     expansionScan(step);
     utilityScan(step);
@@ -4275,6 +4360,554 @@ function tickSim(dt){
         "Festival of lights in the evening."]),0,2);
     applyUnlocks(!catchingUp);
   }
+}
+
+
+/* ================= family, adoption, beggar, reactions ================= */
+function ensureFamilyFields(a){
+  if(!a.parents)a.parents=[]; if(!a.children)a.children=[];
+  if(!a.adoptedBy)a.adoptedBy=[]; if(a.beggar==null)a.beggar=false;
+  if(a.homeless==null)a.homeless=false; if(!a.exIds)a.exIds=[];
+  return a;
+}
+function parentsOf(a){return ensureFamilyFields(a).parents.slice();}
+function carersOf(a){return parentsOf(a).concat((a.adoptedBy||[]).filter(id=>a.parents.indexOf(id)<0));}
+function childrenOf(a){
+  const ids=(a.children||[]).slice();
+  agents.forEach(x=>{if(x.alive&&(x.adoptedBy||[]).indexOf(a.id)>=0&&ids.indexOf(x.id)<0)ids.push(x.id);});
+  return ids;
+}
+function siblingsOf(a){
+  const mine=carersOf(a);if(!mine.length)return [];
+  return agents.filter(x=>x.alive&&x.id!==a.id&&carersOf(x).some(id=>mine.indexOf(id)>=0)).map(x=>x.id);
+}
+function sexWord(b,male,female){return b.sex==="m"?male:female;}
+function relationLabel(a,b){
+  if(!a||!b)return "";
+  ensureFamilyFields(a);ensureFamilyFields(b);
+  if(a.id===b.id)return "Self";
+  if(a.spouseId===b.id)return sexWord(b,"Husband","Wife");
+  if((a.adoptedBy||[]).indexOf(b.id)>=0)return sexWord(b,"Adoptive father","Adoptive mother");
+  if(a.parents.indexOf(b.id)>=0)return sexWord(b,"Father","Mother");
+  if((b.adoptedBy||[]).indexOf(a.id)>=0)return sexWord(b,"Adopted son","Adopted daughter");
+  if(b.parents.indexOf(a.id)>=0)return sexWord(b,"Son","Daughter");
+  const sibs=siblingsOf(a);
+  if(sibs.indexOf(b.id)>=0)return sexWord(b,"Brother","Sister");
+  const myParents=carersOf(a),myGrand=[];
+  myParents.forEach(id=>{const p=byId[id];if(p)carersOf(p).forEach(g=>myGrand.push(g));});
+  if(myGrand.indexOf(b.id)>=0)return sexWord(b,"Grandfather","Grandmother");
+  const myKids=childrenOf(a),myGrandKids=[];
+  myKids.forEach(id=>{const c=byId[id];if(c)childrenOf(c).forEach(g=>myGrandKids.push(g));});
+  if(myGrandKids.indexOf(b.id)>=0)return sexWord(b,"Grandson","Granddaughter");
+  const spouse=byId[a.spouseId];
+  if(spouse&&carersOf(spouse).indexOf(b.id)>=0)return sexWord(b,"Father-in-law","Mother-in-law");
+  for(const cid of myKids){const c=byId[cid];
+    if(c&&c.spouseId===b.id)return sexWord(b,"Son-in-law","Daughter-in-law");}
+  // aunt / uncle: sibling of a parent, or spouse of such a sibling
+  const auntsUncles=[];
+  myParents.forEach(pid=>{const p=byId[pid];if(!p)return;
+    siblingsOf(p).forEach(sid=>{auntsUncles.push(sid);
+      const s=byId[sid];if(s&&s.spouseId)auntsUncles.push(s.spouseId);});});
+  if(auntsUncles.indexOf(b.id)>=0)return sexWord(b,"Uncle (chacha/mama)","Aunt (mousi/bua)");
+  const cousins=[];
+  auntsUncles.forEach(id=>{const u=byId[id];if(u)childrenOf(u).forEach(c=>cousins.push(c));});
+  if(cousins.indexOf(b.id)>=0)return "Cousin";
+  const nephews=[];
+  sibs.forEach(id=>{const s=byId[id];if(s)childrenOf(s).forEach(c=>nephews.push(c));});
+  if(nephews.indexOf(b.id)>=0)return sexWord(b,"Nephew","Niece");
+  if(a.datingId===b.id)return sexWord(b,"Boyfriend","Girlfriend");
+  if((a.exIds||[]).indexOf(b.id)>=0)return "Ex-partner";
+  return "";
+}
+function familyList(a){
+  const order={"Mother":1,"Father":2,"Adoptive mother":3,"Adoptive father":4,"Wife":5,"Husband":6,
+    "Daughter":7,"Son":8,"Adopted daughter":9,"Adopted son":10,"Sister":11,"Brother":12,
+    "Grandmother":13,"Grandfather":14,"Granddaughter":15,"Grandson":16,
+    "Mother-in-law":17,"Father-in-law":18,"Daughter-in-law":19,"Son-in-law":20};
+  const out=[];
+  agents.forEach(b=>{if(!b.alive||b.id===a.id)return;
+    const rel=relationLabel(a,b);if(rel)out.push({id:b.id,name:b.name,rel:rel});});
+  // remembered parents who have passed away
+  carersOf(a).forEach(id=>{if(!byId[id]&&S.deadNames&&S.deadNames[id])
+    out.push({id:id,name:S.deadNames[id]+" (passed away)",rel:"Parent"});});
+  out.sort((x,y)=>(order[x.rel]||30)-(order[y.rel]||30)||x.name.localeCompare(y.name));
+  return out;
+}
+function react(a,type,seconds,text){
+  if(!a||!a.alive||a.sleeping)return;
+  a._reactType=type;a._reactUntil=simNow+(seconds||4);
+  if(text&&chance(.75))say(a,text,3.6);
+}
+function crowdReact(x,z,type,texts,radius,count){
+  const near=aliveAgents().filter(a=>!a.sleeping&&a.age>=3&&
+    Math.hypot(a.x-x,a.z-z)<(radius||22))
+    .sort((p,q)=>Math.hypot(p.x-x,p.z-z)-Math.hypot(q.x-x,q.z-z))
+    .slice(0,count||8);
+  near.forEach((a,i)=>react(a,type,rand(3,6),
+    texts&&i<3?pick(texts):null));
+  return near.length;
+}
+function adoptChild(child,parentA,parentB,force){
+  if(!child||!parentA)return false;
+  ensureFamilyFields(child);
+  if(child.adoptedBy.length&&!force)return false;
+  const parents=[parentA,parentB].filter(Boolean);
+  child.adoptedBy=parents.map(p=>p.id);
+  child.homePlot=parentA.homePlot;child.homeless=false;child.beggar=false;
+  parents.forEach(p=>{if(p.children.indexOf(child.id)<0)p.children.push(child.id);
+    remember(p,"We adopted "+child.name+". "+child.name+" is our own child now, with full love.");});
+  remember(child,parents.map(p=>p.name).join(" and ")+" adopted me and gave me a loving home.");
+  child.mood=clamp(child.mood+28,0,100);child.health=clamp(child.health+8,0,100);
+  if(S.stats)S.stats.adoptions=(S.stats.adoptions||0)+1;
+  if(!catchingUp)logEvent("Adoption: "+parents.map(p=>p.name).join(" and ")+
+    " have adopted "+child.name+". "+child.name+" now has a loving family and home.","love");
+  crowdReact(child.x,child.z,"celebrate",["Welcome to the family!","What a kind heart!"],20,6);
+  return true;
+}
+function familyCareScan(step){
+  const alive=aliveAgents();if(!alive.length)return;
+  alive.forEach(ensureFamilyFields);
+  const rate=step/YEAR_SEC;
+  // adoption: orphaned or very poor children, willing kind couples
+  if(chance(1-Math.exp(-1.6*rate))){
+    const needy=alive.filter(c=>c.age<16&&!c.adoptedBy.length&&
+      (!carersOf(c).some(id=>byId[id]&&byId[id].alive)||
+       carersOf(c).every(id=>{const p=byId[id];return !p||!p.alive||p.coins<12;})));
+    const couples=alive.filter(a=>isAdult(a)&&a.spouseId&&byId[a.spouseId]&&
+      a.traits.kindness>58&&a.coins>70&&childrenOf(a).length<5&&!isJailed(a));
+    if(needy.length&&couples.length){
+      const child=pick(needy),pa=pick(couples);
+      adoptChild(child,pa,byId[pa.spouseId],false);
+    }
+  }
+  // begging: poor/homeless adult asks with dignity; people donate
+  alive.forEach(a=>{
+    if(a.age>=18&&!a.beggar&&a.coins<6&&!a.employed&&chance(1-Math.exp(-.5*rate))){
+      a.beggar=true;a.homeless=true;
+      remember(a,"Hard times came. I had to ask people for help to eat.");
+      if(!catchingUp)logEvent(a.name+" is going through hard times and is asking for help near the market. "+
+        "Neighbours are bringing food with respect.","sad");
+    }
+  });
+  const beggars=alive.filter(a=>a.beggar);
+  beggars.forEach(b=>{
+    if(chance(1-Math.exp(-3.2*rate))){
+      const donors=alive.filter(a=>a.id!==b.id&&isAdult(a)&&a.coins>45&&a.traits.kindness>45);
+      if(donors.length){
+        const d=pick(donors),gift=irand(8,30);
+        d.coins-=gift;b.coins+=gift;b.mood=clamp(b.mood+12,0,100);
+        b.health=clamp(b.health+5,0,100);
+        remember(b,d.name+" helped me with food and coins in my hard time.");
+        remember(d,"I helped "+b.name+" in a hard time. Kindness is our duty.");
+        react(b,"bow",4,"Thank you. May your family stay happy.");
+        react(d,"bow",3,"Take care. Better days will come.");
+        if(!catchingUp&&chance(.6))logEvent(d.name+" donated food and "+gift+
+          " coins to "+b.name+", who is struggling. The village respects both of them.","love");
+      }
+    }
+    // shelter / job help ends begging
+    if(b.coins>85||b.employed){
+      b.beggar=false;b.homeless=false;
+      if(!b.employed){b.employed=true;b.job=chooseJob(b);}
+      remember(b,"With everyone's help I found shelter and work again.");
+      if(!catchingUp)logEvent(b.name+" has found shelter and work again with the village's help. "+
+        "No one here is left alone.","big");
+      crowdReact(b.x,b.z,"celebrate",["We are proud of you!","Better days are here!"],18,5);
+    }
+  });
+  // occasional family gathering reaction
+  if(chance(1-Math.exp(-.8*rate))&&!catchingUp){
+    const elder=pick(alive.filter(a=>a.age>=55));
+    if(elder){
+      const fam=familyList(elder).slice(0,6);
+      fam.forEach(f=>{const m=byId[f.id];
+        if(m)setDuty(m,elder.x+rand(-3,3),elder.z+rand(-3,3),
+          "is visiting family elder "+elder.name,20);});
+      if(fam.length>1)logEvent("Family gathering: "+elder.name+"'s family came together — "+
+        fam.map(f=>f.name+" ("+f.rel.toLowerCase()+")").join(", ")+".","");
+    }
+  }
+}
+
+/* ================= disasters: warning, hit, rescue, repair ================= */
+const DISASTER_INFO={
+  earthquake:{label:"Earthquake",warn:"Earthquake warning: the ground may shake. People are moving to open ground.",
+    hit:"Earthquake! The ground shook strongly. People ran outside to open ground. Army, police and hospital teams are helping everyone."},
+  cyclone:{label:"Cyclone",warn:"Cyclone warning: very strong wind is coming. Families are going to strong shelters.",
+    hit:"Cyclone has hit the village. Strong wind damaged roofs and trees. Everyone is sheltering safely while rescue teams work."},
+  flood:{label:"Flood",warn:"Flood warning: river water is rising fast. Low areas are being evacuated to high ground.",
+    hit:"Flood water has entered low areas near the river. Families moved to the school hall and high ground. Rescue boats and soldiers are helping."},
+  lightning:{label:"Lightning storm",warn:"Lightning warning: a thunder storm is near. People are going indoors and away from trees.",
+    hit:"Lightning struck near the village and power went out. People stayed indoors. Electricians and police are checking every street."},
+  tsunami:{label:"Big wave (tsunami warning)",warn:"Big wave warning from the lake and sea side. Everyone near water is moving to high ground.",
+    hit:"A big wave rushed in from the water side and flooded the shore. Everyone had moved to high ground. Rescue teams are helping families return safely."},
+  fire:{label:"Fire",warn:"Fire danger: smoke was seen. People are moving away and water buckets are ready.",
+    hit:"Fire broke out in the village. Soldiers, police and neighbours are bringing water and helping everyone reach safety."},
+  storm:{label:"Storm",warn:"Storm warning: heavy rain and wind are coming. People are securing roofs and going indoors.",
+    hit:"A strong storm is passing over the village. People are safe indoors while rescue teams watch every street."},
+  heatwave:{label:"Heatwave",warn:"Heatwave warning: very hot days are coming. Water and shade are being arranged for elders and children.",
+    hit:"Heatwave in the village. People are resting in shade, drinking water, and doctors are checking elders and children."},
+  drought:{label:"Drought",warn:"Drought warning: rain is very low. Water is being saved and shared carefully.",
+    hit:"Drought is hurting crops. The village is sharing water, using irrigation carefully, and helping farmer families."}
+};
+function startDisaster(type,force){
+  if(S.disaster&&!force)return false;
+  const info=DISASTER_INFO[type]||DISASTER_INFO.storm;
+  S.disaster={type:type,phase:"warning",until:simNow+(force?26:rand(50,110)),
+    damage:0,repair:0,x:0,z:2};
+  S.fear=clamp((S.fear||0)+14,0,100);
+  if(type==="flood"||type==="tsunami"){S.disaster.x=-45;S.disaster.z=45;}
+  if(type==="fire"){S.disaster.x=25;S.disaster.z=8;}
+  setMovieFocus(S.disaster.x,S.disaster.z,info.label+" warning");
+  crowdReact(S.disaster.x,S.disaster.z,"panic",
+    ["Stay safe, everyone!","Move to safe ground!","Help the elders first!"],70,9);
+  aliveAgents().filter(a=>a.job==="Soldier"||a.job==="Police Officer"||
+    a.job==="Doctor"||a.job==="Nurse").forEach(a=>
+    setDuty(a,S.disaster.x+rand(-5,5),S.disaster.z+rand(-4,4),
+      "is preparing rescue help for the "+info.label.toLowerCase(),30));
+  if(!catchingUp)logEvent(info.warn,"crime");
+  return true;
+}
+function disasterHit(){
+  const d=S.disaster;if(!d)return;
+  const info=DISASTER_INFO[d.type]||DISASTER_INFO.storm;
+  d.phase="active";d.until=simNow+rand(160,340);
+  d.damage=Math.round(rand(18,52));
+  S.fear=clamp((S.fear||0)+26,0,100);
+  if(S.power&&(d.type==="lightning"||d.type==="cyclone"||d.type==="earthquake"))
+    S.power.outageUntil=simNow+rand(90,220);
+  if(S.water&&(d.type==="flood"||d.type==="tsunami"||d.type==="drought")){
+    S.water.quality=clamp(S.water.quality-24,18,100);
+    if(d.type==="drought")S.water.level=clamp(S.water.level-30,15,100);
+  }
+  if(S.eco&&(d.type==="cyclone"||d.type==="drought"||d.type==="heatwave"))
+    S.eco.food=clamp(S.eco.food-rand(8,22),0,220);
+  // evacuation / shelter duties
+  aliveAgents().forEach(a=>{
+    if(a.age<3||isJailed(a))return;
+    if(d.type==="flood"||d.type==="tsunami")
+      setDuty(a,ZONES.school.x+rand(-5,5),ZONES.school.z+rand(-3,3),
+        "is sheltering in the school hall on high ground",36);
+    else if(d.type==="earthquake")
+      setDuty(a,ZONES.square.x+rand(-7,7),ZONES.square.z+rand(-5,5),
+        "is standing in open ground, away from buildings",30);
+    else if(d.type==="cyclone"||d.type==="lightning"||d.type==="storm")
+      setDuty(a,ZONES.hall.x+rand(-5,5),ZONES.hall.z+rand(-3,3),
+        "is sheltering safely indoors",32);
+  });
+  aliveAgents().filter(a=>["Soldier","Police Officer","Doctor","Nurse","Builder"]
+    .indexOf(a.job)>=0).forEach(a=>
+    setDuty(a,d.x+rand(-6,6),d.z+rand(-5,5),
+      "is rescuing and helping people during the "+info.label.toLowerCase(),38));
+  // injuries, non-graphic; death only very rare and frail
+  const adults=aliveAgents().filter(a=>a.age>=10);
+  const hurtN=Math.min(adults.length,irand(0,3));
+  for(let i=0;i<hurtN;i++){
+    const v=pick(adults);if(!v)break;
+    v.injuredUntil=simNow+YEAR_SEC*rand(.03,.09);
+    v.health=clamp(v.health-rand(8,20),6,100);
+    setDuty(v,ZONES.clinic.x,ZONES.clinic.z,
+      "is recovering in hospital after the "+info.label.toLowerCase(),30);
+    crowdReact(v.x,v.z,"help",["Hold on, help is here!","Take them to hospital!"],16,5);
+  }
+  if(chance(.06)){
+    const frail=aliveAgents().filter(a=>a.age>=68||a.health<24);
+    if(frail.length){const v=pick(frail);
+      die(v,"during the "+info.label.toLowerCase()+", despite everyone's rescue efforts");
+      crowdReact(ZONES.graveyard.x,ZONES.graveyard.z,"mourn",
+        ["We will remember you.","Rest in peace."],26,7);}
+  }
+  setMovieFocus(d.x,d.z,info.label+" — rescue work");
+  if(typeof playEventSound==="function"&&!catchingUp)playEventSound("siren");
+  if(!catchingUp)logEvent(info.hit+" Damage level "+d.damage+
+    ". Donations and repair work will follow.","crime");
+}
+function disasterScanNew(step){
+  const rate=step/YEAR_SEC;
+  if(S.disaster){
+    const d=S.disaster;
+    if(d.phase==="warning"&&simNow>=d.until)disasterHit();
+    else if(d.phase==="active"&&simNow>=d.until){
+      d.phase="repair";d.repair=0;d.until=simNow+DAY_SEC*rand(2,5);
+      const relief=Math.min(S.villageFund||0,Math.round(d.damage*4));
+      S.villageFund=(S.villageFund||0)-relief;
+      aliveAgents().filter(a=>["Builder","Soldier","Electrician","Plumber"]
+        .indexOf(a.job)>=0).forEach(a=>
+        setDuty(a,d.x+rand(-8,8),d.z+rand(-6,6),
+          "is repairing damage after the "+(DISASTER_INFO[d.type]||{}).label,40));
+      if(!catchingUp)logEvent("The "+((DISASTER_INFO[d.type]||{}).label||d.type)+
+        " danger is over. Relief of "+relief+" coins was released. "+
+        "Builders, soldiers and neighbours are repairing homes, roads and power lines.","justice");
+      crowdReact(d.x,d.z,"help",["We will rebuild together!","Thank you, rescue team!"],40,8);
+    }else if(d.phase==="repair"){
+      d.repair=clamp((d.repair||0)+rate*260*(0.5+Math.min(1,(S.villageFund||0)/500)),0,100);
+      if(simNow>=d.until||d.repair>=100){
+        if(!catchingUp)logEvent("Repair complete: homes, roads and services are working again after the "+
+          ((DISASTER_INFO[d.type]||{}).label||d.type)+". The village stood together.","big");
+        crowdReact(0,2,"celebrate",["Our village is strong again!","Thank you everyone!"],45,8);
+        S.disaster=null;S.fear=clamp((S.fear||0)-24,0,100);
+      }
+    }
+    return;
+  }
+  // natural disasters are rare: roughly one in several years
+  if(chance(1-Math.exp(-.13*rate))){
+    const season=seasonNow();
+    const pool=season==="Monsoon"?["flood","cyclone","lightning","storm","tsunami"]:
+      season==="Summer"?["heatwave","drought","fire","lightning"]:
+      ["earthquake","storm","fire","flood","cyclone"];
+    startDisaster(pick(pool),false);
+  }
+  if(chance(1-Math.exp(-.05*rate))){
+    const soldiers=aliveAgents().filter(a=>a.job==="Soldier");
+    soldiers.forEach(a=>setDuty(a,ZONES.mountain.x,ZONES.mountain.z,
+      "is guarding the village border",30));
+    if(!catchingUp&&soldiers.length)logEvent(
+      "Army report: soldiers are guarding the village border. The village is safe.","justice");
+  }
+}
+
+/* ================= interiors, houses, weather shelter ================= */
+let interiorGroups=[],houseRoofs=[],puddleGroup=null,floodMesh=null,waveMesh=null,lightningFlash=null;
+function homePlotPos(a){
+  const idx=a.homePlot>=0&&a.homePlot<HOUSE_PLOTS.length?a.homePlot:
+    a.homePlot%Math.min(Math.max(lastHomes,6),20);
+  const p=HOUSE_PLOTS[idx];
+  return {x:p[0],z:p[1],idx:idx,rot:Math.atan2(-p[0],-p[1])};
+}
+function homeInsidePos(a,spot){
+  const h=homePlotPos(a);
+  const local={bed:[-1.05,-.75],bed2:[.95,-.75],kitchen:[1.05,.75],
+    sofa:[-.95,.8],bath:[1.25,-.1],door:[0,2.6]}[spot]||[0,0];
+  const c=Math.cos(h.rot),s=Math.sin(h.rot);
+  return {x:h.x+local[0]*c+local[1]*s,z:h.z-local[0]*s+local[1]*c,idx:h.idx};
+}
+function furnitureSet(parent,kind){
+  const g=new THREE.Group();parent.add(g);
+  if(kind==="home"){
+    // bedroom beds, kitchen counter+stove, sofa+TV, bathroom tub
+    [[-1.05,-.75],[.95,-.75]].forEach(p=>{
+      box(g,.95,.32,1.7,0x8a5a33,p[0],.22,p[1]);
+      box(g,.88,.16,1.6,0x7fb2e5,p[0],.45,p[1]);
+      box(g,.6,.14,.42,0xffffff,p[0],.55,p[1]-.55);});
+    box(g,1.5,.85,.65,0xd8cfc0,1.05,.43,1.05);
+    box(g,.62,.75,.62,0x475569,1.45,.38,.35);
+    cyl(g,.2,.2,.06,0x222222,1.45,.79,.35,12);
+    box(g,1.5,.55,.7,0x9b5de5,-.95,.34,1.0);
+    box(g,1.5,.65,.18,0x7c3aed,-.95,.72,1.32);
+    box(g,1.15,.72,.08,0x111827,-.95,.95,.18);
+    box(g,1.0,.58,.04,0x38e1ff,-.95,.95,.13);
+    box(g,.8,.5,1.5,0xe8f4ff,1.35,.28,-.55);
+    box(g,.08,1.5,2.6,0xf3e2c2,.05,.75,0);
+  }else if(kind==="classroom"){
+    box(g,3.4,1.5,.12,0x1f5130,0,1.35,-1.7);
+    for(let r=0;r<3;r++)for(let c=0;c<4;c++){
+      box(g,.85,.08,.6,0xb08954,-1.8+c*1.2,.62,-.6+r*1.05);
+      box(g,.7,.45,.08,0x8a5a33,-1.8+c*1.2,.32,-.28+r*1.05);}
+  }else if(kind==="shop"){
+    for(let i=0;i<3;i++){box(g,3.6,.12,.55,0x8a5a33,0,.55+i*.62,-1.35);
+      for(let j=0;j<6;j++)ball(g,.17,[0xff8c42,0xe63946,0xffd166,0x7bc950][j%4],
+        -1.5+j*.6,.78+i*.62,-1.35);}
+    box(g,2.6,.9,.75,0xa9743f,0,.45,.85);
+  }else if(kind==="hospital"){
+    [[-1.5,0],[0,0],[1.5,0]].forEach(p=>{
+      box(g,.95,.35,1.9,0xdbeafe,p[0],.3,p[1]);
+      box(g,.85,.15,1.75,0xffffff,p[0],.55,p[1]);
+      box(g,.6,.13,.4,0xffffff,p[0],.66,p[1]-.65);});
+    box(g,2.8,.8,.6,0xe2e8f0,0,.4,1.55);
+  }else{ // office / police / college desks
+    for(let i=0;i<4;i++){box(g,1.25,.75,.7,0x9a7b4f,-1.9+i*1.28,.42,-.5);
+      box(g,.62,.45,.06,0x222222,-1.9+i*1.28,1.02,-.68);
+      box(g,.55,.5,.08,0x475569,-1.9+i*1.28,.3,.15);}
+    box(g,3.2,1.35,.1,0xe8f4ff,0,1.3,-1.75);
+  }
+  g.traverse(o=>{o.castShadow=false;});
+  return g;
+}
+function buildInteriorsAndWeather(){
+  if(!scene)return;
+  interiorGroups=[];houseRoofs=[];
+  housePlots.forEach((p,i)=>{
+    const inner=furnitureSet(p.holder,"home");
+    inner.position.y=.06;inner.visible=false;
+    inner.userData={kind:"home",idx:i,x:HOUSE_PLOTS[i][0],z:HOUSE_PLOTS[i][1]};
+    interiorGroups.push(inner);
+    p.holder.traverse(o=>{if(o.userData&&o.userData.isRoof)houseRoofs.push(o);});
+  });
+  const rooms=[
+    ["classroom",-6,-26,.12,"School"],["classroom",-30,-48,-Math.PI/2,"College"],
+    ["shop",15,22.5,Math.PI,"Shops"],["hospital",16,-21,-.25,"Clinic"],
+    ["office",27,-15,-.35,"Police Station"],["office",10,-27,-.1,"Town Hall"],
+    ["classroom",140,-52,0,"City School"],["hospital",172,-52,0,"City Hospital"],
+    ["shop",155,-19,0,"City Shops"],["classroom",-170,38,0,"Twin City School"],
+    ["shop",-150,76,0,"Twin City Shops"]];
+  rooms.forEach(r=>{
+    const holder=new THREE.Group();holder.position.set(r[1],.08,r[2]);
+    holder.rotation.y=r[3];holder.visible=false;scene.add(holder);
+    furnitureSet(holder,r[0]);
+    holder.userData={kind:r[0],label:r[4],x:r[1],z:r[2]};
+    holder.traverse(o=>{o.userData.buildingLabel=r[4];
+      o.userData.buildingX=r[1];o.userData.buildingZ=r[2];});
+    interiorGroups.push(holder);
+  });
+  // puddles + flood water + big wave + lightning flash
+  puddleGroup=new THREE.Group();scene.add(puddleGroup);
+  for(let i=0;i<26;i++){
+    const x=rand(-75,80),z=rand(-55,70);
+    if(!isClearGround(x,z)&&Math.abs(z-14)>3)continue;
+    const p=new THREE.Mesh(new THREE.CircleGeometry(rand(.7,1.7),16),
+      new THREE.MeshStandardMaterial({color:0x9fd4f2,roughness:.12,
+        transparent:true,opacity:.72}));
+    p.rotation.x=-Math.PI/2;p.position.set(x,.045,z);puddleGroup.add(p);
+  }
+  puddleGroup.visible=false;
+  floodMesh=new THREE.Mesh(new THREE.PlaneGeometry(300,34),
+    new THREE.MeshStandardMaterial({color:0x3d9bd6,roughness:.15,
+      transparent:true,opacity:.55}));
+  floodMesh.rotation.x=-Math.PI/2;floodMesh.position.set(0,.16,34);
+  floodMesh.visible=false;scene.add(floodMesh);
+  waveMesh=new THREE.Mesh(new THREE.PlaneGeometry(90,7),
+    new THREE.MeshStandardMaterial({color:0x7fd4f2,roughness:.2,
+      transparent:true,opacity:.8,side:THREE.DoubleSide}));
+  waveMesh.position.set(-58,2.2,86);waveMesh.visible=false;scene.add(waveMesh);
+  lightningFlash=new THREE.PointLight(0xdfeaff,0,260);
+  lightningFlash.position.set(0,55,0);scene.add(lightningFlash);
+  // stream waterfall from mountain side toward river (water flow)
+  const stream=new THREE.Mesh(new THREE.PlaneGeometry(2.2,58),
+    new THREE.MeshStandardMaterial({map:canvasTex("water",TEX.water,1,10),
+      color:0xbfe6ff,roughness:.2,transparent:true,opacity:.8}));
+  stream.rotation.x=-Math.PI/2;stream.rotation.z=.5;
+  stream.position.set(-64,.07,-8);scene.add(stream);
+  specials.stream=stream;
+}
+function updateInteriorsWeather(dt){
+  if(!scene)return;
+  const w=S.weather?S.weather.type:"Sunny";
+  const raining=w==="Rain"||w==="Storm";
+  if(puddleGroup)puddleGroup.visible=raining||!!(S.disaster&&
+    (S.disaster.type==="flood"||S.disaster.type==="tsunami"));
+  const d=S.disaster,active=d&&d.phase==="active";
+  if(floodMesh)floodMesh.visible=!!(active&&(d.type==="flood"||d.type==="tsunami"));
+  if(waveMesh){waveMesh.visible=!!(active&&d.type==="tsunami");
+    if(waveMesh.visible){waveMesh.position.z=86-((simNow*2.2)%38);
+      waveMesh.position.y=2+Math.sin(simNow*2)*.5;}}
+  if(lightningFlash){
+    const strike=(w==="Storm"||(active&&d.type==="lightning"))&&
+      Math.sin(simNow*7.3)>.965;
+    lightningFlash.intensity=strike?2.6:0;
+    if(strike&&soundOn&&chance(.25))noiseHit(.5,90,.12,"lowpass");
+  }
+  if(specials.stream&&specials.stream.material.map)
+    specials.stream.material.map.offset.y=(simNow*.05)%1;
+  if(roadMat)roadMat.roughness=raining?.28:.85;
+  // roof cutaway: close camera, followed person inside, or movie tour inside
+  const followed=followId?byId[followId]:null;
+  interiorGroups.forEach(g=>{
+    const u=g.userData;
+    const near=camTarget&&Math.hypot(camTarget.x-u.x,camTarget.z-u.z)<20&&camRadius<42;
+    const personInside=followed&&followed.inside&&
+      Math.hypot(followed.x-u.x,followed.z-u.z)<7;
+    const show=!!(near||personInside||g.userData.forceShow);
+    g.visible=show&&(qualityLevel>0||personInside);
+    if(u.kind==="home"){
+      const holder=housePlots[u.idx];
+      if(holder){
+        if(g.parent!==holder)holder.add(g); // house rebuilt on upgrade
+        holder.children.forEach(ch=>{
+          if(ch!==g&&ch.name!=="chimneySmoke")ch.visible=!show;
+        });
+      }
+    }else if(u.label){
+      const key={School:"schoolMain",College:"college",Clinic:"clinic",
+        Shops:"shop_grocery","Police Station":"police","Town Hall":"hall"}[u.label];
+      // dollhouse cutaway for main village buildings (solid walls would
+      // otherwise hide the rooms); school main block has no specials key
+      if(key&&specials[key]&&
+         (S.unlocked.indexOf(key)>=0||key==="college"||key==="schoolMain"||key==="shop_grocery"))
+        specials[key].visible=!show;
+    }
+  });
+  // chimney smoke when cooking hours / cold
+  const h=hourNow(),cooking=(h>=6&&h<8)||(h>=18&&h<21.5)||w==="Cold";
+  housePlots.forEach((p,i)=>{
+    if(!p.holder.visible)return;
+    let smoke=p.holder.getObjectByName("chimneySmoke");
+    if(cooking&&qualityLevel>0){
+      if(!smoke){
+        smoke=new THREE.Group();smoke.name="chimneySmoke";
+        for(let j=0;j<3;j++){const b=ball(smoke,.22+j*.09,0xd7dde6,0,j*.42,0);
+          b.material=b.material.clone();b.material.transparent=true;
+          b.material.opacity=.55-j*.13;b.castShadow=false;}
+        smoke.position.set(1.15,4.4,-.6);p.holder.add(smoke);
+      }
+      smoke.visible=true;
+      smoke.position.y=4.4+Math.sin(simNow*1.4+i)*.18;
+      smoke.position.x=1.15+Math.sin(simNow*.8+i)*.22;
+    }else if(smoke)smoke.visible=false;
+  });
+}
+function isRaining(){const w=S&&S.weather?S.weather.type:"";
+  return w==="Rain"||w==="Storm";}
+
+/* ================= movie random tour (Bigg Boss style) ================= */
+let movieTour={nextAt:0,lastKey:"",saved:null};
+function tourStops(){
+  const stops=[];
+  const alive=aliveAgents();
+  const add=(key,x,z,radius,label)=>stops.push({key:key,x:x,z:z,radius:radius,label:label});
+  if(S.disaster)add("disaster",S.disaster.x||0,S.disaster.z||2,42,
+    "Breaking: "+((DISASTER_INFO[S.disaster.type]||{}).label||"Disaster")+
+    " — rescue teams are helping everyone.");
+  if(S.festival&&simNow<S.festival.until)add("festival",S.festival.x||0,S.festival.z||2,36,
+    "Celebration time: "+S.festival.type);
+  const beggar=alive.find(a=>a.beggar);
+  if(beggar)add("beggar",beggar.x,beggar.z,24,
+    "Near the market, "+beggar.name+" is going through hard times. Neighbours bring food with respect.");
+  const baby=alive.find(a=>a.age<1.2);
+  if(baby)add("baby",baby.x,baby.z,22,
+    "A new life: baby "+baby.name+" is with family. The whole home is smiling.");
+  const couple=alive.find(a=>a.spouseId&&byId[a.spouseId]);
+  if(couple)add("couple",couple.x,couple.z,24,
+    couple.name+" and "+byId[couple.spouseId].name+" — a married couple of this civilization.");
+  const homePerson=alive.find(a=>a.inside==="home")||alive[0];
+  if(homePerson){const hp=homePlotPos(homePerson);
+    add("home",hp.x,hp.z,20,"Inside a home: "+homePerson.name+" "+homePerson.doing+".");}
+  add("market",55,13.5,40,"At Market Street, traders and shoppers are busy. Honest prices, fresh food, happy faces.");
+  add("school",-6,-24,34,"At school, children are learning, playing and dreaming big.");
+  add("farm",-56,14,46,"In the farm fields, crops grow with sun, rain and hard work.");
+  add("lake",-52,58,48,"By the lake, ducks swim and families walk in the fresh air.");
+  add("clinic",16,-20,32,"At the clinic, doctors and nurses care for the sick.");
+  add("square",0,2,42,"Village Square — the heart of the civilization, where neighbours meet.");
+  add("pasture",42,68,48,"In the pasture, cows, goats and horses graze peacefully.");
+  add("college",-38,-50,44,"College Campus, where young minds study for a bigger future.");
+  if(mapStageNow()>=3)add("city",155,-35,62,"City District — tall buildings, city school, hospital and shops.");
+  if(mapStageNow()>=4)add("twin",-155,55,62,"Twin City — the second city, connected by highway and family ties.");
+  const worker=alive.find(a=>a.age>=18&&a.employed&&!a.sleeping);
+  if(worker)add("worker",worker.x,worker.z,24,
+    worker.name+" "+worker.doing+". Every job keeps the civilization alive.");
+  const elder=alive.find(a=>a.age>=60);
+  if(elder)add("elder",elder.x,elder.z,24,
+    elder.name+" is an elder. The young ones listen to old stories with respect.");
+  return stops;
+}
+function nextMovieScene(force){
+  if(!movieMode&&!force)return null;
+  const stops=tourStops();if(!stops.length)return null;
+  let stop=stops[0];
+  const priority=stops.filter(s=>["disaster","festival","baby"].indexOf(s.key)>=0);
+  if(priority.length&&chance(.75))stop=priority[0];
+  else{
+    const fresh=stops.filter(s=>s.key!==movieTour.lastKey);
+    stop=pick(fresh.length?fresh:stops);
+  }
+  movieTour.lastKey=stop.key;
+  movieTour.nextAt=simNow+rand(16,24);
+  followId=null;freeTarget={x:stop.x,z:stop.z};
+  camRadius=stop.radius;camPhi=stop.key==="home"?.62:.8;
+  setMovieFocus(stop.x,stop.z,stop.label);
+  const sub=document.getElementById("movieText");
+  if(sub)sub.textContent=stop.label;
+  return stop;
 }
 
 /* ============================ UI ============================ */
@@ -4359,6 +4992,8 @@ function tagsFor(a){
   if(["Police Officer","Soldier","Judge"].indexOf(a.job)>=0)
     t+='<span class="tag uniform">'+esc(a.job)+'</span>';
   if(S.leaderId===a.id)t+='<span class="tag love">Village Leader</span>';
+  if(a.beggar)t+='<span class="tag sick">Needs help</span>';
+  if(a.adoptedBy&&a.adoptedBy.length)t+='<span class="tag dating">Adopted with love</span>';
   return t;
 }
 function renderAgents(){
@@ -4368,7 +5003,11 @@ function renderAgents(){
     '<span class="top"><img alt="" src="'+portraitURL(a)+'"><span><h3>'+esc(a.name)+'</h3>'+
     '<span class="role">'+stageOf(a.age)+' · age '+Math.floor(a.age)+' · '+
     (a.age<16?"growing up":esc(a.job))+'</span></span></span>'+
-    '<span class="doing">'+esc(a.name)+" "+esc(a.doing)+'.</span>'+tagsFor(a)+'</button>').join("");
+    '<span class="doing">'+esc(a.name)+" "+esc(a.doing)+'.</span>'+
+    (selectedId&&selectedId!==a.id&&byId[selectedId]&&relationLabel(byId[selectedId],a)?
+      '<span class="relto">'+esc(relationLabel(byId[selectedId],a))+' of '+
+      esc(byId[selectedId].name)+'</span><br>':"")+
+    tagsFor(a)+'</button>').join("");
 }
 function bestFriendName(a){
   let best=null,bestScore=24;
@@ -4419,9 +5058,9 @@ function renderCard(){
     '<b>Goal:</b> '+esc(a.goal)+'<br><b>Belief:</b> '+esc(a.belief)+'<br>'+
     '<b>Likes:</b> '+esc(a.likes)+' · <b>Dislikes:</b> '+esc(a.dislikes)+'<br>'+
     (opinionPerson?'<b>Opinion:</b> '+esc(opinionText(a,opinionPerson))+'<br>':"")+
-    (spouse?'<b>Spouse:</b> '+esc(spouse)+'<br>':"")+
-    (parents.length?'<b>Parents:</b> '+esc(parents.join(" and "))+'<br>':"")+
-    (children.length?'<b>Children:</b> '+esc(children.join(", "))+'<br>':"")+
+    '<b>Family:</b><br>'+(familyList(a).length?familyList(a).map(f=>
+      '<button type="button" class="famchip" data-family-id="'+f.id+'"><small>'+
+      esc(f.rel)+'</small> '+esc(f.name)+'</button>').join(""):"No family recorded yet")+'<br>'+
     (friend?'<b>Best friend:</b> '+esc(friend)+'<br>':"")+
     (a.record&&a.record.length?'<b>Criminal record:</b> '+esc(a.record.join("; "))+'<br>':"")+
     (a.inJail?'<b>Jail:</b> serving punishment after court verdict<br>':"")+
@@ -4438,6 +5077,10 @@ function renderCard(){
     (followId===a.id?"Following "+esc(a.name):"Follow "+esc(a.name)+" in 3D")+'</button></div>';
   const btn=$("btnFollowCard");
   if(btn)btn.onclick=()=>selectAgent(a.id,true);
+  document.querySelectorAll("[data-family-id]").forEach(chip=>{
+    chip.onclick=()=>{const id=Number(chip.dataset.familyId);
+      if(byId[id]&&byId[id].alive)selectAgent(id,true);};
+  });
 }
 function selectAgent(id,follow){
   const a=byId[id];
@@ -4758,6 +5401,18 @@ function setupControls(){
       while(o&&!o.userData.agentId)o=o.parent;
       if(o&&o.userData.agentId){selectAgent(o.userData.agentId,true);return;}
     }
+    const bhits=ray.intersectObjects(scene.children,true);
+    for(const hit of bhits){
+      let o=hit.object;
+      while(o&&!o.userData.buildingLabel)o=o.parent;
+      if(o&&o.userData.buildingLabel){
+        followId=null;freeTarget={x:o.userData.buildingX,z:o.userData.buildingZ};
+        camRadius=24;camPhi=.72;
+        setMovieFocus(o.userData.buildingX,o.userData.buildingZ,
+          o.userData.buildingLabel+" — inside view");
+        return;
+      }
+    }
   }
 }
 
@@ -4845,6 +5500,7 @@ function init(){
   simNow=S.simTime||0;
   agents=S.agents.map(raw=>Object.assign(makeAgent(),raw));
   agents.forEach(a=>{byId[a.id]=a;a.alive=true;ensurePersonality(a);
+    if(typeof ensureFamilyFields==="function")ensureFamilyFields(a);
     if(a.education==null||a.education===0)
       a.education=a.age>=18?2:a.age>=12?1:0;
     if(!a.bornInfo)a.bornInfo=a.gen===1?
@@ -4935,11 +5591,22 @@ function init(){
     const box=document.querySelector(".worldbox");
     movieMode=!movieMode;
     $("btnMovie").textContent=movieMode?"Exit Movie":"Watch Movie";
+    $("btnNextScene").style.display=movieMode?"":"none";
+    if(movieMode){
+      movieTour.saved={followId:followId,freeTarget:freeTarget,
+        camRadius:camRadius,camPhi:camPhi,camTheta:camTheta};
+      movieTour.nextAt=0;
+    }else if(movieTour.saved){
+      followId=movieTour.saved.followId;freeTarget=movieTour.saved.freeTarget;
+      camRadius=movieTour.saved.camRadius;camPhi=movieTour.saved.camPhi;
+      camTheta=movieTour.saved.camTheta;movieTour.saved=null;
+      $("btnRelease").style.display=followId?"":"none";
+    }
     $("movieSub").style.display=movieMode?"block":"none";
     document.querySelector(".hud").style.display=movieMode?"none":"";
     document.querySelector(".hint").style.display=movieMode?"none":"";
     if(movieMode){
-      if(!movieFocus||simNow>movieFocus.until)setMovieFocus(0,2,"AI Civilization — a living world");
+      nextMovieScene(true);
       try{
         if(box.requestFullscreen)await box.requestFullscreen();
         else box.classList.add("theatre");
@@ -4951,6 +5618,7 @@ function init(){
     }
     setTimeout(resizeWorld,120);
   };
+  $("btnNextScene").onclick=()=>{if(movieMode)nextMovieScene(true);};
   let plainFullscreen=false;
   $("btnFullscreen").onclick=async()=>{
     const box=document.querySelector(".worldbox");
@@ -4983,6 +5651,7 @@ function init(){
       const box=document.querySelector(".worldbox");
       if(!box.classList.contains("theatre")){
         movieMode=false;$("btnMovie").textContent="Watch Movie";
+        $("btnNextScene").style.display="none";
         $("movieSub").style.display="none";
         document.querySelector(".hud").style.display="";
         document.querySelector(".hint").style.display="";
@@ -5022,15 +5691,14 @@ function init(){
     if(movieMode){
       const t=now/1000;
       camTheta+=dt*.045;
-      camPhi=.78+Math.sin(t*.11)*.16;
-      const targetRadius=movieFocus&&simNow<movieFocus.until?34:112+Math.sin(t*.07)*30;
-      camRadius+=(targetRadius-camRadius)*Math.min(1,dt*.7);
+      if(simNow>=movieTour.nextAt&&typeof nextMovieScene==="function")
+        nextMovieScene(false);
       if(movieFocus&&simNow<movieFocus.until){
-        followId=null;freeTarget=null;
         camTarget.lerp(new THREE.Vector3(movieFocus.x,1.8,movieFocus.z),
           Math.min(1,dt*1.4));
       }
     }
+    if(typeof updateInteriorsWeather==="function")updateInteriorsWeather(dt);
     [2,3,4].forEach(n=>{
       const cg=constructionGroups[n];
       if(cg&&cg.visible&&cg.userData.crane)
@@ -5038,6 +5706,12 @@ function init(){
     });
     updateSky(dt);
     updateCamera(dt);
+    if(S.disaster&&S.disaster.phase==="active"&&S.disaster.type==="earthquake"){
+      camera.position.x+=Math.sin(now*.09)*.35;
+      camera.position.y+=Math.cos(now*.11)*.28;
+    }
+    if(S.disaster&&S.disaster.phase==="active"&&S.disaster.type==="cyclone")
+      camTheta+=dt*.012;
     updateSound(dt);
     renderer.render(scene,camera);
     uiAcc+=dt;listAcc+=dt;saveAcc+=dt;cardAcc+=dt;
@@ -5104,63 +5778,106 @@ function mergeHistory(serverSnap){
   serverSnap.feed=feed.slice(0,45);
   return serverSnap;
 }
-async function syncDownload(){
+let syncChecked=false;       // a successful server check happened this session
+let syncServerClock=null;    // server simTime, -1 = server empty, null = unknown
+function syncDecision(localClock,serverClock,reachable,localExisted){
+  if(!reachable)return "local-no-upload";
+  if(serverClock==null||serverClock<0)return "upload-local";
+  if(serverClock>localClock)return "adopt-server";
+  if(serverClock===localClock&&!localExisted&&localClock===0)return "adopt-server";
+  return "upload-local";
+}
+function peekLocalClock(){
+  for(const key of [SAVE_KEY,OLD_SAVE_KEY,OLDEST_SAVE_KEY]){
+    try{const raw=localStorage.getItem(key);
+      if(raw){const st=JSON.parse(raw);
+        if(st&&typeof st.simTime==="number")
+          return {clock:key===OLDEST_SAVE_KEY?st.simTime*7:st.simTime,existed:true};}}
+    catch(e){}
+  }
+  return {clock:0,existed:false};
+}
+async function fetchServerSnapshot(){
   const res=await syncFetch();
-  if(!res){setSyncStatus("Server sync: offline (world saved on this device)");return;}
-  if(res.status===404){setSyncStatus("Server sync: on");return;} // server up, no world yet
-  if(!res.ok){setSyncStatus("Server sync: offline (world saved on this device)");return;}
-  let snap=null;
-  try{snap=await res.json();}catch(e){}
-  if(!snap||typeof snap.simTime!=="number"||!Array.isArray(snap.agents)||snap.agents.length<3){
-    setSyncStatus("Server sync: on");return;
-  }
-  setSyncStatus("Server sync: on");
-  if(snap.simTime>simNow){
-    /* Server world is ahead of this device: adopt it (keeping local
-       history merged in), save it as this device's world, and reload
-       once so the whole simulation re-inits cleanly from it. The
-       session guard makes a reload loop impossible. */
-    let adoptedClock=null;
-    try{adoptedClock=sessionStorage.getItem("aiciv_sync_adopted");}catch(e){}
-    if(adoptedClock===String(snap.simTime))return;
-    try{
-      localStorage.setItem(SAVE_KEY,JSON.stringify(mergeHistory(snap)));
-      sessionStorage.setItem("aiciv_sync_adopted",String(snap.simTime));
-      location.reload();
-    }catch(e){/* storage full/blocked: keep playing the local world */}
-  }
+  if(!res)return {reachable:false,snap:null};
+  if(res.status===404)return {reachable:true,snap:null};
+  if(!res.ok)return {reachable:false,snap:null};
+  let snap=null;try{snap=await res.json();}catch(e){}
+  if(!snap||typeof snap.simTime!=="number"||!Array.isArray(snap.agents)||snap.agents.length<3)
+    return {reachable:true,snap:null};
+  return {reachable:true,snap:snap};
 }
 async function syncUpload(){
-  if(simNow<=syncLastUploadClock)return; // clock has not advanced
-  serialize(); // refresh S + local save first, exactly like autosave
+  if(!syncChecked||!S)return false; // never upload before a successful check
+  if(syncServerClock!=null&&simNow<syncServerClock){
+    setSyncStatus("Server sync: on · Year "+(Math.floor(syncServerClock/YEAR_SEC)+1)+" on server");
+    return false;
+  }
+  if(simNow<=syncLastUploadClock&&syncLastUploadClock>=0)return true;
+  serialize();
   let snap=null;
   try{snap=JSON.parse(localStorage.getItem(SAVE_KEY));}catch(e){}
-  if(!snap||typeof snap.simTime!=="number")return;
-  const res=await syncFetch({
-    method:"POST",
+  if(!snap||typeof snap.simTime!=="number")return false;
+  const res=await syncFetch({method:"POST",
     headers:{"Content-Type":"application/json"},
-    body:JSON.stringify(snap),
-    keepalive:true
-  });
-  if(res&&(res.ok||res.status===409)){
-    /* 409 = server already holds a newer world; that is fine, it will
-       be adopted on a future load. Either way sync itself is on. */
-    if(res.ok)syncLastUploadClock=snap.simTime;
-    setSyncStatus("Server sync: on");
-  }else{
-    setSyncStatus("Server sync: offline (world saved on this device)");
+    body:JSON.stringify(snap),keepalive:true});
+  if(res&&res.ok){
+    syncLastUploadClock=snap.simTime;syncServerClock=snap.simTime;
+    setSyncStatus("Server sync: on · Year "+yearNow()+" saved");
+    return true;
   }
+  if(res&&res.status===409){
+    syncChecked=false; // server moved ahead; re-check before any upload
+    setSyncStatus("Server sync: checking newer world...");
+    return false;
+  }
+  setSyncStatus("Server sync: offline (world saved on this device)");
+  return false;
 }
-function startServerSync(){
-  if(!S)return; // 3D failed to load; local save untouched
-  syncDownload().then(()=>syncUpload());
-  setInterval(syncUpload,60000);
+async function syncRecheckAndUpload(){
+  if(syncChecked){await syncUpload();return;}
+  const got=await fetchServerSnapshot();
+  if(!got.reachable){
+    setSyncStatus("Server sync: offline (world saved on this device)");return;
+  }
+  syncChecked=true;
+  syncServerClock=got.snap?got.snap.simTime:-1;
+  if(got.snap&&got.snap.simTime>simNow){
+    try{localStorage.setItem(SAVE_KEY,JSON.stringify(mergeHistory(got.snap)));
+      location.reload();return;}catch(e){}
+  }
+  await syncUpload();
+}
+async function bootWorld(){
+  setSyncStatus("Loading your world from server...");
+  const local=peekLocalClock();
+  const got=await fetchServerSnapshot();
+  const decision=syncDecision(local.clock,
+    got.snap?got.snap.simTime:-1,got.reachable,local.existed);
+  if(decision==="adopt-server"&&got.snap){
+    S=loadState(); // for merging this device's written history
+    try{localStorage.setItem(SAVE_KEY,JSON.stringify(mergeHistory(got.snap)));}catch(e){}
+    syncChecked=true;syncServerClock=got.snap.simTime;
+    syncLastUploadClock=got.snap.simTime;
+    init();
+    setSyncStatus("Server sync: on · Year "+yearNow()+" loaded");
+  }else{
+    init();
+    if(got.reachable){
+      syncChecked=true;
+      syncServerClock=got.snap?got.snap.simTime:-1;
+      await syncUpload(); // immediate: owner world replaces stale Year 1
+    }else{
+      syncChecked=false;
+      setSyncStatus("Server sync: offline (world saved on this device)");
+    }
+  }
+  setInterval(syncRecheckAndUpload,60000);
   document.addEventListener("visibilitychange",()=>{
-    if(document.hidden)syncUpload();
+    if(document.hidden&&syncChecked)syncUpload();
   });
 }
-init();
-startServerSync();
+bootWorld();
 </script>
 </body>
 </html>
