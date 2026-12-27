@@ -6782,7 +6782,7 @@ function renderPlacePanel(){
       d.travelling.map(a=>personRow(a,selectedPlace,"travelling")).join("")+'</div>':"");
 }
 function nowItems(){
-  const keys=["square","school","police","hospital","jail","industry","dam","waste","farm","market","bank","clinic","temple","hall","teastall","salon","pharmacy","forest","protest","busstop","homes"];
+  const keys=["square","school","college","cityschool","twinschool","police","hospital","jail","industry","dam","waste","farm","market","bank","clinic","temple","hall","teastall","salon","pharmacy","forest","protest","busstop","homes"];
   const _ev=(typeof currentEvent==="function")?currentEvent():null;
   if(_ev)keys.unshift(_ev.place);
   if(S.fight)keys.unshift("square");
@@ -8847,8 +8847,7 @@ function renderStats(){
   const adults=alive.filter(a=>a.age>=18);
   const workers=alive.filter(a=>wholeAge(a)>=18&&wholeAge(a)<=64);
   $("sJobs").textContent=workers.filter(a=>a.employed).length+"/"+workers.length;
-  const openShops=(S.shops||[]).filter(sh=>!sh.type||!SHOP_DEFS.find(d=>d.type===sh.type&&d.unlock&&S.unlocked.indexOf(d.unlock)<0)).length;
-  $("sBiz").textContent=(S.businesses||[]).filter(b=>byId[b.ownerId]&&byId[b.ownerId].alive).length+openShops;
+  $("sBiz").textContent=businessCount();
   $("sVehicles").textContent=alive.filter(a=>a.age>=16&&a.vehicle).length;
   $("sFund").textContent=Math.round(S.villageFund||0);
   $("sPower").textContent=(S.power?S.power.level:100)+"%";
@@ -9794,11 +9793,16 @@ function init(){
       if(typeof updateInfiniteVisuals==="function")
         safeStep("infinite",()=>updateInfiniteVisuals(qualityLevel===0?dt*3:dt));
     }
+    /* Low quality: draw every 2nd frame. Simulation, clock and
+       movement still update every frame at x1; only the picture
+       refresh halves, which is what weak GPUs struggle with. */
+    if(qualityLevel>0||frameCount%2===0||movieMode){
     try{renderer.render(scene,camera);}
     catch(e){
       lastCanvasW=0;lastCanvasH=0;resizeWorld();sanitizeCamera();
       updateCamera(1);
       try{renderer.render(scene,camera);}catch(e2){}
+    }
     }
     uiAcc+=dt;listAcc+=dt;saveAcc+=dt;cardAcc+=dt;clockAcc+=dt;
     const lowQ=qualityLevel===0;
@@ -10083,7 +10087,7 @@ function placeStatus(key,people,inside,travelling){
   switch(key){
     case "school":case "cityschool":case "twinschool":{
       const _in=inside||[],_out=people.filter(a=>_in.indexOf(a)<0);
-      const _students=_in.filter(a=>a.age>=6&&a.age<18);
+      const _students=_in.filter(a=>(a.age>=6&&a.age<18)||a.job==="Student"||a.enrolledCollege);
       const _teachers=_in.filter(a=>a.job==="Teacher");
       const _other=_in.filter(a=>_students.indexOf(a)<0&&_teachers.indexOf(a)<0);
       const _enrolled=aliveAgents().filter(a=>a.age>=6&&a.age<18).length;
@@ -12035,6 +12039,16 @@ function hasJobAgent(a){
   return !!(isWorkerAgeAgent(a)&&a.employed&&
     ["Homemaker","Looking for work","Retired","Student","Child",""].indexOf(a.job||"")<0);
 }
+function businessCount(){
+  /* Stable definition, independent of the clock: registered
+     businesses with a living owner + unlocked shop premises.
+     A shop closed at night is still a business, so this never
+     flips 8<->9 between reloads or hours. */
+  const registered=(S.businesses||[]).filter(b=>byId[b.ownerId]&&byId[b.ownerId].alive).length;
+  const premises=(S.shops||[]).filter(sh=>!sh.type||
+    !SHOP_DEFS.find(d=>d.type===sh.type&&d.unlock&&S.unlocked.indexOf(d.unlock)<0)).length;
+  return registered+premises;
+}
 function currentInventions(){
   const c=ensureInfinite();if(!c)return [];
   return (c.inventions||[]).filter(inv=>{
@@ -12127,7 +12141,7 @@ function worldCounters(){
     jobs:workers.filter(hasJobAgent).length,workers:workers.length,
     inventions:currentInventions().length,
     homes:new Set(alive.map(a=>a.homePlot)).size,
-    fund:money.fund,reserve:money.reserve,deposits:money.deposits,
+    fund:money.fund,reserve:money.reserve,deposits:money.deposits,businesses:businessCount(),
     loans:money.loans,tech:c?c.tech:0,geo:c?c.geo:0};
 }
 /* Exclusive place membership: every alive person is in exactly one
@@ -12154,6 +12168,24 @@ function placeMembership(){
       key="hospital";where=inBox(a,PLACE_FOOT.hospital,0)?"inside":"travelling";
     }else if(a.inJail){
       key="jail";where=inBox(a,PLACE_FOOT.jail,0)?"inside":"travelling";
+    }else if(a.duty&&simNow<a.duty.until&&a.duty.placeKey&&PLACES[a.duty.placeKey]&&
+        /studying|teaching|class|assembly/.test(String(a.duty.doing||""))){
+      /* A student/teacher on a study duty belongs to that school or
+         college card: inside when arrived at the duty spot (or in its
+         footprint), travelling until then. Routine text and the card
+         can no longer disagree ("studying at school", card 0). */
+      key=a.duty.placeKey;
+      const foot=PLACE_FOOT[key];
+      const arrived=Math.hypot(a.x-a.duty.x,a.z-a.duty.z)<3.2||
+        (foot&&inBox(a,foot,0));
+      where=arrived?"inside":"travelling";
+    }else if(isStudentAgent(a)&&/studying at (school|college)/.test(String(a.activity||a.doing||""))){
+      /* Even between duty scans, a studying student allocates to
+         their school/college, never to Homes. */
+      key=a.enrolledCollege?"college":schoolPlan(a).key;
+      const foot=PLACE_FOOT[key],pp=PLACES[key];
+      where=(foot&&inBox(a,foot,0))||Math.hypot(a.x-pp.x,a.z-pp.z)<pp.r*.55?
+        "inside":"travelling";
     }else if(a.sleeping||a.inside==="home"){
       key="homes";where="inside"; /* night: sleeping = inside home */
     }else{
@@ -12227,10 +12259,10 @@ function renderStats(){
   $("sCrime").textContent=c.crimes;
   $("sSolved").textContent=c.solved;
   $("sJobs").textContent=c.jobs+"/"+c.workers;
-  const openShops=(S.shops||[]).filter(sh=>!sh.type||!SHOP_DEFS.find(d=>d.type===sh.type&&d.unlock&&S.unlocked.indexOf(d.unlock)<0)).length;
-  $("sBiz").textContent=(S.businesses||[]).filter(b=>byId[b.ownerId]&&byId[b.ownerId].alive).length+openShops;
+  $("sBiz").textContent=businessCount();
   $("sVehicles").textContent=alive.filter(a=>a.age>=16&&a.vehicle).length;
   $("sFund").textContent=c.fund;
+  {const _ef=$("eraFund");if(_ef)_ef.textContent=c.fund;}
   $("sPower").textContent=(S.power?S.power.level:100)+"%";
   $("sWater").textContent=(S.water?S.water.level:100)+"%";
   $("sOutage").textContent=S.stats.blackouts||0;
@@ -12517,7 +12549,7 @@ function renderEraPanel(){
     (pop.global?" · Global "+pop.global.toLocaleString():"")+
     (pop.moon?" · Moon "+pop.moon:"")+(pop.mars?" · Mars "+pop.mars:"")+
     (pop.jupiter?" · Jupiter moons "+pop.jupiter:"")+
-    " · Village fund "+ctr.fund+" coins · Development reserve "+
+    " · Village fund <span id='eraFund'>"+ctr.fund+"</span> coins · Development reserve "+
     ctr.reserve+" coins · Bank deposits "+ctr.deposits+
     " coins · Loans running "+ctr.loans+" coins</p>"+
     "<p class='next'>Nuclear: "+(c.nuclear.plant?"peaceful power plant running":"research stage "+c.nuclear.stage)+
@@ -12555,6 +12587,11 @@ function updateCounterTiles(){
   if(!S||!agents.length)return;
   const alive=aliveAgents(),workers=alive.filter(isWorkerAgeAgent);
   const set=(id,v)=>{const e=$(id);if(e)e.textContent=v;};
+  /* One money snapshot for tile AND era panel, same pass: the two
+     fund numbers can never lag each other. */
+  const money=syncBankTotals();
+  set("sFund",money.fund);set("eraFund",money.fund);
+  set("sBiz",businessCount());
   set("sPop",alive.length);set("sSick",alive.filter(a=>a.sick).length);
   set("sStudents",alive.filter(isStudentAgent).length);
   set("sJobs",workers.filter(hasJobAgent).length+"/"+workers.length);
@@ -12566,7 +12603,7 @@ window.__civAudit={worldCounters:worldCounters,placeMembership:placeMembership,
   placeCount:placeCount,calendarEventsSorted:calendarEventsSorted,
   isLegacyRecord:isLegacyRecord,syncBankTotals:syncBankTotals,
   samplePopulationAgents:samplePopulationAgents,currentInventions:currentInventions,
-  isStudentAgent:isStudentAgent,isWorkerAgeAgent:isWorkerAgeAgent,hasJobAgent:hasJobAgent,
+  isStudentAgent:isStudentAgent,businessCount:businessCount,isWorkerAgeAgent:isWorkerAgeAgent,hasJobAgent:hasJobAgent,
   wholeAge:wholeAge,calendarSnapshot:calendarSnapshot,shopOpenNow:shopOpenNow,
   wfIsOpen:wfIsOpen,routineStatus:routineStatus,allocatedPlace:allocatedPlace,
   displayRole:displayRole,employmentLabel:employmentLabel,
