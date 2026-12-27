@@ -171,8 +171,6 @@ a{color:var(--cyan)}
     <div id="fallback">The 3D world needs internet once to load its 3D engine (Three.js).<br>Please check your connection and reload the page.</div>
     <div class="hud" id="hud"><b>Year 1</b> · Morning<br><span class="small">Drag to rotate the world</span></div>
     <div class="controls">
-      <button id="btnPause" type="button">Pause</button>
-      <button id="btnSpeed" type="button">Speed x1</button>
       <button id="btnNames" type="button">Names: On</button>
       <button id="btnRelease" type="button" style="display:none">Stop following</button>
       <button id="btnMovie" type="button">Watch Movie</button>
@@ -258,8 +256,8 @@ a{color:var(--cyan)}
    children, grow up, get sick, recover, grow old and die. The village
    upgrades over time. Saved on this device (localStorage).          */
 const $=id=>document.getElementById(id);
-const DAY_SEC=210;          // one 24-hour day = 3.5 minutes at speed x1 (1 world hour = 8.75s)
-const YEAR_SEC=630;         // 1 life-year = 3 world days = 10.5 minutes at x1, 39s at x16
+const DAY_SEC=210;          // one 24-hour day = 3.5 real minutes, live x1 (1 world hour = 8.75s)
+const YEAR_SEC=630;         // 1 life-year = 3 world days = 10.5 real minutes, live x1
 const POP_CAP=80;           // browser performance cap
 const SAVE_KEY="aiciv3d_v3";
 const OLD_SAVE_KEY="aiciv3d_v2";
@@ -269,7 +267,7 @@ const OLDEST_SAVE_KEY="aiciv3d_v1";
    right across the village. Home to market is about 10 real seconds.
    Cars do 24 units/second, over four times walking speed. */
 const WALK_SPEED=5.4;
-function moveScale(){return Math.min(5,Math.pow(speed,.72));}
+function moveScale(){return 1;} // live x1: movement always matched to the clock
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rand=(a,b)=>a+Math.random()*(b-a);
 const irand=(a,b)=>Math.floor(rand(a,b+1));
@@ -350,7 +348,8 @@ let S=null;                 // saved state
 let agents=[];              // runtime agents (state + mesh refs)
 let byId={};
 let selectedId=null, followId=null;
-let paused=false, speed=1, showNames=true;
+const speed=1; // LIVE ONLY: fixed x1 forever, no user control can change it
+let showNames=true;
 let simNow=0;               // sim-seconds, mirrors S.simTime
 
 function stageOf(age){
@@ -517,8 +516,17 @@ function addRecord(msg,kind){
   if(typeof renderRecords==="function"&&document.getElementById("records"))renderRecords();
 }
 let movieMode=false,movieFocus=null;
+function safeMoviePoint(x,z){
+  // A movie scene must always frame real ground: finite coordinates
+  // inside the current map, otherwise fall back to the village centre.
+  const b=(typeof mapBounds==="function")?mapBounds():{hw:182,hh:152};
+  const fx=(typeof x==="number"&&isFinite(x))?clamp(x,-b.hw,b.hw):0;
+  const fz=(typeof z==="number"&&isFinite(z))?clamp(z,-b.hh,b.hh):2;
+  return {x:fx,z:fz};
+}
 function setMovieFocus(x,z,label){
-  movieFocus={x:x,z:z,until:simNow+34,label:label||""};
+  const pt=safeMoviePoint(x,z);
+  movieFocus={x:pt.x,z:pt.z,until:simNow+34,label:label||""};
   const sub=document.getElementById("movieText");
   if(sub&&label)sub.textContent=label;
 }
@@ -1565,8 +1573,16 @@ function buildWorld(){
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputEncoding=THREE.sRGBEncoding;
   renderer.setClearColor(0x87c5eb,1);
-  canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();});
-  canvas.addEventListener("webglcontextrestored",()=>{resizeWorld();if(scene&&camera)renderer.render(scene,camera);});
+  canvas.addEventListener("webglcontextlost",e=>{
+    e.preventDefault();
+    const ext=renderer.getContext()&&
+      renderer.getContext().getExtension("WEBGL_lose_context");
+    if(ext)setTimeout(()=>{try{ext.restoreContext();}catch(err){}},600);
+  });
+  canvas.addEventListener("webglcontextrestored",()=>{
+    lastCanvasW=0;lastCanvasH=0;resizeWorld();sanitizeCamera();
+    if(scene&&camera){updateCamera(1);renderer.render(scene,camera);}
+  });
 
   hemiLight=new THREE.HemisphereLight(0xcfe8ff,0x5d8a4a,.85);scene.add(hemiLight);
   sunLight=new THREE.DirectionalLight(0xfff2d8,1.25);
@@ -5093,7 +5109,11 @@ let movieTour={nextAt:0,lastKey:"",saved:null};
 function tourStops(){
   const stops=[];
   const alive=aliveAgents();
-  const add=(key,x,z,radius,label)=>stops.push({key:key,x:x,z:z,radius:radius,label:label});
+  const add=(key,x,z,radius,label)=>{
+    const pt=safeMoviePoint(x,z);
+    const r=(typeof radius==="number"&&isFinite(radius))?clamp(radius,20,72):40;
+    stops.push({key:key,x:pt.x,z:pt.z,radius:r,label:label||"Village Square"});
+  };
   if(S.disaster)add("disaster",S.disaster.x||0,S.disaster.z||2,42,
     "Breaking: "+((DISASTER_INFO[S.disaster.type]||{}).label||"Disaster")+
     " — rescue teams are helping everyone.");
@@ -5140,7 +5160,11 @@ function tourStops(){
 }
 function nextMovieScene(force){
   if(!movieMode&&!force)return null;
-  const stops=tourStops();if(!stops.length)return null;
+  let stops=[];
+  try{stops=tourStops();}catch(e){stops=[];}
+  if(!stops.length)
+    stops=[{key:"square",x:0,z:2,radius:42,
+      label:"Village Square — the heart of the civilization, where neighbours meet."}];
   let stop=stops[0];
   const priority=stops.filter(s=>["disaster","festival","baby"].indexOf(s.key)>=0);
   if(priority.length&&chance(.75))stop=priority[0];
@@ -5148,10 +5172,24 @@ function nextMovieScene(force){
     const fresh=stops.filter(s=>s.key!==movieTour.lastKey);
     stop=pick(fresh.length?fresh:stops);
   }
+  const pt=safeMoviePoint(stop.x,stop.z);
+  stop.x=pt.x;stop.z=pt.z;
+  stop.radius=(typeof stop.radius==="number"&&isFinite(stop.radius))?
+    clamp(stop.radius,20,72):40;
   movieTour.lastKey=stop.key;
   movieTour.nextAt=simNow+rand(16,24);
   followId=null;freeTarget={x:stop.x,z:stop.z};
-  camRadius=stop.radius;camPhi=stop.key==="home"?.62:.8;
+  camRadius=stop.radius;camPhi=stop.key==="home"?.72:.86;
+  // Snap straight to the scene (no slow drift across empty sky) and
+  // render one framed shot immediately, even right after fullscreen.
+  if(typeof THREE!=="undefined")camTarget=new THREE.Vector3(stop.x,1.8,stop.z);
+  if(typeof sanitizeCamera==="function")sanitizeCamera();
+  if(typeof resizeWorld==="function")resizeWorld();
+  if(typeof camera!=="undefined"&&camera&&typeof updateCamera==="function"){
+    updateCamera(1);
+    if(typeof renderer!=="undefined"&&renderer&&typeof scene!=="undefined"&&scene)
+      try{renderer.render(scene,camera);}catch(e){}
+  }
   setMovieFocus(stop.x,stop.z,stop.label);
   const sub=document.getElementById("movieText");
   if(sub)sub.textContent=stop.label;
@@ -6922,14 +6960,6 @@ function init(){
   resetView();
   setTimeout(()=>{resizeWorld();updateCamera(1);renderer.render(scene,camera);},60);
 
-  $("btnPause").onclick=()=>{
-    paused=!paused;
-    $("btnPause").textContent=paused?"Resume":"Pause";
-  };
-  $("btnSpeed").onclick=()=>{
-    speed=speed>=16?1:speed*2;
-    $("btnSpeed").textContent="Speed x"+speed;
-  };
   $("btnSound").onclick=()=>toggleSound();
   $("volSound").oninput=e=>{
     soundVol=Number(e.target.value)/100;
@@ -6996,7 +7026,8 @@ function init(){
       if(document.fullscreenElement&&document.exitFullscreen)
         try{await document.exitFullscreen();}catch(e){}
     }
-    setTimeout(resizeWorld,120);
+    setTimeout(()=>{resizeWorld();sanitizeCamera();updateCamera(1);
+      try{renderer.render(scene,camera);}catch(e){}},140);
   };
   $("btnNextScene").onclick=()=>{if(movieMode)nextMovieScene(true);};
   let plainFullscreen=false;
@@ -7055,29 +7086,63 @@ function init(){
   document.addEventListener("visibilitychange",()=>{if(document.hidden)serialize();});
 
   let last=performance.now(),uiAcc=0,listAcc=0,saveAcc=0,cardAcc=0;
+  let hiddenSince=0;
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden){hiddenSince=performance.now();}
+  });
+  function catchUpHidden(elapsedSec){
+    // The world is always live: time spent with the tab hidden still
+    // passes in the civilization. Stepped and capped (like page-close
+    // catch-up) so returning after hours cannot freeze the iPad or
+    // wipe out the village in one giant tick.
+    let left=Math.min(Math.max(elapsedSec,0),1260);
+    if(left<2)return;
+    catchingUp=true;
+    while(left>0){const step=Math.min(6,left);simNow+=step;tickSim(step);left-=step;}
+    catchingUp=false;
+    agents.forEach(a=>{if(a.alive){a.wait=rand(.2,2);chooseTarget(a);}});
+    serialize();
+  }
   function frame(now){
     requestAnimationFrame(frame);
-    if(document.hidden){last=now;return;} // no work while tab is hidden
+    if(document.hidden){ // rendering rests only while hidden; clock catches up on return
+      if(!hiddenSince)hiddenSince=now;
+      last=now;return;
+    }
+    if(hiddenSince){
+      const away=(now-hiddenSince)/1000;hiddenSince=0;
+      try{catchUpHidden(away);}catch(e){catchingUp=false;}
+      last=now;
+    }
     const dt=clamp((now-last)/1000,.001,.06);last=now;
     frameCount++;fpsTick(dt);
-    if(!paused){
-      const simDt=dt*speed;
-      simNow+=simDt;
-      tickSim(simDt);
-      updatePeople(dt);
-      updateVehicles(dt);
-      updateAnimals(dt);
-      updatePets(dt);
-    }
+    // LIVE ONLY: the simulation always advances at x1. There is no
+    // pause and no speed control anywhere in the UI.
+    simNow+=dt;
+    tickSim(dt);
+    updatePeople(dt);
+    updateVehicles(dt);
+    updateAnimals(dt);
+    updatePets(dt);
     if(movieMode){
-      const t=now/1000;
       camTheta+=dt*.045;
-      if(simNow>=movieTour.nextAt&&typeof nextMovieScene==="function")
-        nextMovieScene(false);
-      if(movieFocus&&simNow<movieFocus.until){
-        camTarget.lerp(new THREE.Vector3(movieFocus.x,1.8,movieFocus.z),
-          Math.min(1,dt*1.4));
+      // Keep the movie camera framing ground/buildings/people:
+      // sane angle and distance every frame, sanitized target.
+      camPhi=clamp(finiteOr(camPhi,.86),.58,1.05);
+      camRadius=clamp(finiteOr(camRadius,42),18,84);
+      if(movieFocus&&(!isFinite(movieFocus.x)||!isFinite(movieFocus.z)))
+        movieFocus=null;
+      if(simNow>=movieTour.nextAt&&typeof nextMovieScene==="function"){
+        try{nextMovieScene(false);}catch(e){
+          freeTarget={x:0,z:2};camRadius=42;camPhi=.86;
+          camTarget=new THREE.Vector3(0,1.8,2);sanitizeCamera();
+        }
       }
+      if(movieFocus&&simNow<movieFocus.until){
+        const pt=safeMoviePoint(movieFocus.x,movieFocus.z);
+        freeTarget={x:pt.x,z:pt.z};
+      }
+      sanitizeCamera();
     }
     if(typeof updateInteriorsWeather==="function")updateInteriorsWeather(dt);
     [2,3,4].forEach(n=>{
@@ -7095,7 +7160,12 @@ function init(){
     if(S.disaster&&S.disaster.phase==="active"&&S.disaster.type==="cyclone")
       camTheta+=dt*.012;
     updateSound(dt);
-    renderer.render(scene,camera);
+    try{renderer.render(scene,camera);}
+    catch(e){
+      lastCanvasW=0;lastCanvasH=0;resizeWorld();sanitizeCamera();
+      updateCamera(1);
+      try{renderer.render(scene,camera);}catch(e2){}
+    }
     uiAcc+=dt;listAcc+=dt;saveAcc+=dt;cardAcc+=dt;
     if(uiAcc>1){uiAcc=0;lastHomes=applyUnlocks(false);renderStats();drawMinimap();
       if(selectedPlace)renderPlacePanel();}
