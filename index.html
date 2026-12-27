@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<!-- AI Civilization build wideframe-v3-2026-12-27: publish/share with ?v=wide1 to bypass iPad cache -->
+<!-- AI Civilization build water-v4-2026-12-27: publish/share with ?v=water1 to bypass iPad cache -->
 <title>AI Civilization — A Living 3D World, Live Always</title>
 <meta name="description" content="Watch a living 3D civilization grow: people work, marry, raise children and grow old while their village becomes a town and city. Free, live all day.">
 <style>
@@ -224,7 +224,7 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
       <button id="btnQuality" type="button">Quality: Auto</button>
     </div>
     <canvas id="minimap" width="296" height="232" title="World map - tap a place to go there"></canvas>
-    <div class="roadlegend" aria-label="Road types legend"><b>Roads · v3</b><br><i class="lg-highway"></i>Highway<br><i class="lg-main"></i>Main road<br><i class="lg-street"></i>Small street<br><i class="lg-dirt"></i>Dirt road<br><i class="lg-foot"></i>Footpath<br>🐄🐐 Pasture · 🐶🐱 Village<br>🐦 Birds · 🐟 River &amp; Lake</div>
+    <div class="roadlegend" aria-label="Road and water legend"><b>Roads · Water v4</b><br><i class="lg-highway"></i>Highway<br><i class="lg-main"></i>Main road<br><i class="lg-street"></i>Small street<br><i class="lg-dirt"></i>Dirt road<br><i class="lg-foot"></i>Footpath<br>💧 River · Lake · Dam<br>🚰 Water Tower · Well · Taps<br>🐄🐐 Pasture · 🐶🐱 Village · 🐦🐟</div>
     <div class="hint">Drag = rotate · Pinch / scroll = zoom (sound gets louder when you zoom in) · Tap a person = follow · Tap a building/place = live details · Tap the map = go there</div>
     <div class="placepanel" id="placePanel"><button class="close" id="placeClose" type="button" aria-label="Close place details">×</button><div id="placeBody"></div></div>
     <div class="subtitle" id="movieSub"><small id="movieClock"></small><span id="movieText"></span></div>
@@ -1269,7 +1269,7 @@ function bridgeAt(x,z,ry){
   BRIDGE_DECKS.push({x:x,z:z,ry:ry||0});
   const b=new THREE.Group();b.position.set(x,0,z);b.rotation.y=ry||0;scene.add(b);
   for(let i=0;i<11;i++){
-    const t=i/10,zz=-5.4+t*10.8,y=.65+Math.sin(t*Math.PI)*1.25;
+    const t=i/10,zz=-6.8+t*13.6,y=.65+Math.sin(t*Math.PI)*1.25;
     const deck=box(b,6.6,.28,1.18,roadSurfaceMat("main",12),0,y,zz);
     deck.castShadow=false;
     box(b,.34,.1,1.05,0xffffff,-2.95,y+.18,zz).castShadow=false;
@@ -1277,8 +1277,8 @@ function bridgeAt(x,z,ry){
     if(i%2===0){box(b,.18,1.25,.18,0xd90429,-3.25,y+.7,zz);
       box(b,.18,1.25,.18,0xd90429,3.25,y+.7,zz);}
   }
-  box(b,.18,.18,11.5,0xffffff,-3.25,2.35,0);
-  box(b,.18,.18,11.5,0xffffff,3.25,2.35,0);
+  box(b,.18,.18,14.2,0xffffff,-3.25,2.35,0);
+  box(b,.18,.18,14.2,0xffffff,3.25,2.35,0);
   return b;
 }
 /* Height of the driving surface at (x,z): flat road everywhere,
@@ -1290,12 +1290,12 @@ function vehicleGroundY(x,z){
   for(const b of BRIDGE_DECKS){
     const dx=x-b.x,dz=z-b.z,c=Math.cos(b.ry),sn=Math.sin(b.ry);
     const lx=c*dx-sn*dz,lz=sn*dx+c*dz;
-    if(Math.abs(lx)>3.4||Math.abs(lz)>8.6)continue;
+    if(Math.abs(lx)>3.4||Math.abs(lz)>10)continue;
     const az=Math.abs(lz);
     let deckY;
-    if(az<=5.4){const t=(lz+5.4)/10.8;
+    if(az<=6.8){const t=(lz+6.8)/13.6;
       deckY=.65+Math.sin(t*Math.PI)*1.25+.14+.01;}
-    else{const k=(az-5.4)/3.2; /* approach ramp down to road */
+    else{const k=(az-6.8)/3.2; /* approach ramp down to road */
       deckY=(.65+.14+.01)*(1-k)+(ROAD_SURFACE_Y+.01)*k;}
     if(deckY>y)y=deckY;
   }
@@ -1754,23 +1754,23 @@ function buildExpansion(){
   for(let i=0;i<4;i++){const ch=box(scene,.55,.07,15,0x53c7e8,-42+i*5.4,.06,44.5);ch.castShadow=false;}
   footpath(-49,21,-64,20,1.8);footpath(-24,40,-34,42,1.8);
   /* Lake (south-west) with boats and reeds */
-  districtSign(-40,58,"Lake");
-  const lakeSand=new THREE.Mesh(new THREE.CircleGeometry(20,40),texMat("sand",0xffffff,10,10));
-  lakeSand.rotation.x=-Math.PI/2;lakeSand.position.set(-58,.04,64);lakeSand.renderOrder=1;lakeSand.receiveShadow=true;scene.add(lakeSand);
-  const lake=new THREE.Mesh(new THREE.CircleGeometry(17.5,40),
-    waterShaderMaterial(0x0e74b8,0x7fe3ff)); // animated water shader
-  lake.rotation.x=-Math.PI/2;lake.position.set(-58,.07,64);lake.renderOrder=2;lake.frustumCulled=false;scene.add(lake);
+  districtSign(-38,56,"Lake");
+  const lakeSand=new THREE.Mesh(new THREE.CircleGeometry(21.5,40),texMat("sand",0xffffff,10,10));
+  lakeSand.rotation.x=-Math.PI/2;lakeSand.position.set(-58,.06,64);lakeSand.renderOrder=3;lakeSand.receiveShadow=true;scene.add(lakeSand);
+  const lake=new THREE.Mesh(new THREE.CircleGeometry(19,40),
+    waterShaderMaterial(0x0284c7,0x7fe7ff)); // bright blue lake, above grass
+  lake.rotation.x=-Math.PI/2;lake.position.set(-58,.16,64);lake.renderOrder=12;lake.frustumCulled=false;scene.add(lake);
   specials.lake=lake;
-  const lakeDeep=new THREE.Mesh(new THREE.CircleGeometry(11,36),
+  const lakeDeep=new THREE.Mesh(new THREE.CircleGeometry(13,36),
     new THREE.MeshStandardMaterial({map:canvasTex("water",TEX.water,5,5),
       color:0x7fc4e8,roughness:.18,transparent:true,opacity:.45,emissive:0x1d5f86,emissiveIntensity:.55}));
-  lakeDeep.rotation.x=-Math.PI/2;lakeDeep.position.set(-58,.085,64);scene.add(lakeDeep);
+  lakeDeep.rotation.x=-Math.PI/2;lakeDeep.position.set(-58,.2,64);lakeDeep.renderOrder=13;scene.add(lakeDeep);
   const dock=new THREE.Group();dock.position.set(-43.5,0,55);dock.rotation.y=.8;scene.add(dock);
   for(let i=0;i<7;i++)box(dock,2.2,.16,.95,texMat("wood",0xffffff,1,1),0,.42,i*1.02);
   [[-1,0],[1,0],[-1,6],[1,6]].forEach(p=>cyl(dock,.09,.11,1,0x6b4423,p[0],.2,p[1],7));
   benchAt(scene,-44,50,2.4);
   for(let i=0;i<42;i++){
-    const a=rand(0,6.28),r=rand(16.4,18.6);
+    const a=rand(0,6.28),r=rand(18.8,20.4);
     const reed=cyl(scene,.035,.06,rand(.7,1.2),0x4c8a3a,
       -58+Math.cos(a)*r,.7,64+Math.sin(a)*r,5);
     reed.castShadow=false;
@@ -2341,18 +2341,35 @@ function buildWorld(){
   ball(bigTree,1.2,0x35914a,-1.3,3.9,-.4);
   cyl(scene,1.5,1.6,.45,0x9b8b7a,-6,.22,-2.5,18); // sitting ring
 
-  // river + banks + foam
-  const sand=new THREE.Mesh(new THREE.PlaneGeometry(420,11.2),texMat("sand",0xffffff,60,2));
-  sand.rotation.x=-Math.PI/2;sand.position.set(0,.01,32);sand.receiveShadow=true;scene.add(sand);
-  riverMat=waterShaderMaterial(0x0b6fae,0x63d7f7); // clear blue animated water
-  riverMesh=new THREE.Mesh(new THREE.PlaneGeometry(420,9.6),riverMat);
-  riverMesh.rotation.x=-Math.PI/2;riverMesh.position.set(0,.14,32);riverMesh.renderOrder=2;riverMesh.frustumCulled=false;scene.add(riverMesh);
-  for(let i=0;i<30;i++){
-    const f=new THREE.Mesh(new THREE.PlaneGeometry(rand(1.6,3.4),.22),
-      new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.5}));
-    f.rotation.x=-Math.PI/2;f.position.set(rand(-190,190),.2,32+rand(-3.6,3.6));
-    scene.add(f);foamStrips.push(f);
+  // river + banks + foam: WIDE bright blue, above grass/paths,
+  // below road decks (renderOrder 20+) so bridges cross over it
+  const sand=new THREE.Mesh(new THREE.PlaneGeometry(420,14.6),texMat("sand",0xffffff,60,2));
+  sand.rotation.x=-Math.PI/2;sand.position.set(0,.05,32);sand.renderOrder=3;sand.receiveShadow=true;scene.add(sand);
+  riverMat=waterShaderMaterial(0x0284c7,0x7fe7ff); // bright blue animated water
+  riverMesh=new THREE.Mesh(new THREE.PlaneGeometry(420,12.4),riverMat);
+  riverMesh.rotation.x=-Math.PI/2;riverMesh.position.set(0,.22,32);riverMesh.renderOrder=12;riverMesh.frustumCulled=false;scene.add(riverMesh);
+  [25.55,38.45].forEach(bz=>{ /* pale bank edge lines define the river */
+    const bank=new THREE.Mesh(new THREE.PlaneGeometry(420,.6),
+      new THREE.MeshBasicMaterial({color:0xe0f7ff}));
+    bank.rotation.x=-Math.PI/2;bank.position.set(0,.24,bz);
+    bank.renderOrder=13;bank.frustumCulled=false;scene.add(bank);});
+  for(let i=0;i<44;i++){
+    const f=new THREE.Mesh(new THREE.PlaneGeometry(rand(2.2,4.6),.34),
+      new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85}));
+    f.rotation.x=-Math.PI/2;f.position.set(rand(-190,190),.3,32+rand(-4.8,4.8));
+    f.renderOrder=13;scene.add(f);foamStrips.push(f);
   }
+  /* stream channel: lake north shore -> river south bank */
+  const streamChan=new THREE.Mesh(new THREE.PlaneGeometry(3.8,15),
+    new THREE.MeshBasicMaterial({color:0x19b6ff}));
+  streamChan.rotation.x=-Math.PI/2;streamChan.position.set(-53,.18,45);
+  streamChan.renderOrder=11;scene.add(streamChan);specials.streamChannel=streamChan;
+  for(let i=0;i<6;i++){const sf=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.3),
+      new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85}));
+    sf.rotation.x=-Math.PI/2;sf.position.set(-53,.26,39.5+i*2.2);
+    sf.renderOrder=13;scene.add(sf);}
+  districtSign(-20,24,"River");districtSign(-56,40,"Stream");
+  districtSign(-42,26,"Waterfall");districtSign(14,26.4,"Bridge");
   for(let i=0;i<46;i++){
     const sx=rand(-190,190),sz=32+(i%2?5.4:-5.4)+rand(-.5,.5);
     const st=ball(scene,rand(.28,.7),texMat("rock",0xffffff,1,1),sx,.16,sz);
@@ -2487,16 +2504,18 @@ function buildWorld(){
 
   // well
   const well=new THREE.Group();well.position.set(6,0,8);scene.add(well);
-  cyl(well,1.05,1.15,.95,0x9b8b7a,0,.48,0,14);
-  cyl(well,.88,.88,.1,0x2e9fd8,0,.92,0,14);
+  cyl(well,1.3,1.42,1.1,0x9b8b7a,0,.55,0,14);
+  cyl(well,1.08,1.08,.12,new THREE.MeshBasicMaterial({color:0x19b6ff}),0,1.06,0,14);
+  box(well,.55,.5,.55,0x38a3c8,0,1.55,0); /* bucket */
   cyl(well,.07,.07,2.3,0x6b4423,-1,1.15,0,7);cyl(well,.07,.07,2.3,0x6b4423,1,1.15,0,7);
   const wellRoof=cone(well,1.7,1,0xc65a3a,0,2.75,0,4);wellRoof.rotation.y=Math.PI/4;
   specials.well=well;
+  districtSign(12,4,"Well");
 
   // fountain in the square
   const fountain=new THREE.Group();fountain.position.set(0,0,-4);scene.add(fountain);
   cyl(fountain,1.9,2.05,.65,0xb9c4d6,0,.33,0,20);
-  cyl(fountain,1.65,1.65,.12,0x53c7e8,0,.62,0,20);
+  cyl(fountain,1.65,1.65,.12,new THREE.MeshBasicMaterial({color:0x19b6ff}),0,.62,0,20);
   cyl(fountain,.22,.32,1.7,0xb9c4d6,0,1.2,0,10);
   ball(fountain,.42,0x9fd8ef,0,2.25,0);
   specials.fountain=fountain;
@@ -2513,14 +2532,16 @@ function buildWorld(){
 
   // bridge over the river
   const bridge=new THREE.Group();bridge.position.set(6,0,32);scene.add(bridge);
-  for(let i=0;i<9;i++){
-    const t=i/8,z=-4.4+t*8.8,y=.55+Math.sin(t*Math.PI)*1.15;
-    box(bridge,3.1,.22,1.05,0xa9743f,0,y,z);
-    if(i%2===0){box(bridge,.13,1,.13,0x7a4a26,-1.45,y+.55,z);
-      box(bridge,.13,1,.13,0x7a4a26,1.45,y+.55,z);}
+  for(let i=0;i<11;i++){
+    const t=i/10,z=-6.4+t*12.8,y=.55+Math.sin(t*Math.PI)*1.15;
+    box(bridge,4.2,.22,1.25,0xa9743f,0,y,z);
+    box(bridge,.3,.08,1.15,0xffffff,-1.85,y+.16,z);
+    box(bridge,.3,.08,1.15,0xffffff,1.85,y+.16,z);
+    if(i%2===0){box(bridge,.16,1.1,.16,0xd90429,-1.95,y+.6,z);
+      box(bridge,.16,1.1,.16,0xd90429,1.95,y+.6,z);}
   }
-  box(bridge,.13,.13,9.4,0x7a4a26,-1.45,1.85,0);
-  box(bridge,.13,.13,9.4,0x7a4a26,1.45,1.85,0);
+  box(bridge,.15,.15,13.4,0xffffff,-1.95,1.95,0);
+  box(bridge,.15,.15,13.4,0xffffff,1.95,1.95,0);
   specials.bridge=bridge;
 
   // market growth stalls are added to their group with world positions
@@ -2685,23 +2706,31 @@ function buildWorld(){
   const towerG=new THREE.Group();towerG.position.set(-26,0,25);scene.add(towerG);
   [[-1.5,-1.5],[1.5,-1.5],[-1.5,1.5],[1.5,1.5]].forEach(p=>
     cyl(towerG,.14,.18,6.4,0x64748b,p[0],3.2,p[1],7));
-  cyl(towerG,2.5,2.5,2.9,0x2e86ab,0,7.8,0,18);
-  cone(towerG,2.85,1.25,0x14406e,0,9.85,0,18);
-  cyl(towerG,.22,.22,6.4,0x38a3c8,0,3.2,0,8);
+  cyl(towerG,3.1,3.1,3.3,new THREE.MeshBasicMaterial({color:0x1299d6}),0,8,0,18);
+  cyl(towerG,3.16,3.16,.55,0xffffff,0,8.9,0,18); /* white band */
+  ball(towerG,.62,new THREE.MeshBasicMaterial({color:0x7fe7ff}),0,10.9,0); /* droplet */
+  cone(towerG,3.45,1.4,0x14406e,0,10.3,0,18);
+  cyl(towerG,.3,.3,6.4,0x38a3c8,0,3.2,0,8);
   specials.watertower=towerG;
-  const pipe1=cyl(scene,.17,.17,25,0x38a3c8,-12.5,.22,17.8,8);pipe1.rotation.z=Math.PI/2; // along avenue edge, clear of shops
+  districtSign(-16,18,"Water Tower");
+  const pipeMat=new THREE.MeshBasicMaterial({color:0x1299d6});
+  const pipe1=cyl(scene,.3,.3,34,pipeMat,-9,.35,17.8,8);pipe1.rotation.z=Math.PI/2; // tower -> square along avenue edge
+  const pipe2=cyl(scene,.3,.3,21.3,pipeMat,8,.2,7.15,8);pipe2.rotation.x=Math.PI/2; // avenue -> square tap (under road crossing)
   for(let i=0;i<5;i++){
     const ch=box(scene,17,.07,.5,0x53c7e8,-27,.06,7.4+i*2.35);ch.castShadow=false;
   }
   const cleanG=new THREE.Group();cleanG.position.set(-24,0,19.5);scene.add(cleanG);
-  cyl(cleanG,1.7,1.7,2.2,0xbfe6ff,-2.2,1.1,0,16);
-  cyl(cleanG,1.7,1.7,2.2,0x8fd0f2,1.6,1.1,0,16);
+  cyl(cleanG,1.95,1.95,2.6,new THREE.MeshBasicMaterial({color:0x7fe7ff}),-2.2,1.3,0,16);
+  cyl(cleanG,1.95,1.95,2.6,new THREE.MeshBasicMaterial({color:0x19b6ff}),1.6,1.3,0,16);
   box(cleanG,6.4,.5,3.6,0x64748b,-.3,.25,0);
   specials.cleanwater=cleanG;
-  // tap stand in the square
-  cyl(scene,.09,.11,1.15,0x38a3c8,6.8,.58,-3.5,8);
-  box(scene,.55,.12,.14,0x38a3c8,6.55,1.12,-3.5);
-  cyl(scene,.55,.65,.4,0x9b8b7a,6.8,.2,-3.5,12);
+  // tap stands: square + market + farm (bright blue, visible from far)
+  [[6.8,-3.5],[48,9.5],[-36,20.5]].forEach(tp=>{
+    cyl(scene,.17,.2,1.5,0x1299d6,tp[0],.75,tp[1],8);
+    box(scene,.85,.16,.2,0x1299d6,tp[0]-.3,1.48,tp[1]);
+    ball(scene,.24,new THREE.MeshBasicMaterial({color:0x7fe7ff}),tp[0]-.68,1.2,tp[1]);
+    cyl(scene,.85,.95,.45,0x9b8b7a,tp[0],.22,tp[1],12);
+    cyl(scene,.68,.68,.1,new THREE.MeshBasicMaterial({color:0x19b6ff}),tp[0],.48,tp[1],12);});
 
   // Village Bank: strong building, sign band, columns, queue rails
   specials.bank=bigBuilding(36,-12,-.35,7.2,4.1,5.2,0xe8f4ff,0x14532d);
@@ -3325,6 +3354,11 @@ function applyUnlocks(announce){
       logEvent("Village upgrade: "+u[1],"big");
     }
   });
+  /* water system is basic infrastructure: river/lake/well/bridge/
+     tower/pipes/taps/clean-water always visible, even before the
+     upgrade unlock announcement and on low quality */
+  ["well","bridge","watertower","cleanwater","fountain"].forEach(k=>{
+    if(specials[k])specials[k].visible=true;});
   // homes: number + style level
   const pop=agents.filter(a=>a.alive).length;
   const homes=clamp(Math.ceil(pop/2.6),10,32),lvl=houseLevelNow();
@@ -4123,9 +4157,9 @@ function updateSky(dt){
   if(specials.festival&&typeof refreshEventDecor==="function")refreshEventDecor();
   if(riverMesh){
     const flood=(disasterOn&&(S.disaster.type==="flood"||S.disaster.type==="tsunami"))||weather==="Rain";
-    riverMesh.scale.set(1,flood?1.35:1,1);
+    riverMesh.scale.set(1,flood?1.25:1,1);
     riverMesh.position.z=flood?31:32;
-    riverMesh.position.y=flood?.24:.14;
+    riverMesh.position.y=flood?.3:.22;
   }
   if(specials.windmillBlades)
     specials.windmillBlades.rotation.z+=dt*(weather==="Storm"?3.2:weather==="Windy"?2:1.1)*Math.min(speed,2);
@@ -6379,12 +6413,18 @@ function buildInteriorsAndWeather(){
   lightningFlash=new THREE.PointLight(0xdfeaff,0,260);
   lightningFlash.position.set(0,55,0);scene.add(lightningFlash);
   // stream waterfall from mountain side toward river (water flow)
-  const stream=new THREE.Mesh(new THREE.PlaneGeometry(2.2,58),
-    new THREE.MeshStandardMaterial({map:canvasTex("water",TEX.water,1,10),
-      color:0xbfe6ff,roughness:.2,transparent:true,opacity:.8}));
+  const stream=new THREE.Mesh(new THREE.PlaneGeometry(4.4,72),
+    new THREE.MeshBasicMaterial({map:canvasTex("water",TEX.water,1,14),
+      color:0x54c8ff,transparent:true,opacity:.96}));
   stream.rotation.x=-Math.PI/2;stream.rotation.z=.5;
-  stream.position.set(-64,.07,-8);scene.add(stream);
+  stream.position.set(-64,.18,-8);stream.renderOrder=11;scene.add(stream);
   specials.stream=stream;
+  /* waterfall cascade steps on the stream (NW forest -> river) */
+  for(let i=0;i<5;i++){
+    const wx=-76+i*3.4,wz=-30+i*6.2;
+    const step=box(scene,4.6,.5,2.2,new THREE.MeshBasicMaterial({color:i%2?0xffffff:0x54c8ff}),
+      wx,1.5-i*.32,wz);
+    step.rotation.y=.5;step.castShadow=false;}
 }
 function updateInteriorsWeather(dt){
   if(!scene)return;
@@ -7984,15 +8024,15 @@ function buildIndustryDamWaste(){
   goodsTruck=buildVehicleMesh("truck",0xe4572e);scene.add(goodsTruck);
   /* --- Dam on the east river + reservoir + powerhouse --- */
   const damG=new THREE.Group();scene.add(damG);
-  reservoirMesh=new THREE.Mesh(new THREE.PlaneGeometry(46,11.5),
-    new THREE.MeshStandardMaterial({map:canvasTex("water",TEX.water,16,3),
-      color:0x7fd4f7,roughness:.15,transparent:true,opacity:.98,
-      emissive:0x0b5f8e,emissiveIntensity:.5}));
-  reservoirMesh.rotation.x=-Math.PI/2;reservoirMesh.position.set(120,.32,32);
+  reservoirMesh=new THREE.Mesh(new THREE.PlaneGeometry(46,13.5),
+    new THREE.MeshBasicMaterial({map:canvasTex("water",TEX.water,16,3),
+      color:0x54c8ff}));
+  reservoirMesh.rotation.x=-Math.PI/2;reservoirMesh.position.set(120,.38,32);
+  reservoirMesh.renderOrder=12;
   damG.add(reservoirMesh);
-  const resBank=new THREE.Mesh(new THREE.PlaneGeometry(48,14),
+  const resBank=new THREE.Mesh(new THREE.PlaneGeometry(50,16),
     texMat("sand",0xffffff,18,3));
-  resBank.rotation.x=-Math.PI/2;resBank.position.set(120,.015,32);damG.add(resBank);
+  resBank.rotation.x=-Math.PI/2;resBank.position.set(120,.05,32);resBank.renderOrder=3;damG.add(resBank);
   box(damG,3.2,4.6,14.5,texMat("concrete",0xffffff,2,5),96,2.3,32); // dam wall
   box(damG,4.2,.5,15.5,0x64748b,96,4.85,32); // crest road
   for(let i=0;i<7;i++)box(damG,.14,1,.14,0x475569,94.4,5.6,25.6+i*2.15);
@@ -8005,10 +8045,10 @@ function buildIndustryDamWaste(){
     damGateMeshes.push(gate);
     cyl(damG,.16,.16,2.2,0x334155,96,5.9,32+off,8);
   });
-  damFlowMesh=new THREE.Mesh(new THREE.PlaneGeometry(17,8.2),
-    new THREE.MeshStandardMaterial({color:0x7dd3fc,transparent:true,opacity:.8,roughness:.12}));
-  damFlowMesh.rotation.x=-Math.PI/2;damFlowMesh.position.set(86,.14,32);
-  damFlowMesh.visible=false;damG.add(damFlowMesh);
+  damFlowMesh=new THREE.Mesh(new THREE.PlaneGeometry(17,10),
+    new THREE.MeshBasicMaterial({color:0x54c8ff,transparent:true,opacity:.55}));
+  damFlowMesh.rotation.x=-Math.PI/2;damFlowMesh.position.set(86,.26,32);
+  damFlowMesh.renderOrder=13;damG.add(damFlowMesh);
   for(let i=0;i<5;i++){ // white foam below gates
     const f=ball(damG,.7,0xffffff,92.5-i*1.6,.35,29.5+i*1.3);
     f.scale.y=.4;f.castShadow=false;f.userData.foam=true;
@@ -8716,8 +8756,8 @@ function updateNewWorldVisuals(dt){
   // dam gates + flow + reservoir level
   damGateMeshes.forEach(g=>{g.position.y=1.95-dam.gates*1.15;});
   if(damFlowMesh){
-    damFlowMesh.visible=dam.gates>.08;
-    damFlowMesh.material.opacity=.18+dam.gates*.5;
+    damFlowMesh.visible=true; /* a little water always flows */
+    damFlowMesh.material.opacity=.35+dam.gates*.45;
     damFlowMesh.scale.x=.55+dam.gates*.8;
   }
   if(reservoirMesh)reservoirMesh.position.y=.12+dam.level/100*.42;
@@ -8841,10 +8881,13 @@ const LAYOUT_OBJECTS=[
  ["Sign: Market Street",44,9,.5,.5],["Sign: Highway",92,-2,.5,.5],
  ["Sign: Main Road",74,6,.5,.5],["Sign: Riverside",68,-33,.5,.5],
  ["Sign: Campus",-37,-41,.5,.5],["Sign: Farm",-49,21,.5,.5],
- ["Sign: Lake",-40,58,.5,.5],["Sign: Pasture",43,52,.5,.5],
+ ["Sign: Lake",-38,56,.5,.5],["Sign: Pasture",43,52,.5,.5],
  ["Sign: Graveyard",37,10.2,.5,.5],["Sign: Industry",69.6,38,.5,.5],
  ["Sign: Dam",88,22,.5,.5],["Sign: Waste",71,64,.5,.5],
- ["Sign: Recycling",104,57.5,.5,.5],["Sign: East Town",131,-27,.5,.5],
+ ["Sign: Recycling",104,57.5,.5,.5],["Sign: East Town",131,-27,.5,.5],["Sign: River",-20,24,.5,.5],
+ ["Sign: Water Tower",-16,18,.5,.5],["Sign: Well",12,4,.5,.5],
+ ["Sign: Bridge",14,26.4,.5,.5],["Sign: Waterfall",-42,26,.5,.5],
+ ["Sign: Stream",-56,40,.5,.5],
  ["Sign: West Town",-140,47,.5,.5],
  ["Sign: Collector",228,-112,.5,.5],["Sign: District Hospital",246,-100,.5,.5],
  ["Sign: Court Complex",228,-90,.5,.5],["Sign: Bus Depot",248,-119,.5,.5],
@@ -9458,7 +9501,7 @@ function applyQuality(level){
     if(!g.userData.chunk)g.visible=qv;
   });
   if(typeof foamStrips!=="undefined")foamStrips.forEach((f,i)=>{
-    f.visible=qualityLevel>0||i<8;});
+    f.visible=qualityLevel>0||i<24;});
   if(typeof rainPoints!=="undefined"&&rainPoints&&rainPoints.geometry)
     rainPoints.geometry.setDrawRange(0,qualityLevel===0?150:qualityLevel===1?450:900);
   chunkTimer=0;
@@ -10236,7 +10279,11 @@ const SIGN_STYLE={
   "College Campus":["\u{1F393}","#4338ca"],"Lake":["\u{1F30A}","#0284c7"],
   "Pasture":["\u{1F404}","#16a34a"],"Riverside Town":["\u{1F3E0}","#0891b2"],
   "East Town":["\u{1F306}","#7c3aed"],"West Town":["\u{1F307}","#db2777"],
-  "Highway":["\u{1F6E3}","#111827"],"Main Road":["\u{1F6E3}","#111827"]};
+  "Highway":["\u{1F6E3}","#111827"],"Main Road":["\u{1F6E3}","#111827"],
+  "River":["\u{1F4A7}","#0284c7"],"River Dam":["\u{1F4A7}","#0369a1"],
+  "Water Tower":["\u{1F6B0}","#0891b2"],"Well":["\u{1F4A7}","#0e7490"],
+  "Bridge":["\u{1F309}","#b45309"],"Waterfall":["\u{1F30A}","#0284c7"],
+  "Stream":["\u{1F4A7}","#06b6d4"]};
 function districtSign(x,z,text,parent){
   const sp=textSprite(768,144,11.4,2.14);
   const c=sp.userData.canvas,g=c.getContext("2d");
@@ -10488,10 +10535,14 @@ function drawMinimap(){
   const mx=x=>(x/(bounds.hw*2)+.5)*W,mz=z=>(z/(bounds.hh*2)+.5)*H;
   g.fillStyle="#4c8a44";g.fillRect(0,0,W,H);
   g.fillStyle="#2f6b35";g.beginPath();g.ellipse(mx(-72),mz(-38),34,26,0,0,6.29);g.fill();
-  g.strokeStyle="#53b7e8";g.lineWidth=7;g.beginPath();
+  g.strokeStyle="#19b6ff";g.lineWidth=11;g.beginPath();
   g.moveTo(0,mz(32));g.lineTo(W,mz(32));g.stroke();
-  g.fillStyle="#53b7e8";g.beginPath();
-  g.ellipse(mx(-58),mz(64),24,19,0,0,6.29);g.fill();
+  g.fillStyle="#19b6ff";g.beginPath();
+  g.ellipse(mx(-58),mz(64),27,21,0,0,6.29);g.fill();
+  g.fillRect(mx(97),mz(26),mx(143)-mx(97),mz(38)-mz(26)); /* reservoir */
+  g.lineWidth=5;g.beginPath();
+  g.moveTo(mx(-53),mz(52));g.lineTo(mx(-53),mz(38));
+  g.moveTo(mx(-78),mz(-34));g.lineTo(mx(-47),mz(24));g.stroke(); /* stream+waterfall */
   g.strokeStyle="#7a522c";g.lineWidth=3;g.beginPath();
   g.moveTo(mx(-24),mz(10));g.lineTo(mx(-64),mz(20));
   g.moveTo(mx(48),mz(20));g.lineTo(mx(48),mz(52));g.stroke();
@@ -10517,8 +10568,8 @@ function drawMinimap(){
     g.fillStyle=a.id===selectedId?"#ffc93c":"#ffffff";
     g.beginPath();g.arc(clamp(mx(a.x),3,W-3),clamp(mz(a.z),3,H-3),a.id===selectedId?4.4:2.7,0,6.29);g.fill();
   });
-  const labels=[[0,2,"Village"],[55,13,"Market"],[84,48,"Industry"],
-    [102,34,"Dam"],
+  const labels=[[0,2,"Village"],[-20,32,"River"],[-58,64,"Lake"],
+    [55,13,"Market"],[84,48,"Industry"],[102,34,"Dam"],
     stage>=3?[155,-35,"City"]:[58,-24,"Hospital"]];
   g.font="700 20px system-ui,sans-serif";g.textAlign="center";
   /* Collision-checked labels: try spread anchor offsets around each
@@ -10977,7 +11028,7 @@ function wfScan(){
       const d=Math.hypot(sp.position.x-camTarget.x,sp.position.z-camTarget.z);
       /* parent group visibility still applies (future signs stay
          hidden until unlock); also hide far/clustered signs */
-      const major=["Village Square","Market Street","Hospital","Jail","School","Industry","River Dam","Lake","Farm Fields","Riverside Town","College Campus","Temple","Village Bank","Pasture","East Town","West Town","Highway","Main Road"].indexOf(sp.userData.signText)>=0;
+      const major=["Village Square","Market Street","Hospital","Jail","School","Industry","River Dam","Lake","Farm Fields","Riverside Town","College Campus","Temple","Village Bank","Pasture","East Town","West Town","Highway","Main Road","River","Water Tower","Well","Bridge","Waterfall","Stream"].indexOf(sp.userData.signText)>=0;
       sp.visible=d<(major?520:120)&&(camRadius<190||major);
       const sc=clamp(Math.max(d/40,camRadius/58),.8,3.6);
       sp.scale.set(10.8*sc,2.02*sc,1);
