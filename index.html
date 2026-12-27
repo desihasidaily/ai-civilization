@@ -288,7 +288,7 @@ const FOUNDERS=[
  ["Yash","m","Leader",36]];
 const BOY_NAMES=["Vihaan","Advik","Reyansh","Krishna","Ayaan","Ishaan","Rudra","Kabir","Ansh","Dhruv","Veer","Arnav","Shaurya","Atharv","Advait","Rian","Yuvaan","Kiaan","Aarush","Devansh","Harsh","Naman","Parth","Rishi","Tejas","Varun","Om","Samar","Jai","Laksh"];
 const GIRL_NAMES=["Aadhya","Anika","Diya","Myra","Sara","Ira","Kiara","Aanya","Navya","Pihu","Saanvi","Anaya","Avni","Ishita","Meher","Naina","Ruhi","Siya","Tanya","Vanya","Zara","Amaira","Kavya","Mahika","Prisha","Rhea","Shanaya","Trisha","Vaani","Yashi"];
-const JOBS=["Farmer","Teacher","Builder","Doctor","Coder","Artist","Explorer","Trader","Blacksmith","Scientist","Fisher","Singer","Baker","Gardener","Engineer","Storyteller","Miner","Tailor","Guard","Healer","Astronomer","Architect","Inventor","Cook","Leader","Police Officer","Judge","Soldier","Shopkeeper","Driver","Mechanic","Nurse","Office Worker","Electrician","Plumber","Professor"];
+const JOBS=["Farmer","Teacher","Builder","Doctor","Coder","Artist","Explorer","Trader","Blacksmith","Scientist","Fisher","Singer","Baker","Gardener","Engineer","Storyteller","Miner","Tailor","Guard","Healer","Astronomer","Architect","Inventor","Cook","Leader","Police Officer","Judge","Soldier","Shopkeeper","Driver","Mechanic","Nurse","Office Worker","Electrician","Plumber","Professor","Bank Manager","Bank Clerk","Postman","Barber","Sweeper","Priest"];
 const SKIN=["#f2c79b","#e8b184","#d99a68","#c07f4e","#9c6540","#7d4f30"];
 const HAIR=["#1c1410","#2b1a12","#3d2417","#101010","#4a2c18","#5d3a1e"];
 const CLOTHES=[0xe4572e,0x2e86ab,0xf2b134,0x5da85f,0x9b5de5,0xef476f,0x118ab2,0x06d6a0,0xff8c42,0x4361ee,0xd90429,0x2a9d8f,0xe9c46a,0x7f5539,0x577590,0xf15bb5];
@@ -311,6 +311,9 @@ const ZONES={
   cityhospital:{x:172,z:-47.5,label:"City Hospital"}, cityshops:{x:155,z:-15,label:"City Shops"},
   citypark:{x:138,z:-27,label:"City Park"}, twincity:{x:-155,z:55,label:"Twin City"},
   twinshops:{x:-150,z:71,label:"Twin City Shops"}, twinpark:{x:-138,z:42,label:"Twin City Park"},
+  bank:{x:36,z:-9,label:"Village Bank"}, temple:{x:-30,z:-2,label:"Temple"},
+  postoffice:{x:8,z:20,label:"Post Office"}, salon:{x:-8,z:20,label:"Hair Salon"},
+  tailor:{x:26,z:20,label:"Tailor Shop"}, teastall:{x:20,z:18,label:"Tea Stall"},
   twinschool:{x:-170,z:42,label:"Twin City School"}
 };
 const ANIMAL_DEFAULTS={cow:14,goat:18,sheep:8,chicken:18,dog:12,horse:4,duck:10,rabbit:14,deer:8,fox:3,bird:46,fish:14};
@@ -321,7 +324,9 @@ const JOB_ZONE={Farmer:"farm",Gardener:"farm",Teacher:"school",Doctor:"clinic",H
  Coder:"hall",Engineer:"hall",Architect:"hall",Inventor:"hall",Builder:"homes",
  "Police Officer":"police",Judge:"court",Soldier:"army",Shopkeeper:"shops",
  Driver:"busstop",Mechanic:"garage",Nurse:"clinic","Office Worker":"hall",
- Electrician:"power",Plumber:"watertower",Professor:"college",Teacher:"school"};
+ Electrician:"power",Plumber:"watertower",Professor:"college",Teacher:"school",
+ "Bank Manager":"bank","Bank Clerk":"bank",Postman:"postoffice",Barber:"salon",
+ Sweeper:"square",Priest:"temple"};
 const TALK={
  greet:["Hello! Good to see you.","Namaste! How is your day?","Hi friend, how are you?","Good day! The village looks lovely.","Hello, I was just thinking of you.","Nice to meet you on this road."],
  friend:["We should eat together tonight.","You always make me smile.","Remember our walk by the river?","I am lucky to have a friend like you.","Come home sometime, tea is on me.","Friends like you make life easy."],
@@ -375,6 +380,9 @@ function makeAgent(o){
     alive:true,talkUntil:0,talkText:"",partnerId:null,homePlot:irand(0,19),
     adoptedBy:[],beggar:false,homeless:false,inside:null,umbrella:false,
     hygiene:rand(62,96),bathroomUntil:0,bathroomKind:"",lastBathAt:-9999,
+    residentType:"family",lodger:false,guestUntil:0,cohabiting:false,
+    sleepWithId:null,sleepLabel:"",bank:null,incomeLog:[],expenseLog:[],
+    lastIncome:"",lastIncomeAmount:0,birthDay:irand(1,3),phone:rand(0,1)>.25,
     activity:"",activityKind:"",placeKey:"",
     lifespan:rand(68,90),walkPhase:rand(0,6),still:0
   },o||{});
@@ -383,7 +391,7 @@ function freshState(){
   const st={version:3,mapStage:1,expansion:{building:0,progress:0,costPaid:0},createdAt:Date.now(),lastSaved:Date.now(),simTime:0,nextId:1,
     stats:{births:0,deaths:0,marriages:0,divorces:0,crimes:0,solved:0,privateMoments:0,accidents:0,blackouts:0,graduates:0},
     unlocked:[],graves:[],feed:[],agents:[],cases:[],disaster:null,
-    shops:[],businesses:[],villageFund:400,fear:0,
+    shops:[],businesses:[],villageFund:400,fear:0,pets:[],nextPetId:1,bank:{deposits:0,loans:0,interestPaid:0},daily:{},
     power:{level:100,outageUntil:0},water:{level:100,shortageUntil:0,quality:92},
     weather:{type:"Sunny",until:0,temp:28},
     eco:{forest:78,air:82,food:65,cropStage:.4,pollution:18,
@@ -398,7 +406,7 @@ function freshState(){
   const couples=[[0,13],[2,5],[10,11],[12,23]];
   couples.forEach(([mi,fi])=>{
     const m=st.agents[mi],f=st.agents[fi];
-    m.spouseId=f.id;f.spouseId=m.id;
+    m.spouseId=f.id;f.spouseId=m.id;f.homePlot=m.homePlot;
     m.memories.push("I married "+f.name+" before our journey began.");
     f.memories.push("I married "+m.name+" before our journey began.");
   });
@@ -407,6 +415,7 @@ function freshState(){
   return st;
 }
 function serialize(){
+  if(typeof ensureHouseholdBankPets==="function")ensureHouseholdBankPets(false);
   S.version=3;S.simTime=simNow; S.lastSaved=Date.now();
   S.agents=agents.filter(a=>a.alive).map(a=>{
     const o={};for(const k in a){if(k[0]!=="_")o[k]=a[k];}return o;
@@ -488,6 +497,9 @@ function recordType(msg,kind){
      m.indexOf("jail")>=0||m.indexOf("protest")>=0)return "crime";
   if(m.indexOf("school")>=0||m.indexOf("college")>=0||m.indexOf("graduat")>=0||
      m.indexOf("exam")>=0||m.indexOf("scholarship")>=0)return "education";
+  if(m.indexOf("bank")>=0||m.indexOf("loan")>=0||m.indexOf("pet")>=0||
+     m.indexOf("moved house")>=0||m.indexOf("birthday")>=0||m.indexOf("election")>=0)
+    return "business";
   if(m.indexOf("business")>=0||m.indexOf("shop")>=0||m.indexOf("job")>=0||
      m.indexOf("promoted")>=0||m.indexOf("bought a")>=0)return "business";
   return "village";
@@ -828,13 +840,13 @@ function ball(parent,r,color,x,y,z){
   m.position.set(x||0,y||0,z||0);m.castShadow=true;parent.add(m);return m;
 }
 const HOUSE_PLOTS=[[-13,-6],[-15,3],[-11,-13],[-4,-15],[4,-15],[12,-12],[15,-4],[16,5],
- [-19,-9],[-20,1],[-16,-17],[-7,-20],[2,-21],[10,-19],[19,-11],[21,-1],[-24,-3],[12,8.5],[-13,9],[19,8.5],
+ [-19,-9],[-20,1],[-25,-17],[-7,-20],[2,-21],[10,-19],[19,-11],[21,-1],[-26,2],[10,9],[-13,9],[21,9.5],
  [60,-39],[66,-53],[75,-39],[77,-53],[61,-59],[72,-60],[56,-52],[80,-45],
- [-46,38],[-70,40],[34,56],[48,56],
+ [-46,38],[-70,40],[30,48],[42,48],
  [138,-44],[146,-48],[164,-46],[172,-40],[140,-22],[148,-25],[164,-21],[174,-24],
- [138,-40],[174,-20],[148,-66],[168,-66],
+ [132,-32],[180,-30],[148,-66],[168,-66],
  [-138,64],[-146,70],[-164,68],[-172,60],[-140,44],[-148,40],[-164,42],[-174,48],
- [-138,60],[-174,70],[-150,88],[-166,88]];
+ [-132,52],[-180,78],[-150,88],[-166,88]];
 const WALLS=[0xc9a06c,0xf3e2c2,0xf7d9c4],ROOFS=[0x9a7b3f,0xc65a3a,0x4a6fa5];
 
 function buildHouse(level,seed){
@@ -973,7 +985,8 @@ function isClearGround(x,z){
   if(HOUSE_PLOTS.some(p=>Math.hypot(x-p[0],z-p[1])<4.6))return false;
   const built=[[16,-21],[-19,-15],[10,-27],[27,-15],[-27,-23],[32,-3],
     [-6,-26],[-13.5,-25],[37,-24],[38,4],[-25,25],[-14,23],[15,22.5],
-    [-33,23.5],[-38,-27],[155,-35],[-155,55]];
+    [-33,23.5],[-38,-27],[155,-35],[-155,55],[36,-12],[-30,-5],[8,24.5],
+    [-8,24.5],[20,22.5],[26,22.5],[22,-19.5],[3,22.5]];
   if(built.some(p=>Math.hypot(x-p[0],z-p[1])<8.5))return false;
   return true;
 }
@@ -1009,7 +1022,7 @@ function buildExpansion(){
   districtSign(43,9,"Market Street");
   stall(48,6.5,0,0xe4572e);stall(54.5,6.5,0,0x2e86ab);stall(61,6.5,0,0xf2b134);
   stall(48,20.5,Math.PI,0x06d6a0);stall(54.5,20.5,Math.PI,0xef476f);stall(61,20.5,Math.PI,0x9b5de5);
-  bigBuilding(44,25.5,Math.PI,7,3.6,5,0xfff3c4,0xe4572e);
+  bigBuilding(42,25.5,Math.PI,7,3.6,5,0xfff3c4,0xe4572e);
   bigBuilding(66,25.5,Math.PI,7,4,5,0xffe3ec,0x4361ee);
   benchAt(scene,50,11,.4);benchAt(scene,60,16,-2.6);
   const mPlaza=new THREE.Mesh(new THREE.CircleGeometry(7.5,30),texMat("stone",0xffffff,5,5));
@@ -1053,11 +1066,11 @@ function buildExpansion(){
     fenceRun(f[0]-f[2]/2,f[1]-f[3]/2,f[0]+f[2]/2,f[1]-f[3]/2);
     fenceRun(f[0]-f[2]/2,f[1]+f[3]/2,f[0]+f[2]/2,f[1]+f[3]/2);
   });
-  bigBuilding(-81,12,Math.PI/2,7,4.2,5.5,0xc65a3a,0x7a3b2e);
+  bigBuilding(-83,8,Math.PI/2,7,4.2,5.5,0xc65a3a,0x7a3b2e);
   for(let i=0;i<4;i++){const ch=box(scene,.55,.07,15,0x53c7e8,-42+i*5.4,.06,44.5);ch.castShadow=false;}
   footpath(-49,21,-64,20,1.8);footpath(-24,40,-34,42,1.8);
   /* Lake (south-west) with boats and reeds */
-  districtSign(-43,47,"Lake");
+  districtSign(-40,58,"Lake");
   const lakeSand=new THREE.Mesh(new THREE.CircleGeometry(20,40),texMat("sand",0xffffff,10,10));
   lakeSand.rotation.x=-Math.PI/2;lakeSand.position.set(-58,.02,64);lakeSand.receiveShadow=true;scene.add(lakeSand);
   const lake=new THREE.Mesh(new THREE.CircleGeometry(17.5,40),
@@ -1098,8 +1111,9 @@ function buildExpansion(){
   while(treePos.length<230&&guard++<9000){
     let x,z;
     if(treePos.length<110){x=-72+rand(-26,26);z=-38+rand(-24,24);}       // deep forest
-    else{const a=rand(0,6.28),r=rand(58,116);x=Math.cos(a)*r;z=Math.sin(a)*r*.88;}
+    else{const a=rand(0,6.28),r=rand(58,152);x=Math.cos(a)*r;z=Math.sin(a)*r*.88;}
     if(!clearOf(x,z))continue;
+    if(treePos.some(t=>Math.hypot(x-t[0],z-t[1])<3.4))continue;
     treePos.push([x,z,rand(.9,1.9)]);
   }
   const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.2,.32,2,7),
@@ -1129,7 +1143,7 @@ function buildExpansion(){
   const tufts=new THREE.InstancedMesh(new THREE.ConeGeometry(.3,.75,6),mat(0x4c9a44),520);
   let ti=0;guard=0;
   while(ti<520&&guard++<6000){
-    const a=rand(0,6.28),r=rand(9,118),x=Math.cos(a)*r,z=Math.sin(a)*r*.9;
+    const a=rand(0,6.28),r=rand(9,156),x=Math.cos(a)*r,z=Math.sin(a)*r*.9;
     if(!isClearGround(x,z))continue;
     dummy.position.set(x,.34,z);dummy.scale.setScalar(rand(.7,1.7));
     dummy.rotation.set(rand(-.12,.12),rand(0,3),rand(-.12,.12));
@@ -1138,7 +1152,7 @@ function buildExpansion(){
   scene.add(tufts);decorGroups.push(tufts);
   /* rocks */
   for(let i=0;i<36;i++){
-    const a=rand(0,6.28),r=rand(40,112);
+    const a=rand(0,6.28),r=rand(40,148);
     const rx=Math.cos(a)*r,rz=Math.sin(a)*r*.9;
     if(!isClearGround(rx,rz))continue;
     const rock=ball(scene,rand(.5,1.5),texMat("rock",0xffffff,1,1),rx,.3,rz);
@@ -1152,16 +1166,16 @@ function buildExpansion(){
    year 16+). The map physically grows: new land, roads, buildings,
    homes, shops, jobs and animals unlock with a construction phase. */
 const MAP_STAGES=[
- {stage:1,name:"Settlement",pop:0,x:0,z:2,zoom:190,fog:500,ground:1},
- {stage:2,name:"Town",pop:38,x:68,z:-46,zoom:230,fog:560,ground:1.18},
- {stage:3,name:"City District",pop:52,x:155,z:-35,zoom:315,fog:680,ground:1.58},
- {stage:4,name:"Twin City",pop:64,x:-155,z:55,zoom:395,fog:800,ground:1.98}];
+ {stage:1,name:"Settlement",pop:0,x:0,z:2,zoom:255,fog:660,ground:1.38},
+ {stage:2,name:"Town",pop:38,x:68,z:-46,zoom:305,fog:730,ground:1.58},
+ {stage:3,name:"City District",pop:52,x:155,z:-35,zoom:405,fog:880,ground:2.08},
+ {stage:4,name:"Twin City",pop:64,x:-155,z:55,zoom:505,fog:1040,ground:2.58}];
 function mapStageNow(){return clamp((S&&S.mapStage)||1,1,4);}
 function stageDef(n){return MAP_STAGES[clamp(n,1,4)-1];}
 function maxCamRadius(){return stageDef(mapStageNow()).zoom;}
 function mapBounds(){
   const s=mapStageNow();
-  return {hw:[135,155,215,245][s-1],hh:[112,122,140,155][s-1]};
+  return {hw:[182,208,278,322][s-1],hh:[152,168,188,208][s-1]};
 }
 function stageRequirementMet(next){
   const pop=aliveAgents().length;
@@ -1541,7 +1555,7 @@ function expansionScan(step){
 function buildWorld(){
   scene=new THREE.Scene();
   scene.fog=new THREE.Fog(0xa8d4f0,150,460);
-  camera=new THREE.PerspectiveCamera(50,1,.1,900);
+  camera=new THREE.PerspectiveCamera(50,1,.1,1500);
   const canvas=$("world");
   renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
@@ -1553,9 +1567,9 @@ function buildWorld(){
   sunLight=new THREE.DirectionalLight(0xfff2d8,1.25);
   sunLight.castShadow=true;
   sunLight.shadow.mapSize.set(1536,1536);
-  sunLight.shadow.camera.left=-125;sunLight.shadow.camera.right=125;
-  sunLight.shadow.camera.top=125;sunLight.shadow.camera.bottom=-125;
-  sunLight.shadow.camera.far=420;sunLight.shadow.bias=-.0006;
+  sunLight.shadow.camera.left=-175;sunLight.shadow.camera.right=175;
+  sunLight.shadow.camera.top=175;sunLight.shadow.camera.bottom=-175;
+  sunLight.shadow.camera.far=560;sunLight.shadow.bias=-.0006;
   scene.add(sunLight);scene.add(sunLight.target);
   const nightGlow=new THREE.PointLight(0xffc978,0,70);nightGlow.position.set(0,6,2);
   nightGlow.name="nightGlow";scene.add(nightGlow);
@@ -1565,10 +1579,10 @@ function buildWorld(){
   lampMat=new THREE.MeshStandardMaterial({color:0xfff3c4,emissive:0xffc93c,emissiveIntensity:0});
 
   // ground, plaza, paths
-  const ground=new THREE.Mesh(new THREE.CircleGeometry(128,56),texMat("grass",0xffffff,46,46));
+  const ground=new THREE.Mesh(new THREE.CircleGeometry(178,64),texMat("grass",0xffffff,64,64));
   ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
   groundMesh=ground;
-  const outer=new THREE.Mesh(new THREE.CircleGeometry(520,40),texMat("grass",0x9fc48a,90,90));
+  const outer=new THREE.Mesh(new THREE.CircleGeometry(760,40),texMat("grass",0x9fc48a,120,120));
   outer.rotation.x=-Math.PI/2;outer.position.y=-.12;scene.add(outer);
   plazaMat=texMat("stone",0xffffff,4,4).clone();
   const plaza=new THREE.Mesh(new THREE.CircleGeometry(7.5,36),plazaMat);
@@ -1576,7 +1590,9 @@ function buildWorld(){
   [[0,2,-6,-22],[0,2,10,-23],[0,2,16,-17],[0,2,-16,-11],[0,2,26,-11],
    [0,2,6,27],[6,32,-20,44],[-20,44,-43,50],[0,10,-24,10],[-24,10,-49,14],
    [6,10,43,11],[0,2,15,19],[15,19,34,20],[48,20,48,52],[-42,14,-42,-41],
-   [54,14,62,-20],[62,-20,68,-38],[-42,-50,-60,-38]].forEach(p=>{
+   [54,14,62,-20],[62,-20,68,-38],[-42,-50,-60,-38],
+   [26,-11,33,-9.5],[0,2,-26,-2],[0,10,8,20],[0,10,-8,20],
+   [15,19,20,17.5],[8,14,8,17]].forEach(p=>{
     const dx=p[2]-p[0],dz=p[3]-p[1],len=Math.hypot(dx,dz);
     const pm=texMat("dirt",0xffffff,1,Math.max(2,Math.round(len/4))).clone();pathMats.push(pm);
     const path=new THREE.Mesh(new THREE.PlaneGeometry(2.6,len),pm);
@@ -1591,20 +1607,20 @@ function buildWorld(){
   cyl(scene,1.5,1.6,.45,0x9b8b7a,-4.5,.22,-1,18); // sitting ring
 
   // river + banks + foam
-  const sand=new THREE.Mesh(new THREE.PlaneGeometry(280,10.5),texMat("sand",0xffffff,40,2));
+  const sand=new THREE.Mesh(new THREE.PlaneGeometry(420,10.5),texMat("sand",0xffffff,60,2));
   sand.rotation.x=-Math.PI/2;sand.position.set(0,.01,32);sand.receiveShadow=true;scene.add(sand);
   riverMat=new THREE.MeshStandardMaterial({map:canvasTex("water",TEX.water,36,2),
     color:0xbfe6ff,roughness:.22,transparent:true,opacity:.92});
-  riverMesh=new THREE.Mesh(new THREE.PlaneGeometry(280,7),riverMat);
+  riverMesh=new THREE.Mesh(new THREE.PlaneGeometry(420,7),riverMat);
   riverMesh.rotation.x=-Math.PI/2;riverMesh.position.set(0,.06,32);scene.add(riverMesh);
   for(let i=0;i<30;i++){
     const f=new THREE.Mesh(new THREE.PlaneGeometry(rand(1.6,3.4),.22),
       new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.5}));
-    f.rotation.x=-Math.PI/2;f.position.set(rand(-130,130),.1,32+rand(-2.4,2.4));
+    f.rotation.x=-Math.PI/2;f.position.set(rand(-190,190),.1,32+rand(-2.4,2.4));
     scene.add(f);foamStrips.push(f);
   }
   for(let i=0;i<46;i++){
-    const sx=rand(-128,128),sz=32+(i%2?4.6:-4.6)+rand(-.5,.5);
+    const sx=rand(-190,190),sz=32+(i%2?4.6:-4.6)+rand(-.5,.5);
     const st=ball(scene,rand(.28,.7),texMat("rock",0xffffff,1,1),sx,.16,sz);
     st.scale.y=.55;st.rotation.y=rand(0,3);
   }
@@ -1627,8 +1643,9 @@ function buildWorld(){
   const treePos=[];
   let guard=0;
   while(treePos.length<150&&guard++<6000){
-    const a=rand(0,6.28),r=rand(17,74),x=Math.cos(a)*r,z=Math.sin(a)*r*.92;
+    const a=rand(0,6.28),r=rand(17,104),x=Math.cos(a)*r,z=Math.sin(a)*r*.92;
     if(!isClearGround(x,z))continue;
+    if(treePos.some(t=>Math.hypot(x-t[0],z-t[1])<3.2))continue;
     treePos.push([x,z,rand(.8,1.5)]);
   }
   const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.17,.27,1.7,7),mat(0x6b4423),treePos.length);
@@ -1648,7 +1665,7 @@ function buildWorld(){
     const fl=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,7,6),mat(col),150);
     for(let i=0;i<150;i++){const a=rand(0,6.28),r=rand(8,105);
       dummy.position.set(Math.cos(a)*r,.16,Math.sin(a)*r*.9);
-      if(!isClearGround(dummy.position.x,dummy.position.z))dummy.position.set(-70+rand(-8,8),.16,-30+rand(-8,8));
+      if(!isClearGround(dummy.position.x,dummy.position.z))dummy.position.y=-2;
       dummy.scale.setScalar(rand(.7,1.5));dummy.rotation.set(0,0,0);
       dummy.updateMatrix();fl.setMatrixAt(i,dummy.matrix);}
     scene.add(fl);decorGroups.push(fl);
@@ -1922,6 +1939,46 @@ function buildWorld(){
   box(scene,.55,.12,.14,0x38a3c8,6.55,1.12,-3.5);
   cyl(scene,.55,.65,.4,0x9b8b7a,6.8,.2,-3.5,12);
 
+  // Village Bank: strong building, sign band, columns, queue rails
+  specials.bank=bigBuilding(36,-12,-.35,7.2,4.1,5.2,0xe8f4ff,0x14532d);
+  const bankSign=new THREE.Group();bankSign.position.set(34.2,3.25,-9.35);
+  bankSign.rotation.y=-.35;scene.add(bankSign);
+  box(bankSign,4.6,.78,.14,0x14532d,0,0,0);
+  box(bankSign,.16,.58,.16,0xffc93c,-1.7,0,.1);
+  box(bankSign,1.15,.16,.16,0xffc93c,-1.7,.22,.1);
+  box(bankSign,1.15,.16,.16,0xffc93c,-1.7,-.22,.1);
+  specials.bankSign=bankSign;
+  for(let i=0;i<4;i++)cyl(scene,.16,.2,3.2,0xffffff,33.2+i*1.85,1.6,-9.1-(i%2)*.25,9);
+  // temple: small shrine, bell, steps, lamps
+  const templeG=new THREE.Group();templeG.position.set(-30,0,-5);templeG.rotation.y=.45;scene.add(templeG);
+  box(templeG,4.6,.35,4.2,0xd8cba8,0,.18,0);
+  box(templeG,3.4,2.3,3,0xfff3c4,0,1.45,-.3);
+  cone(templeG,2.7,2.1,0xe4572e,0,3.65,-.3,4).rotation.y=Math.PI/4;
+  box(templeG,1.1,1.6,.12,0x7a4a26,0,1.05,1.24);
+  ball(templeG,.34,0xffc93c,0,2.15,1.45);
+  cyl(templeG,.05,.05,3.6,0x6b4423,2.6,1.8,1.4,7);
+  ball(templeG,.28,lampMat,2.6,3.75,1.4).castShadow=false;
+  specials.temple=templeG;
+  // post office, salon, tailor/tea signs and garbage bins
+  specials.postoffice=shopBuilding(8,24.5,Math.PI,0xd90429,0xffffff);
+  specials.salon=shopBuilding(-8,24.5,Math.PI,0x9b5de5,0xffc93c);
+  [[5,8],[15,16],[-8,4],[24,10],[48,12],[0,-10]].forEach(pt=>{
+    cyl(scene,.34,.28,.78,0x2f7d3c,pt[0],.39,pt[1],10);
+    cyl(scene,.38,.38,.1,0x14532d,pt[0],.82,pt[1],10);});
+  // clothes drying line near homes, ironing/board hint, newspaper box
+  [[-17,7],[18,12],[-2,-18]].forEach(pt=>{
+    cyl(scene,.05,.05,2.1,0x6b4423,pt[0]-1.6,1.05,pt[1],6);
+    cyl(scene,.05,.05,2.1,0x6b4423,pt[0]+1.6,1.05,pt[1],6);
+    box(scene,3.3,.045,.045,0xffffff,pt[0],2.02,pt[1]);
+    [0xef476f,0x38e1ff,0xffd166,0xa7d7a0].forEach((c,i)=>
+      box(scene,.58,.78,.05,c,pt[0]-1.15+i*.76,1.58,pt[1]));});
+  box(scene,.72,.95,.5,0x118ab2,3.2,.48,16.8);
+  districtSign(31,-6.5,"Village Bank");
+  districtSign(-24.5,-1,"Temple");
+  districtSign(8,18.8,"Post Office");
+  districtSign(-8,18.8,"Hair Salon");
+  districtSign(20,16.8,"Tea Stall");
+  districtSign(11.5,16.8,"Bus Stop");
   const festG=new THREE.Group();festG.position.set(0,0,2);scene.add(festG);
   for(let i=0;i<8;i++){
     const a=i/8*Math.PI*2,x=Math.cos(a)*7,z=Math.sin(a)*7;
@@ -2579,11 +2636,10 @@ function chooseTarget(a){
   }
   if(isSleepTime(a)){
     a.sleeping=true;a.inside="home";
-    const bed=typeof homeInsidePos==="function"?
-      homeInsidePos(a,a.id%2?"bed":"bed2"):homePos(a);
+    const bed=typeof sleepPos==="function"?sleepPos(a):homePos(a);
     a.tx=bed.x;a.tz=bed.z;
-    a.doing=isNightShift(a)?"is sleeping in bed at home after night duty":
-      "is sleeping in bed at home";
+    a.doing=(isNightShift(a)?"is sleeping after night duty, ":"is sleeping ")+
+      (a.sleepLabel||"alone in own bed");
     setActivity(a,"homes",a.doing,"sleep");return;
   }
   a.sleeping=false;
@@ -2594,6 +2650,7 @@ function chooseTarget(a){
     a.doing="is asking for help with dignity; neighbours bring food";
     setActivity(a,"market",a.doing,"help");return;
   }
+  if(typeof dailyLifeTarget==="function"&&dailyLifeTarget(a,h))return;
   if(typeof isRaining==="function"&&isRaining()&&a.injuredUntil<=simNow){
     const childPlay=age>=5&&age<13&&chance(.22);
     if(childPlay){zone="playground";doing="is playing happily in the rain";}
@@ -2616,7 +2673,10 @@ function chooseTarget(a){
     doing="is sick and resting"+(zone==="clinic"?" at the clinic":" at home");}
   else if(a.communityUntil>simNow){zone=chance(.6)?"square":"farm";
     doing="is doing community work for the village";}
-  else if(h>=6&&h<7.5){zone="homes";doing="is washing and having breakfast";}
+  else if(h>=6&&h<7.5){zone="homes";const sp=byId[a.spouseId]||byId[a.datingId];
+    doing=sp&&sp.alive&&sp.homePlot===a.homePlot?
+      "is waking up, washing and having breakfast together with "+sp.name:
+      "is washing and having breakfast";}
   else if(h>=13&&h<14){zone=chance(.5)?"homes":"shops";doing="is having lunch";}
   else if(h>=17&&h<20){
     zone=a.homePlot>=44?pick(["twinpark","twinshops","twincity","square"]):
@@ -2681,7 +2741,7 @@ function chooseTarget(a){
     setActivity(a,"homes",act[1],act[2]);
     return;
   }
-  if(["school","college","clinic","shops","police","hall","cityschool","cityhospital","cityshops","twinschool","twinshops"].indexOf(zone)>=0)
+  if(["school","college","clinic","shops","police","hall","bank","temple","postoffice","salon","tailor","cityschool","cityhospital","cityshops","twinschool","twinshops"].indexOf(zone)>=0)
     a.inside=zone;
   const z=ZONES[zone]||ZONES.square;
   const spot=activitySpot(a,zone,doing);
@@ -2714,7 +2774,9 @@ function updatePeople(dt){
         if(a.talkText&&a.talkUntil<=simNow)a.talkText="";
       }
     }
-    if(a._label)a._label.visible=showNames||a.id===selectedId||a.id===followId;
+    if(a._label)a._label.visible=(showNames&&camTarget&&
+      Math.hypot(a.x-camTarget.x,a.z-camTarget.z)<55)||
+      a.id===selectedId||a.id===followId;
     if(a._ring)a._ring.visible=a.id===selectedId||a.id===followId;
     if(a._belly){a._belly.visible=a.pregnant>0;
       if(a.pregnant>0){const s=.55+a.pregnant*.75;a._belly.scale.set(s,s*.9,s*.8);}}
@@ -2800,6 +2862,14 @@ function updatePeople(dt){
         a._head.rotation.y=Math.sin(t*.8)*.5;}
       else if(k==="bath"||k==="toilet"){a._armL.rotation.x=-.35;
         a._armR.rotation.x=-.35+Math.sin(t*2)*.18;}
+      else if(k==="phone"){a._armR.rotation.x=-2.35;a._armR.rotation.z=-.55;
+        a._armL.rotation.x=-.35;if(a._head)a._head.rotation.z=.16;}
+      else if(k==="news"){a._armL.rotation.x=-1.05;a._armR.rotation.x=-1.05;
+        if(a._head)a._head.rotation.x=.28;}
+      else if(k==="iron"){a._armR.rotation.x=-.95+Math.sin(t*2.8)*.42;
+        a._armL.rotation.x=-.7;}
+      else if(k==="bank"||k==="queue"){a._armR.rotation.x=-.8+Math.sin(t*1.6)*.14;
+        a._armL.rotation.x=-.65;}
     }
     if(a._reactUntil>simNow){
       if(a._reactType==="celebrate"||a._reactType==="panic"){
@@ -3171,8 +3241,9 @@ function marry(a,b){
   if(!isAdult(a)||!isAdult(b)||related(a,b))return;
   if(a.spouseId||b.spouseId)return;
   a.datingId=null;b.datingId=null;endAffair(a,b);
-  a.spouseId=b.id;b.spouseId=a.id;
-  b.homePlot=a.homePlot;
+  a.spouseId=b.id;b.spouseId=a.id;a.cohabiting=b.cohabiting=true;
+  b.homePlot=a.homePlot;b.lodger=false;b.residentType="family";
+  (S.pets||[]).forEach(p=>{if(p.ownerId===b.id)p.homePlot=a.homePlot;});
   S.stats.marriages++;
   remember(a,"I married "+b.name+". It was the happiest day of my life.");
   remember(b,"I married "+a.name+". It was the happiest day of my life.");
@@ -3294,7 +3365,8 @@ const SHOP_DEFS=[
  {type:"pharmacy",name:"Village Pharmacy",x:22,z:-17,price:16,unlock:"shop_pharmacy"}];
 const SALARY_BASE={Doctor:620,Judge:640,"Police Officer":430,Soldier:410,Teacher:380,Nurse:400,
  Engineer:520,Coder:540,Scientist:500,Leader:560,Trader:420,Shopkeeper:360,Driver:330,
- Mechanic:350,"Office Worker":400,Electrician:390,Plumber:360,Farmer:300,Builder:340};
+ Mechanic:350,"Office Worker":400,Electrician:390,Plumber:360,Farmer:300,Builder:340,
+ "Bank Manager":560,"Bank Clerk":390,Postman:330,Barber:320,Sweeper:280,Priest:300,Tailor:340,Cook:330,Baker:340};
 function isAdult(a){return a&&a.alive&&a.age>=18;}
 function isJailed(a){return a&&a.inJail&&a.jailUntil>simNow;}
 function related(a,b){
@@ -3384,7 +3456,9 @@ function ensureRoles(){
   const pop=aliveAgents().length;
   const needed=[["Police Officer",pop>45?2:1],["Judge",1],["Soldier",2],
     ["Electrician",1],["Plumber",1],["Nurse",1],["Mechanic",1],["Driver",1],
-    ["Farmer",2],["Teacher",pop>45?2:1],["Doctor",1],["Shopkeeper",1]];
+    ["Farmer",2],["Teacher",pop>45?2:1],["Doctor",1],["Shopkeeper",1],
+    ["Bank Manager",1],["Bank Clerk",1],["Postman",1],["Barber",1],
+    ["Sweeper",1],["Priest",1]];
   needed.forEach(([job,count])=>{
     let have=aliveAgents().filter(a=>a.job===job&&a.age>=18).length;
     while(have<count){
@@ -3405,6 +3479,11 @@ function startDating(a,b){
   if(!isAdult(a)||!isAdult(b)||related(a,b))return false;
   if(a.spouseId||b.spouseId||a.datingId||b.datingId||isJailed(a)||isJailed(b))return false;
   a.datingId=b.id;b.datingId=a.id;
+  if((a.love[b.id]||0)>58||chance(.35)){
+    a.cohabiting=b.cohabiting=true;b.homePlot=a.homePlot;
+    remember(a,b.name+" moved in with me. We share a home and sleep in the same room.");
+    remember(b,"I moved in with "+a.name+". We share a home now.");
+  }
   remember(a,"I started dating "+b.name+".");
   remember(b,"I started dating "+a.name+".");
   if(!catchingUp)logEvent(a.name+" and "+b.name+" are now dating. Their friends are happy for them.","love");
@@ -3413,6 +3492,10 @@ function startDating(a,b){
 function breakup(a,b,reason){
   if(a.datingId===b.id)a.datingId=null;
   if(b.datingId===a.id)b.datingId=null;
+  if(a.cohabiting||b.cohabiting){
+    a.cohabiting=b.cohabiting=false;
+    if(b.homePlot===a.homePlot)b.homePlot=vacantHomePlot();
+  }
   if(a.exIds.indexOf(b.id)<0)a.exIds.push(b.id);
   if(b.exIds.indexOf(a.id)<0)b.exIds.push(a.id);
   a.love[b.id]=Math.min(a.love[b.id]||0,18);b.love[a.id]=Math.min(b.love[a.id]||0,18);
@@ -3426,7 +3509,8 @@ function divorce(a,b,reason){
   a.spouseId=null;b.spouseId=null;
   if(a.exIds.indexOf(b.id)<0)a.exIds.push(b.id);
   if(b.exIds.indexOf(a.id)<0)b.exIds.push(a.id);
-  b.homePlot=irand(0,19);
+  b.homePlot=typeof vacantHomePlot==="function"?vacantHomePlot():irand(0,19);
+  b.cohabiting=false;a.cohabiting=false;b.residentType="family";
   a.trust=clamp(a.trust-30,0,100);b.trust=clamp(b.trust-30,0,100);
   a.mood=clamp(a.mood-30,0,100);b.mood=clamp(b.mood-30,0,100);
   S.stats.divorces=(S.stats.divorces||0)+1;
@@ -3567,7 +3651,7 @@ function routineStatus(a){
   const h=hourNow();
   if(a.bathroomUntil>simNow)return a.bathroomKind==="bath"?"Taking a bath (privacy screen)":"In the bathroom";
   if(a.inJail)return "In jail";
-  if(a.sleeping||isSleepTime(a))return isNightShift(a)?"Sleeping after night duty":"Sleeping";
+  if(a.sleeping||isSleepTime(a))return "Sleeping "+sleepArrangement(a).label;
   if(a.injuredUntil>simNow)return "Resting in hospital";
   if(a.sick)return "Resting (sick)";
   if(h>=6&&h<7.5)return "Washing and breakfast";
@@ -3928,12 +4012,13 @@ function economyScan(step){
     if(a.employed&&!isJailed(a)){
       const pay=salaryFor(a)*yearFrac*(a.education>=4?1.35:a.education>=2?1.12:1);
       const tax=pay*.08;
-      a.coins+=pay-tax;S.villageFund+=tax;
+      earnCoins(a,pay-tax,a.job==="Farmer"?"Crop and farm income":
+        a.job==="Shopkeeper"||a.job==="Trader"?"Shop profit":a.job+" salary",.58);
+      S.villageFund+=tax;
       // living cost + electricity/water bills, all in-world coins
       const bills=(150+(S.power&&S.power.level>70?26:10)+(S.water&&S.water.level>70?18:7))*yearFrac;
-      a.coins-=bills;S.villageFund+=bills*.22;
-      if(a.coins<0){a.debt+=-a.coins;a.coins=0;}
-      if(a.debt>0){const repay=Math.min(a.debt,pay*.18);a.debt-=repay;a.coins-=repay*.4;}
+      spendCoins(a,bills,"Food, electricity and water bills");
+      S.villageFund+=bills*.22;
     }
     // promotion by ambition, intelligence and education
     if(a.employed&&a.jobLevel<5&&
@@ -3962,12 +4047,14 @@ function economyScan(step){
       const shop=pick(openShops),customer=pick(customers);
       const price=Math.round(shop.price*(S.eco&&S.eco.food<22&&shop.type==="grocery"?1.45:1));
       if(customer.coins>=price){
-        customer.coins-=price;shop.stock--;shop.profit+=price;
+        spendCoins(customer,price,"Shopping at "+shop.name);
+        shop.stock--;shop.profit+=price;
         const owner=byId[shop.ownerId];
-        if(owner&&owner.alive)owner.coins+=price*.82;
+        if(owner&&owner.alive)earnCoins(owner,price*.82,"Shop profit from "+shop.name,.65);
         S.villageFund+=price*.18;
         customer.mood=clamp(customer.mood+3,0,100);
-        setDuty(customer,shop.x,shop.z+2.6,"is shopping at "+shop.name,14);
+        setDuty(customer,shop.x,shop.z+2.6,
+          "is bargaining kindly and shopping with bags at "+shop.name,14);
         if(shop.stock<18){
           const restockCost=70;
           if(owner&&owner.coins>=restockCost){owner.coins-=restockCost;shop.stock+=65;}
@@ -4004,10 +4091,7 @@ function economyScan(step){
     const demand=.75+(S.power?S.power.level/220:0)+(S.eco?S.eco.food/260:0);
     const result=Math.round((rand(-55,105)*demand)+(biz.level*16));
     biz.capital+=result;biz.profit+=result;
-    if(result>0){owner.coins+=result*.55;
-      if(owner.debt>0){const repay=Math.min(owner.debt,result*.3);
-        owner.debt-=repay;S.villageFund+=repay;}
-    }
+    if(result>0){earnCoins(owner,result*.55,"Business profit from "+biz.name,.65);}
     if(biz.capital>650&&biz.level<4){
       biz.level++;biz.capital-=260;
       const worker=adults.find(a=>!a.employed);
@@ -4188,7 +4272,7 @@ function ecoScan(step){
     const farmers=aliveAgents().filter(a=>a.job==="Farmer"&&a.employed);
     const harvest=Math.round(34+farmers.length*7+eco.forest*.22);
     eco.food=clamp(eco.food+harvest,0,220);
-    farmers.forEach(f=>{f.coins+=26;f.mood=clamp(f.mood+8,0,100);});
+    farmers.forEach(f=>{earnCoins(f,26,"Harvest crop sale",.6);f.mood=clamp(f.mood+8,0,100);});
     setMovieFocus(-56,16,"Harvest time in the fields");
     if(!catchingUp)logEvent("Harvest time! Farmers collected crops from the fields. "+
       "Food supply is now "+Math.round(eco.food)+" and crop prices are fair.","big");
@@ -4216,7 +4300,7 @@ function ecoScan(step){
   if(chance(1-Math.exp(-2.2*yearFrac))){
     const income=Math.round(eco.animals.cow*1.4+eco.animals.chicken*.35+eco.animals.goat*.8);
     const farmers=aliveAgents().filter(a=>a.job==="Farmer"||a.job==="Gardener");
-    if(farmers.length){const f=pick(farmers);f.coins+=income;eco.food=clamp(eco.food+4,0,220);
+    if(farmers.length){const f=pick(farmers);earnCoins(f,income,"Milk and eggs sale",.6);eco.food=clamp(eco.food+4,0,220);
       if(!catchingUp&&chance(.22))logEvent("Milk and eggs from village animals gave "+
         f.name+" "+income+" coins and fresh food for families.","");}
   }
@@ -4414,6 +4498,9 @@ function tickSim(dt){
     protestScan(step);
     disasterScanNew(step);
     familyCareScan(step);
+    householdScan(step);
+    bankScan(step);
+    dailyLifeScan(step);
     economyScan(step);
     expansionScan(step);
     utilityScan(step);
@@ -4532,7 +4619,7 @@ function adoptChild(child,parentA,parentB,force){
   if(child.adoptedBy.length&&!force)return false;
   const parents=[parentA,parentB].filter(Boolean);
   child.adoptedBy=parents.map(p=>p.id);
-  child.homePlot=parentA.homePlot;child.homeless=false;child.beggar=false;
+  child.homePlot=parentA.homePlot;child.homeless=false;child.beggar=false;child.residentType="family";
   parents.forEach(p=>{if(p.children.indexOf(child.id)<0)p.children.push(child.id);
     remember(p,"We adopted "+child.name+". "+child.name+" is our own child now, with full love.");});
   remember(child,parents.map(p=>p.name).join(" and ")+" adopted me and gave me a loving home.");
@@ -4574,7 +4661,8 @@ function familyCareScan(step){
       const donors=alive.filter(a=>a.id!==b.id&&isAdult(a)&&a.coins>45&&a.traits.kindness>45);
       if(donors.length){
         const d=pick(donors),gift=irand(8,30);
-        d.coins-=gift;b.coins+=gift;b.mood=clamp(b.mood+12,0,100);
+        spendCoins(d,gift,"Donation help");earnCoins(b,gift,"Donation help",.35);
+        b.mood=clamp(b.mood+12,0,100);
         b.health=clamp(b.health+5,0,100);
         remember(b,d.name+" helped me with food and coins in my hard time.");
         remember(d,"I helped "+b.name+" in a hard time. Kindness is our duty.");
@@ -4586,7 +4674,8 @@ function familyCareScan(step){
     }
     // shelter / job help ends begging
     if(b.coins>85||b.employed){
-      b.beggar=false;b.homeless=false;
+      b.beggar=false;b.homeless=false;b.sheltered=true;
+      b.homePlot=vacantHomePlot();b.residentType="sheltered";
       if(!b.employed){b.employed=true;b.job=chooseJob(b);}
       remember(b,"With everyone's help I found shelter and work again.");
       if(!catchingUp)logEvent(b.name+" has found shelter and work again with the village's help. "+
@@ -4756,21 +4845,37 @@ function homePlotPos(a){
 }
 function homeInsidePos(a,spot){
   const h=homePlotPos(a);
-  const local={bed:[-1.05,-.75],bed2:[.95,-.75],kitchen:[1.05,.75],
+  const local={bed:[-1.35,-.75],bed2:[-.72,-.75],doubleL:[-1.35,-.75],
+    doubleR:[-.72,-.75],single:[.95,-.75],childbed:[1.35,-1.15],
+    elderbed:[.95,-.75],guest:[ -.95,.8],kitchen:[1.05,.75],
     sofa:[-.95,.8],bath:[1.3,-.55],toilet:[1.3,.15],door:[0,2.6],
     dining:[.15,.85],desk:[-1.35,-.1],wash:[2.35,1.5],sweep:[0,.2],
-    queue:[.55,-.1]}[spot]||[0,0];
+    iron:[-.2,.15],phone:[.45,.65],news:[-.55,.85],petbed:[1.65,1.25],
+    petbowl:[2.05,.75],queue:[.55,-.1]}[spot]||[0,0];
   const c=Math.cos(h.rot),s=Math.sin(h.rot);
   return {x:h.x+local[0]*c+local[1]*s,z:h.z-local[0]*s+local[1]*c,idx:h.idx};
 }
 function furnitureSet(parent,kind){
   const g=new THREE.Group();parent.add(g);
   if(kind==="home"){
-    // bedroom beds, kitchen counter+stove, sofa+TV, bathroom tub
-    [[-1.05,-.75],[.95,-.75]].forEach(p=>{
-      box(g,.95,.32,1.7,0x8a5a33,p[0],.22,p[1]);
-      box(g,.88,.16,1.6,0x7fb2e5,p[0],.45,p[1]);
-      box(g,.6,.14,.42,0xffffff,p[0],.55,p[1]-.55);});
+    // double bed for a couple, single/elder bed, small child bed
+    box(g,1.55,.34,1.78,0x7a4a26,-1.03,.22,-.75);
+    box(g,1.46,.18,1.68,0xef8fb5,-1.03,.46,-.75);
+    box(g,1.42,.12,1.05,0x7fb2e5,-1.03,.52,-.42); // shared blanket
+    box(g,.55,.14,.42,0xffffff,-1.35,.58,-1.32);
+    box(g,.55,.14,.42,0xffffff,-.72,.58,-1.32);
+    box(g,.92,.32,1.7,0x8a5a33,.95,.22,-.75);
+    box(g,.85,.16,1.6,0xa7d7a0,.95,.45,-.75);
+    box(g,.58,.14,.42,0xffffff,.95,.55,-1.3);
+    box(g,.68,.28,1.18,0xb08954,1.38,.18,-1.12);
+    box(g,.62,.13,1.08,0xffd166,1.38,.38,-1.12);
+    box(g,.42,.12,.34,0xffffff,1.38,.47,-1.48);
+    // pet corner: separate pet bed/house, food bowl and water bowl
+    box(g,.78,.16,.62,0x8a5a33,1.62,.1,1.28);
+    box(g,.68,.12,.52,0xef476f,1.62,.22,1.28);
+    const petRoof=cone(g,.62,.42,0x9d4edd,1.62,.62,1.42,4);petRoof.rotation.y=Math.PI/4;
+    cyl(g,.2,.15,.12,0xe4572e,2.08,.08,.72,12);
+    cyl(g,.18,.14,.11,0x38bdf8,2.08,.08,1.08,12);
     box(g,1.5,.85,.65,0xd8cfc0,1.05,.43,1.05);
     box(g,.62,.75,.62,0x475569,1.45,.38,.35);
     cyl(g,.2,.2,.06,0x222222,1.45,.79,.35,12);
@@ -4810,6 +4915,20 @@ function furnitureSet(parent,kind){
       box(g,.85,.15,1.75,0xffffff,p[0],.55,p[1]);
       box(g,.6,.13,.4,0xffffff,p[0],.66,p[1]-.65);});
     box(g,2.8,.8,.6,0xe2e8f0,0,.4,1.55);
+  }else if(kind==="bank"){
+    for(let i=0;i<3;i++){box(g,1.7,.95,.75,0x14532d,-1.9+i*1.9,.48,-.7);
+      box(g,.72,.5,.06,0x111827,-1.9+i*1.9,1.18,-.95);
+      box(g,.55,.08,.4,0xffd166,-1.9+i*1.9,1.0,-.35);}
+    box(g,3.8,1.25,.12,0xd9f99d,0,1.45,-1.75);
+    for(let i=0;i<5;i++)cyl(g,.05,.05,.95,0x64748b,-2+i, .48,1.25,6);
+    box(g,4.2,.07,.07,0x64748b,0,.95,1.25); // customer queue rail
+    box(g,1.15,1.7,.65,0x475569,2.35,.85,-1.15); // safe/vault
+    cyl(g,.3,.3,.1,0xffc93c,2.35,.95,-.78,16).rotation.x=Math.PI/2;
+  }else if(kind==="temple"){
+    box(g,2.2,.65,1.2,0xfff3c4,0,.34,-1.15);
+    ball(g,.42,0xffc93c,0,1.15,-1.15);
+    for(let i=0;i<5;i++)ball(g,.13,lampMat,-1.2+i*.6,.72,-.35).castShadow=false;
+    box(g,3.4,.12,1.5,0xef476f,0,.07,.75);
   }else{ // office / police / college desks
     for(let i=0;i<4;i++){box(g,1.25,.75,.7,0x9a7b4f,-1.9+i*1.28,.42,-.5);
       box(g,.62,.45,.06,0x222222,-1.9+i*1.28,1.02,-.68);
@@ -4835,7 +4954,9 @@ function buildInteriorsAndWeather(){
     ["office",27,-15,-.35,"Police Station"],["office",10,-27,-.1,"Town Hall"],
     ["classroom",140,-52,0,"City School"],["hospital",172,-52,0,"City Hospital"],
     ["shop",155,-19,0,"City Shops"],["classroom",-170,38,0,"Twin City School"],
-    ["shop",-150,76,0,"Twin City Shops"]];
+    ["shop",-150,76,0,"Twin City Shops"],["bank",36,-12,-.35,"Village Bank"],
+    ["temple",-30,-5,.45,"Temple"],["office",8,24.5,Math.PI,"Post Office"],
+    ["shop",-8,24.5,Math.PI,"Hair Salon"]];
   rooms.forEach(r=>{
     const holder=new THREE.Group();holder.position.set(r[1],.08,r[2]);
     holder.rotation.y=r[3];holder.visible=false;scene.add(holder);
@@ -4914,11 +5035,13 @@ function updateInteriorsWeather(dt){
       }
     }else if(u.label){
       const key={School:"schoolMain",College:"college",Clinic:"clinic",
-        Shops:"shop_grocery","Police Station":"police","Town Hall":"hall"}[u.label];
+        Shops:"shop_grocery","Police Station":"police","Town Hall":"hall",
+        "Village Bank":"bank",Temple:"temple","Post Office":"postoffice",
+        "Hair Salon":"salon"}[u.label];
       // dollhouse cutaway for main village buildings (solid walls would
       // otherwise hide the rooms); school main block has no specials key
       if(key&&specials[key]&&
-         (S.unlocked.indexOf(key)>=0||key==="college"||key==="schoolMain"||key==="shop_grocery"))
+         (S.unlocked.indexOf(key)>=0||["college","schoolMain","shop_grocery","bank","temple","postoffice","salon"].indexOf(key)>=0))
         specials[key].visible=!show;
     }
   });
@@ -4977,6 +5100,14 @@ function tourStops(){
   const homePerson=alive.find(a=>a.inside==="home")||alive[0];
   if(homePerson){const hp=homePlotPos(homePerson);
     add("home",hp.x,hp.z,20,"Inside a home: "+homePerson.name+" "+homePerson.doing+".");}
+  add("bank",36,-10,34,placeSummary("bank"));
+  const pet=(S.pets||[]).find(p=>p.alive);
+  if(pet)add("pet",pet.x,pet.z,22,"Pet life: "+petLabel(pet)+". It has its own bed and food bowl.");
+  const rich=alive.filter(a=>a.age>=18).sort((x,y)=>incomeProfile(y).monthly-incomeProfile(x).monthly)[0];
+  if(rich)add("income",rich.x,rich.z,24,rich.name+" earns about "+
+    incomeProfile(rich).monthly+" coins a month from "+incomeProfile(rich).source+".");
+  add("temple",-30,-3,30,placeSummary("temple"));
+  add("busstop",8,18,28,placeSummary("busstop"));
   add("market",55,13.5,40,placeSummary("market"));
   add("school",-6,-24,34,placeSummary("school"));
   add("police",26,-13,32,placeSummary("police"));
@@ -5037,6 +5168,9 @@ const PLACES={
   forest:{label:"Forest",x:-72,z:-36,r:24},mountain:{label:"Mountain Path",x:70,z:-66,r:22},
   newtown:{label:"Riverside Town",x:68,z:-46,r:22},busstop:{label:"Bus Stop",x:8,z:18,r:10},
   road:{label:"Highway",x:82,z:0,r:18},
+  bank:{label:"Village Bank",x:36,z:-10,r:13},temple:{label:"Temple",x:-30,z:-3,r:12},
+  postoffice:{label:"Post Office",x:8,z:22,r:11},salon:{label:"Hair Salon",x:-8,z:22,r:11},
+  tailor:{label:"Tailor Shop",x:26,z:20,r:11},teastall:{label:"Tea Stall",x:20,z:18,r:11},
   city:{label:"City District",x:155,z:-35,r:34},cityschool:{label:"City School",x:140,z:-50,r:15},
   cityhospital:{label:"City Hospital",x:172,z:-50,r:15},cityshops:{label:"City Shops",x:155,z:-17,r:15},
   citypark:{label:"City Park",x:138,z:-27,r:15},twincity:{label:"Twin City",x:-155,z:55,r:34},
@@ -5051,6 +5185,10 @@ function setActivity(a,placeKey,text,kind){
 }
 function activityKindFor(a,text){
   const t=String(text||a.doing||"").toLowerCase();
+  if(/phone|message/.test(t))return "phone";
+  if(/newspaper|radio|tv news/.test(t))return "news";
+  if(/iron/.test(t))return "iron";
+  if(/bank|deposit|withdraw|loan|emi/.test(t))return "bank";
   if(/bath/.test(t))return "bath";
   if(/bathroom|toilet/.test(t))return "toilet";
   if(/teach/.test(t))return "teaching";
@@ -5083,7 +5221,9 @@ function placeKeyForLabel(label){
   const map={School:"school",College:"college",Clinic:"clinic",Shops:"shops",
     "Police Station":"police","Town Hall":"hall","City School":"cityschool",
     "City Hospital":"cityhospital","City Shops":"cityshops",
-    "Twin City School":"twinschool","Twin City Shops":"twinshops"};
+    "Twin City School":"twinschool","Twin City Shops":"twinshops",
+    "Village Bank":"bank",Temple:"temple","Post Office":"postoffice",
+    "Hair Salon":"salon"};
   return map[label]||nearestPlaceKey(0,0,1e9)||"square";
 }
 function peopleAtPlace(key){
@@ -5149,7 +5289,14 @@ function placeStatus(key,people){
     case "hall":return "Town Hall office work: leader and office workers plan village work, taxes, roads and help for families.";
     case "square":return S.festival&&simNow<S.festival.until?"Festival in the square: music, lights, food stalls and everyone celebrating together.":
       "Village Square is the meeting place: neighbours talk, elders sit, children pass through, prayer and evening gathering happen here.";
-    case "homes":return "Inside homes: cooking, eating together, studying, TV, washing clothes, bath and toilet with privacy, then sleep in bed at night.";
+    case "homes":{
+      const sel=selectedId?byId[selectedId]:null;
+      const res=sel?householdOf(sel):[];
+      const pets=sel?petsOfHouse(sel.homePlot):[];
+      return "Inside homes: cooking and eating together, homework, phone calls, TV/news/radio, washing, drying and ironing clothes, bath/toilet with privacy. "+
+      (sel?householdLabel(sel)+": "+res.map(a=>a.name+" ("+residentRole(a,res[0])+")").join(", ")+". "+
+      (isNight()?"Sleeping now: "+res.map(a=>a.name+" "+sleepArrangement(a).label).join("; ")+". ":"")+
+      (pets.length?"Pet: "+pets.map(petLabel).join("; ")+".":"No pet in this house."):"");}
     case "graveyard":return "Quiet and respectful. Families visit graves, place flowers and remember loved ones.";
     case "playground":return "Children are playing, running and laughing. Elders watch from benches.";
     case "army":return "Soldiers are on duty: guarding, training and ready to help in flood, fire or disaster.";
@@ -5158,12 +5305,29 @@ function placeStatus(key,people){
     case "forest":return "Forest is alive with birds and deer. People plant trees and collect only what they need.";
     case "city":case "twincity":return "City life: tall buildings, school, hospital, shops, park, vehicles on roads and families in homes.";
     case "citypark":case "twinpark":return "Park time: walking, yoga, children playing and families sitting on benches.";
+    case "bank":{
+      const staff=people.filter(a=>a.job==="Bank Manager"||a.job==="Bank Clerk");
+      const deposits=S.bank?Math.round(S.bank.deposits||0):0;
+      const loans=aliveAgents().reduce((t,a)=>t+(a.bank?a.bank.loan||0:0),0);
+      return "Village Bank is open: "+staff.length+" staff at counters, customers deposit savings, withdraw coins, pay bills and loan EMI in a queue. Total deposits about "+deposits+" coins, loans running "+Math.round(loans)+" coins. Village fund is separate: "+Math.round(S.villageFund||0)+" coins.";}
+    case "temple":return "Temple prayer time: priest rings the bell, families pray peacefully, lamps are lit and elders sit with respect.";
+    case "postoffice":return "Post office work: letters, parcels and newspaper bundles are sorted. Postman delivers house to house.";
+    case "salon":return "Hair salon is busy: haircuts, shaving, mirror chairs and friendly gossip while waiting.";
+    case "tailor":return "Tailor shop: clothes are measured, stitched and ironed. Customers collect festival and school clothes.";
+    case "teastall":return "Tea stall gossip corner: hot tea, snacks, newspaper talk, cricket and village news.";
+    case "busstop":return "Bus stop: people wait with bags, check the road, board the bus and travel to market, city and work.";
+    case "garage":return "Garage work: mechanic repairs vehicles, fills fuel, checks tyres, brakes and engines.";
     default:return n?n+" people here now: "+names+".":"Quiet right now. People will come here in their routine time.";
   }
 }
 function placeDetails(key){
   const p=PLACES[key];if(!p)return null;
-  const people=peopleAtPlace(key);
+  let people=peopleAtPlace(key);
+  if(key==="homes"&&selectedId&&byId[selectedId]){
+    const res=householdOf(byId[selectedId]);
+    const ids=new Set(res.map(a=>a.id));
+    people=res.concat(people.filter(a=>!ids.has(a.id)));
+  }
   const inside=people.filter(a=>a.inside===key||a.inside==="home"&&key==="homes");
   const outside=people.filter(a=>inside.indexOf(a)<0);
   return {key:key,label:p.label,x:p.x,z:p.z,people:people,inside:inside,
@@ -5193,15 +5357,31 @@ function personRow(a){
 function renderPlacePanel(){
   if(!selectedPlace)return;
   const d=placeDetails(selectedPlace);if(!d)return;
+  let extra="";
+  if(selectedPlace==="homes"&&selectedId&&byId[selectedId]){
+    const sel=byId[selectedId],res=householdOf(sel),pets=petsOfHouse(sel.homePlot);
+    extra='<div class="status"><b>Who lives here</b><br>'+
+      res.map(a=>esc(a.name)+" — "+esc(residentRole(a,res[0]))+
+        (a.sleeping||isNight()?" · Sleeping: "+esc(sleepArrangement(a).label):"")).join("<br>")+
+      '<br><b>Pet:</b> '+(pets.length?pets.map(p=>esc(petLabel(p))+
+        " · own bed and bowl").join("<br>"):"No pet in this house")+'</div>';
+  }
+  if(selectedPlace==="bank"){
+    const sel=selectedId?byId[selectedId]:null;
+    if(sel){const prof=incomeProfile(sel);
+      extra='<div class="status"><b>'+esc(sel.name)+' bank account</b><br>Balance '+
+      prof.balance+' coins · cash '+prof.cash+' · loan '+prof.loan+
+      ' · income '+prof.monthly+'/month from '+esc(prof.source)+'</div>';}
+  }
   $("placeBody").innerHTML='<h3>'+esc(d.label)+'</h3>'+
-    '<div class="status">'+esc(d.status)+'</div>'+
+    '<div class="status">'+esc(d.status)+'</div>'+extra+
     '<div class="status"><b>Inside ('+d.inside.length+')</b></div><div class="who">'+
     (d.inside.length?d.inside.slice(0,14).map(personRow).join(""):'<span class="role">Nobody inside right now.</span>')+'</div>'+
     '<div class="status" style="margin-top:9px"><b>Outside / nearby ('+d.outside.length+')</b></div><div class="who">'+
     (d.outside.length?d.outside.slice(0,14).map(personRow).join(""):'<span class="role">Nobody outside right now.</span>')+'</div>';
 }
 function nowItems(){
-  const keys=["school","police","farm","market","clinic","square","lake","pasture","power","homes"];
+  const keys=["school","police","farm","market","bank","clinic","square","temple","busstop","homes"];
   if(S.disaster)keys.unshift("square");
   if(isRaining())keys.unshift("homes");
   const seen={},items=[];
@@ -5358,10 +5538,661 @@ function activitySpot(a,zone,doing){
     kind="exercise";text="is playing, running and laughing in the playground";
   }else if(zone==="graveyard"){
     kind="prayer";text="is visiting a grave quietly with flowers and respect";
+  }else if(zone==="bank"){
+    if(a.job==="Bank Manager"||a.job==="Bank Clerk"){
+      x=34.2+(slot%3)*1.9;zz=-11.5;kind="bank";
+      text=a.job==="Bank Manager"?"is the bank manager, approving loans and checking accounts":
+        "is the bank clerk at the counter, depositing and withdrawing coins for customers";
+    }else{x=34.2+(slot%5)*1.1;zz=-8.2;kind="queue";
+      text="is standing in the bank queue for deposit, withdrawal, bill or loan EMI work";}
+  }else if(zone==="temple"){
+    x=-30+rand(-2.6,2.6);zz=-1+rand(-1.6,1.6);kind="prayer";
+    text=a.job==="Priest"?"is the priest, ringing the temple bell and doing prayer":
+      "is praying peacefully at the temple with family";
+  }else if(zone==="postoffice"){
+    x=8+rand(-2.6,2.6);zz=20+rand(-1.4,1.4);kind="queue";
+    text=a.job==="Postman"?"is sorting letters, parcels and newspapers for delivery":
+      "is posting a letter and collecting a parcel at the post office";
+  }else if(zone==="salon"){
+    x=-8+rand(-2.4,2.4);zz=20+rand(-1.4,1.4);kind="sweep";
+    text=a.job==="Barber"?"is cutting hair at the salon, talking with customers":
+      "is getting a haircut and waiting at the salon";
+  }else if(zone==="tailor"){
+    x=26+rand(-2.4,2.4);zz=19+rand(-1.2,1.2);kind="selling";
+    text=a.job==="Tailor"?"is stitching and ironing clothes at the tailor shop":
+      "is giving clothes for stitching and collecting ready clothes";
+  }else if(zone==="teastall"){
+    x=20+rand(-2.8,2.8);zz=17+rand(-1.4,1.4);kind="selling";
+    text="is drinking tea, reading news and gossiping with friends at the tea stall";
+  }else if(zone==="busstop"){
+    x=8+rand(-2.6,2.6);zz=18.5+rand(-1,1);kind="queue";
+    text="is waiting at the bus stop with bags, ready to board the bus";
   }else if(zone==="army"){
     kind="patrol";text="is on army duty, training and guarding the village";
   }
   return {x:x,z:zz,doing:text,kind:kind};
+}
+
+
+/* ================= household, sleeping, pets, income, bank, daily life =================
+   Tasteful and non-explicit: couples simply share a bed/room and sleep;
+   children always have their own small bed. Money is in-world coins. */
+const PET_NAMES=["Moti","Sheru","Chintu","Golu","Pinky","Raja","Munni","Kalu","Sona","Bholu","Tuffy","Mithu","Ladoo","Chotu"];
+let petMeshes=[];
+function householdResidents(plot){
+  return aliveAgents().filter(a=>a.homePlot===plot&&!a.homeless)
+    .sort((x,y)=>y.age-x.age);
+}
+function householdOf(a){return a?householdResidents(a.homePlot):[];}
+function residentRole(a,head){
+  if(a.lodger)return "Lodger / tenant";
+  if(a.guestUntil>simNow)return "Guest";
+  if(a.beggar||a.sheltered)return "Sheltered neighbour";
+  if(head&&a.id!==head.id){
+    const rel=relationLabel(head,a);
+    if(rel)return rel;
+  }
+  if(a.age<18)return stageOf(a.age);
+  if(a.spouseId)return sexWord(a,"Husband","Wife");
+  return a.age>=62?"Elder":"Family member";
+}
+function householdLabel(a){
+  const res=householdOf(a);if(!res.length)return "No household";
+  const head=res.find(x=>x.age>=18)||res[0];
+  return head.name+"'s household · "+districtOf(a)+" · house "+(a.homePlot+1);
+}
+function vacantHomePlot(preferredDistrict){
+  const counts={};aliveAgents().forEach(a=>counts[a.homePlot]=(counts[a.homePlot]||0)+1);
+  const stage=mapStageNow();
+  const maxPlot=stage>=4?56:stage>=3?44:32;
+  let best=0,bestN=999;
+  for(let i=0;i<maxPlot;i++){
+    let n=counts[i]||0;
+    if(preferredDistrict==="city"&&(i<32||i>=44))n+=20;
+    if(preferredDistrict==="twin"&&i<44)n+=20;
+    if(n<bestN){bestN=n;best=i;}
+  }
+  return best;
+}
+function moveHousehold(person,newPlot,reason){
+  if(!person||person.homePlot===newPlot)return false;
+  const family=[person];
+  const spouse=byId[person.spouseId];
+  if(spouse&&spouse.alive)family.push(spouse);
+  childrenOf(person).forEach(id=>{const c=byId[id];
+    if(c&&c.alive&&c.age<18&&family.indexOf(c)<0)family.push(c);});
+  family.forEach(a=>{a.homePlot=newPlot;a.homeless=false;a.wait=0;});
+  (S.pets||[]).forEach(p=>{if(p.ownerId===person.id)p.homePlot=newPlot;});
+  if(reason&&!catchingUp)logEvent(person.name+" moved house: "+reason+
+    " Now living in "+districtOf(person)+", house "+(newPlot+1)+".","");
+  return true;
+}
+function ensureBank(a){
+  if(!a.bank||typeof a.bank!=="object"){
+    const seed=a.age<18?irand(5,45):Math.round(clamp((a.coins||40)*rand(.7,2.2)+
+      (a.age>=62?180:a.employed?salaryFor(a)*.32:25),0,2400));
+    a.bank={balance:seed,loan:Math.round(a.debt||0),emi:0,rate:.09,
+      transactions:[{stamp:stampNow(),label:a.age<18?"Children savings account opened by parents":"Bank account opened",
+        amount:seed,balance:seed}],lastMonth:-1,defaults:0};
+  }
+  if(!Array.isArray(a.bank.transactions))a.bank.transactions=[];
+  if(a.bank.loan==null)a.bank.loan=Math.round(a.debt||0);
+  if(a.bank.emi==null)a.bank.emi=a.bank.loan>0?Math.ceil(a.bank.loan/12):0;
+  return a.bank;
+}
+function bankTxn(a,label,amount,quiet){
+  ensureBank(a);amount=Math.round(amount);
+  if(!amount)return a.bank.balance;
+  a.bank.balance=Math.max(0,Math.round(a.bank.balance+amount));
+  a.bank.transactions.unshift({stamp:stampNow(),label:label,amount:amount,
+    balance:a.bank.balance});
+  a.bank.transactions=a.bank.transactions.slice(0,14);
+  if(S.bank){
+    if(amount>0)S.bank.deposits=(S.bank.deposits||0)+amount;
+  }
+  return a.bank.balance;
+}
+function earnCoins(a,amount,source,bankShare){
+  amount=Math.round(amount);if(!a||amount<=0)return 0;
+  const toBank=Math.round(amount*(bankShare==null?.55:bankShare));
+  a.coins+=amount-toBank;
+  if(toBank)bankTxn(a,source+" credit",toBank,true);
+  a.lastIncome=source;a.lastIncomeAmount=amount;
+  a.incomeLog=[{stamp:stampNow(),source:source,amount:amount}]
+    .concat(a.incomeLog||[]).slice(0,8);
+  return amount;
+}
+function spendCoins(a,amount,label){
+  amount=Math.round(amount);if(!a||amount<=0)return 0;
+  ensureBank(a);
+  let left=amount;
+  const cash=Math.min(Math.max(0,a.coins),left);a.coins-=cash;left-=cash;
+  if(left>0){
+    const fromBank=Math.min(a.bank.balance,left);
+    if(fromBank)bankTxn(a,label+" debit",-fromBank,true);
+    left-=fromBank;
+  }
+  if(left>0){a.debt=(a.debt||0)+left;a.bank.loan=(a.bank.loan||0)+left;
+    a.bank.emi=Math.max(a.bank.emi||0,Math.ceil(a.bank.loan/12));}
+  a.expenseLog=[{stamp:stampNow(),label:label,amount:amount}]
+    .concat(a.expenseLog||[]).slice(0,8);
+  return amount;
+}
+function incomeProfile(a){
+  ensureBank(a);
+  const biz=businessOf(a);
+  const shops=(S.shops||[]).filter(sh=>sh.ownerId===a.id);
+  let monthly=0,source="No regular income",how="";
+  if(a.age<16){source="Parents / family support";how="Pocket money and school needs are paid by family";
+    monthly=18;}
+  else if(a.beggar){source="Donations and food help";how="Neighbours donate coins and food with respect";
+    monthly=55;}
+  else if(a.age>=62&&!a.employed){source="Pension";how="Village pension credited in bank every month";
+    monthly=150;}
+  else if(a.employed){
+    monthly=Math.round(salaryFor(a)*(a.education>=4?1.35:a.education>=2?1.12:1)/12);
+    source=a.job+" salary";
+    how=a.job==="Farmer"?"Crop sale, milk and eggs after harvest":
+      a.job==="Shopkeeper"||a.job==="Trader"?"Shop sales and customer profit":
+      a.job==="Driver"?"Bus/vehicle trips and transport work":
+      a.job==="Builder"?"Building and repair work wages":
+      "Monthly salary for "+a.job+" work, credited partly in bank";
+  }
+  if(biz){const extra=Math.max(0,Math.round((biz.profit||0)/24)+biz.level*18);
+    monthly+=extra;source+=" + business profit";how+="; "+biz.name+" profit";}
+  if(shops.length){monthly+=shops.length*24;source+=" + shop profit";
+    how+="; "+shops.map(sh=>sh.name).join(", ");}
+  const lodgers=householdOf(a).filter(x=>x.lodger&&x.id!==a.id);
+  if(lodgers.length&&a.age>=25){monthly+=lodgers.length*35;
+    source+=" + house rent";how+="; lodger pays monthly rent";}
+  const spouse=byId[a.spouseId];
+  if(!a.employed&&spouse&&spouse.employed&&a.age>=18){
+    source="Spouse support + household work";how="Family income is shared at home";
+    monthly=Math.round(salaryFor(spouse)/24);
+  }
+  const expenses={
+    food:a.age<16?28:62,rent:a.lodger?70:0,
+    school:childrenOf(a).filter(id=>{const c=byId[id];return c&&c.alive&&c.age>=6&&c.age<18;}).length*16,
+    bills:Math.round(18+(S.power&&S.power.level>70?12:5)+(S.water&&S.water.level>70?9:4)),
+    loan:a.bank.emi||0,pet:(S.pets||[]).filter(p=>p.alive&&p.ownerId===a.id).length*9};
+  expenses.total=Object.values(expenses).reduce((t,n)=>t+n,0);
+  return {monthly:monthly,yearly:monthly*12,daily:Math.round(monthly/30),
+    source:source,how:how,expenses:expenses,
+    savings:monthly-expenses.total,cash:Math.round(a.coins||0),
+    balance:Math.round(a.bank.balance||0),loan:Math.round(a.bank.loan||0)};
+}
+function sleepingPartner(a){
+  if(!isAdult(a))return null;
+  const spouse=byId[a.spouseId];
+  if(spouse&&spouse.alive&&isAdult(spouse)&&spouse.homePlot===a.homePlot)
+    return {person:spouse,kind:"spouse"};
+  const dating=byId[a.datingId];
+  if(dating&&dating.alive&&isAdult(dating)&&dating.homePlot===a.homePlot&&
+     (a.cohabiting||dating.cohabiting))
+    return {person:dating,kind:"dating"};
+  return null;
+}
+function affairVisitTonight(a){
+  if(!isAdult(a)||!a.affairId)return null;
+  const other=byId[a.affairId];
+  if(!other||!other.alive||!isAdult(other))return null;
+  const nightKey=Math.floor(simNow/DAY_SEC);
+  const seeded=((a.id*31+other.id*17+nightKey*13)%10)<3;
+  if(!seeded)return null;
+  // Secret visit at the partner's home if that home is safer, else a quiet guest room.
+  const plot=other.spouseId?vacantHomePlot():other.homePlot;
+  return {person:other,kind:"affair",plot:plot};
+}
+function sleepArrangement(a){
+  if(a.inJail)return {label:"alone in jail",spot:"single",plot:a.homePlot,withId:null};
+  if(a.injuredUntil>simNow)return {label:"alone in a hospital bed",spot:"single",plot:a.homePlot,withId:null};
+  const affair=affairVisitTonight(a);
+  if(affair)return {label:"secret night visit with "+affair.person.name+
+    " (extra-marital, sleeping only)",spot:a.id<affair.person.id?"doubleL":"doubleR",
+    plot:affair.plot,withId:affair.person.id,kind:"affair"};
+  const partner=sleepingPartner(a);
+  if(partner){
+    const rel=partner.kind==="spouse"?sexWord(partner.person,"husband","wife"):
+      sexWord(partner.person,"boyfriend","girlfriend");
+    return {label:"with "+rel+" "+partner.person.name+" in the same bed",
+      spot:a.id<partner.person.id?"doubleL":"doubleR",plot:a.homePlot,
+      withId:partner.person.id,kind:partner.kind};
+  }
+  if(a.age<18)return {label:"alone in own small bed",spot:"childbed",
+    plot:a.homePlot,withId:null,kind:"child"};
+  if(a.age>=62)return {label:"alone in own elder bed/room",spot:"elderbed",
+    plot:a.homePlot,withId:null,kind:"elder"};
+  if(a.guestUntil>simNow)return {label:"alone on the guest sofa-bed",spot:"guest",
+    plot:a.homePlot,withId:null,kind:"guest"};
+  return {label:"alone in own bed",spot:"single",plot:a.homePlot,withId:null,kind:"single"};
+}
+function sleepPos(a){
+  const arr=sleepArrangement(a);
+  a.sleepWithId=arr.withId;a.sleepLabel=arr.label;
+  const savedPlot=a.homePlot;
+  a.homePlot=arr.plot;
+  const pos=homeInsidePos(a,arr.spot);
+  a.homePlot=savedPlot;
+  return {x:pos.x,z:pos.z,arr:arr};
+}
+function ensurePets(){
+  if(!Array.isArray(S.pets))S.pets=[];
+  if(!S.nextPetId)S.nextPetId=S.pets.length+1;
+  const alivePets=S.pets.filter(p=>p.alive);
+  if(alivePets.length>=8)return;
+  const households=[];
+  aliveAgents().filter(a=>a.age>=22&&!a.homeless).forEach(a=>{
+    if(!households.some(h=>h.homePlot===a.homePlot))households.push(a);});
+  households.slice(0,10).forEach((owner,i)=>{
+    if(S.pets.filter(p=>p.alive).length>=10)return;
+    if(S.pets.some(p=>p.alive&&p.homePlot===owner.homePlot))return;
+    if(i%2===1&&alivePets.length>3)return;
+    const species=i%4===3?"cat":i%5===4?"goat":"dog";
+    const hp=HOUSE_PLOTS[owner.homePlot%HOUSE_PLOTS.length];
+    S.pets.push({id:S.nextPetId++,name:PET_NAMES[(owner.id+i)%PET_NAMES.length],
+      species:species,ownerId:owner.id,homePlot:owner.homePlot,age:rand(1,7),
+      health:rand(78,100),hunger:rand(25,65),happy:rand(65,95),sick:false,
+      alive:true,x:hp[0]+2,z:hp[1]+2,tx:hp[0]+2,tz:hp[1]+2,wait:rand(0,4),
+      doing:"is resting in its own pet bed",lifespan:rand(9,15)});
+  });
+}
+function petsOfHouse(plot){return (S.pets||[]).filter(p=>p.alive&&p.homePlot===plot);}
+function petLabel(p){
+  const owner=byId[p.ownerId];
+  return p.name+" the "+p.species+(owner?" · pet of "+owner.name+"'s family":"")+
+    " · "+p.doing;
+}
+function catMesh(color){
+  const g=new THREE.Group();const col=color||0xf2a65a;
+  const body=ball(g,.34,col,0,.42,0);body.scale.set(.82,.78,1.28);
+  ball(g,.25,col,0,.66,.48);
+  cone(g,.1,.28,col,-.14,.92,.46,6);cone(g,.1,.28,col,.14,.92,.46,6);
+  ball(g,.045,0x222222,-.09,.7,.69);ball(g,.045,0x222222,.09,.7,.69);
+  const tail=cyl(g,.045,.075,.72,col,0,.62,-.52,7);tail.rotation.x=.85;
+  g.userData.tail=tail;
+  const legs=[];
+  [[-.16,.25],[.16,.25],[-.16,-.25],[.16,-.25]].forEach(pt=>{
+    const pivot=new THREE.Group();pivot.position.set(pt[0],.38,pt[1]);
+    cyl(pivot,.055,.05,.38,col,0,-.19,0,6);g.add(pivot);legs.push(pivot);});
+  g.userData.legs=legs;g.userData.headY=.66;
+  return g;
+}
+function buildPets(){
+  if(!scene||typeof animalMesh!=="function")return;
+  ensurePets();
+  petMeshes.forEach(pm=>{if(pm.mesh&&pm.mesh.parent)pm.mesh.parent.remove(pm.mesh);});
+  petMeshes=[];
+  (S.pets||[]).filter(p=>p.alive).slice(0,14).forEach(p=>{
+    const mesh=p.species==="cat"?catMesh(p.id%2?0x9aa5b1:0xf2a65a):
+      animalMesh(p.species==="goat"?"goat":"dog");
+    mesh.scale.setScalar(p.species==="dog"?.82:p.species==="goat"?.78:1);
+    mesh.position.set(p.x||0,0,p.z||0);scene.add(mesh);
+    petMeshes.push({pet:p,mesh:mesh,phase:rand(0,6)});
+  });
+}
+function petTarget(p){
+  const owner=byId[p.ownerId];
+  const hp=HOUSE_PLOTS[p.homePlot%HOUSE_PLOTS.length];
+  const h=hourNow();
+  if(p.sick){p.tx=16+rand(-2,2);p.tz=-18+rand(-1,1);
+    p.doing="is at the clinic for vet care";return;}
+  if(h>=21||h<6){
+    const fake={homePlot:p.homePlot};const pos=homeInsidePos(fake,"petbed");
+    p.tx=pos.x;p.tz=pos.z;p.doing="is sleeping in its own pet bed";return;
+  }
+  if((h>=6&&h<8)||(h>=17&&h<19)){
+    if(chance(.45)){const fake={homePlot:p.homePlot};
+      const pos=homeInsidePos(fake,"petbowl");p.tx=pos.x;p.tz=pos.z;
+      p.doing="is eating from its own food bowl";p.hunger=clamp(p.hunger-35,0,100);return;}
+    if(owner&&owner.alive&&!owner.sleeping){
+      p.tx=owner.x+rand(-1.6,1.6);p.tz=owner.z+rand(-1.6,1.6);
+      p.doing=h<8?"is going for a morning walk with "+owner.name:
+        "is playing with "+owner.name+" and the children";return;
+    }
+  }
+  if(owner&&owner.alive&&chance(.35)&&!owner.sleeping){
+    p.tx=owner.x+rand(-2.4,2.4);p.tz=owner.z+rand(-2.4,2.4);
+    p.doing="is following "+owner.name+" around";return;
+  }
+  p.tx=hp[0]+rand(-3.4,3.4);p.tz=hp[1]+rand(1.5,4.5);
+  p.doing=p.species==="goat"?"is grazing near its shed corner":
+    "is playing near its pet house";
+}
+function updatePets(dt){
+  if(!S||!Array.isArray(S.pets))return;
+  if(petMeshes.length!==(S.pets.filter(p=>p.alive).length)&&scene)buildPets();
+  const moveDt=dt*moveScale();
+  petMeshes.forEach(pm=>{
+    const p=pm.pet;if(!p.alive){pm.mesh.visible=false;return;}
+    pm.mesh.visible=qualityLevel>0||(camTarget&&Math.hypot(p.x-camTarget.x,p.z-camTarget.z)<80);
+    if(p.wait>0){p.wait-=moveDt;if(p.wait<=0)petTarget(p);}
+    else{
+      const dx=p.tx-p.x,dz=p.tz-p.z,d=Math.hypot(dx,dz);
+      if(d<.45)p.wait=rand(2.5,7);
+      else{const sp=p.species==="cat"?4.2:p.species==="dog"?5:2.4;
+        const step=Math.min(d,sp*moveDt);p.x+=dx/d*step;p.z+=dz/d*step;
+        pm.phase+=step*2.6;
+        pm.mesh.rotation.y+=angDiff(Math.atan2(dx,dz),pm.mesh.rotation.y)*Math.min(1,dt*7);}
+    }
+    pm.mesh.position.set(p.x,Math.abs(Math.sin(pm.phase))*.035,p.z);
+    if(pm.mesh.userData.legs)pm.mesh.userData.legs.forEach((leg,i)=>{
+      leg.rotation.x=Math.sin(pm.phase+(i===0||i===3?0:Math.PI))*.5;});
+    if(pm.mesh.userData.tail)pm.mesh.userData.tail.rotation.z=
+      Math.sin(simNow*(p.species==="dog"?9:4)+pm.phase)*.55;
+    if(soundOn&&camTarget&&Math.hypot(p.x-camTarget.x,p.z-camTarget.z)<18&&chance(dt*.012)){
+      if(p.species==="dog")tone(180,120,.16,"square",.025);
+      else if(p.species==="cat")tone(620,880,.22,"sine",.02);
+      else tone(320,240,.2,"sawtooth",.015);
+    }
+  });
+}
+function ensureHouseholdBankPets(createPets){
+  if(!S)return;
+  if(!S.bank)S.bank={deposits:0,loans:0,interestPaid:0};
+  aliveAgents().forEach(a=>{
+    ensureFamilyFields(a);ensureBank(a);
+    if(a.residentType==null)a.residentType=a.lodger?"lodger":"family";
+    if(a.birthDay==null)a.birthDay=1+(a.id%3);
+    if(a.phone==null)a.phone=a.age>=13&&chance(.8);
+    const spouse=byId[a.spouseId];
+    if(spouse&&spouse.alive&&a.id<spouse.id&&spouse.homePlot!==a.homePlot)
+      spouse.homePlot=a.homePlot;
+    const dating=byId[a.datingId];
+    if(dating&&dating.alive&&isAdult(a)&&isAdult(dating)&&
+       ((a.love[dating.id]||0)>58||a.cohabiting||dating.cohabiting)){
+      a.cohabiting=dating.cohabiting=true;
+      if(dating.homePlot!==a.homePlot)dating.homePlot=a.homePlot;
+    }
+  });
+  if(createPets!==false)ensurePets();
+}
+function bankScan(step){
+  ensureHouseholdBankPets(true);
+  const monthKey=Math.floor(simNow/(YEAR_SEC/12));
+  aliveAgents().forEach(a=>{
+    ensureBank(a);
+    if(a.bank.lastMonth===monthKey)return;
+    const first=a.bank.lastMonth===-1;
+    a.bank.lastMonth=monthKey;
+    if(first)return;
+    const prof=incomeProfile(a);
+    // Interest on savings, pension/salary already flows through economy;
+    // this records the bank side: interest, bills, EMI, school, rent.
+    const interest=Math.round(a.bank.balance*.006);
+    if(interest>0){bankTxn(a,"Savings interest credit",interest,true);
+      if(S.bank)S.bank.interestPaid=(S.bank.interestPaid||0)+interest;}
+    if(a.age>=62&&!a.employed)earnCoins(a,150,"Pension",.85);
+    if(a.age<16&&chance(.7))earnCoins(a,18,"Parents pocket money",.7);
+    const lodgers=householdOf(a).filter(x=>x.lodger&&x.id!==a.id);
+    lodgers.forEach(l=>{spendCoins(l,70,"House rent");
+      earnCoins(a,70,"House rent from "+l.name,.8);});
+    spendCoins(a,prof.expenses.bills,"Electricity and water bill");
+    if(prof.expenses.school)spendCoins(a,prof.expenses.school,"School fees");
+    if(prof.expenses.pet)spendCoins(a,prof.expenses.pet,"Pet food and care");
+    if(a.bank.loan>0){
+      const emi=Math.min(a.bank.loan,Math.max(12,a.bank.emi||Math.ceil(a.bank.loan/12)));
+      spendCoins(a,emi,"Bank loan EMI");
+      a.bank.loan=Math.max(0,a.bank.loan-emi);
+      a.debt=a.bank.loan;
+      a.bank.emi=a.bank.loan>0?Math.ceil(a.bank.loan/12):0;
+      if(a.bank.loan===0&&!catchingUp)logEvent(a.name+
+        " repaid the full bank loan. The bank account is clear now.","big");
+    }
+    // Loan approval by income: only for real needs, never free money.
+    if(isAdult(a)&&a.bank.loan<=0&&a.coins<35&&a.employed&&
+       chance(1-Math.exp(-.16*(step/YEAR_SEC)))){
+      const amount=Math.min(650,Math.max(150,prof.monthly*4));
+      a.bank.loan=amount;a.debt=amount;a.bank.emi=Math.ceil(amount/12);
+      bankTxn(a,"Bank loan approved",amount,true);
+      if(S.bank)S.bank.loans=(S.bank.loans||0)+amount;
+      remember(a,"The village bank approved my loan of "+amount+" coins. I will repay EMI every month.");
+      if(!catchingUp)logEvent("Village Bank approved a loan of "+amount+
+        " coins for "+a.name+" based on income. EMI will be repaid monthly.","");
+      setDuty(a,ZONES.bank.x,ZONES.bank.z,"is at the Village Bank for loan work",20);
+    }
+    if(isAdult(a)&&chance(.08))
+      setDuty(a,ZONES.bank.x+rand(-2,2),ZONES.bank.z+rand(-1,1),
+        chance(.5)?"is depositing savings at the Village Bank counter":
+        "is withdrawing coins from the Village Bank",16);
+  });
+  if(S.bank)S.bank.deposits=aliveAgents().reduce((t,a)=>t+(a.bank?a.bank.balance:0),0);
+}
+function householdScan(step){
+  ensureHouseholdBankPets(true);
+  const rate=step/YEAR_SEC;
+  aliveAgents().forEach(a=>{
+    // Adult child moves to own home, sometimes with a lodger arrangement.
+    if(a.age>=21&&a.age<34&&!a.spouseId&&!a.datingId&&a.employed&&
+       carersOf(a).some(id=>{const p=byId[id];return p&&p.alive&&p.homePlot===a.homePlot;})&&
+       chance(1-Math.exp(-.22*rate))){
+      const plot=vacantHomePlot();
+      a.homePlot=plot;a.residentType="family";
+      if(chance(.35)){a.lodger=true;a.residentType="lodger";}
+      remember(a,"I moved to my own home and started independent life.");
+      if(!catchingUp)logEvent(a.name+" moved to a new home in "+districtOf(a)+
+        (a.lodger?" as a lodger paying rent.":"."),"");
+    }
+    // Guest stay ends; sheltered beggar becomes household member or lodger.
+    if(a.guestUntil&&simNow>a.guestUntil){a.guestUntil=0;a.residentType="family";}
+    if(a.sheltered&&!a.beggar&&a.employed&&chance(1-Math.exp(-.5*rate))){
+      a.sheltered=false;a.lodger=true;a.residentType="lodger";
+      if(!catchingUp)logEvent(a.name+" now lives as a lodger and pays rent with dignity.","");
+    }
+  });
+  // Pets age, hunger, sickness, vet, death and mourning (rare).
+  (S.pets||[]).forEach(p=>{
+    if(!p.alive)return;
+    p.age+=rate;p.hunger=clamp(p.hunger+rate*55,0,100);
+    p.happy=clamp(p.happy+rate*(p.hunger>75?-28:10),0,100);
+    const owner=byId[p.ownerId];
+    if(!owner||!owner.alive){
+      const res=householdResidents(p.homePlot).find(x=>x.age>=16);
+      if(res)p.ownerId=res.id;
+    }
+    if(!p.sick&&chance(1-Math.exp(-.16*rate))){
+      p.sick=true;p.health=clamp(p.health-18,10,100);p.doing="is sick and needs vet care";
+      if(owner&&owner.alive){spendCoins(owner,28,"Pet vet medicine");
+        setDuty(owner,ZONES.clinic.x,ZONES.clinic.z,
+          "is taking pet "+p.name+" to the clinic for vet care",20);}
+      if(!catchingUp)logEvent("Pet "+p.name+" the "+p.species+
+        " is sick. The family took it for vet care and medicine.","sad");
+    }else if(p.sick&&chance(1-Math.exp(-2.2*rate))){
+      p.sick=false;p.health=clamp(p.health+24,0,100);
+      if(!catchingUp)logEvent("Pet "+p.name+" recovered and is playing again.","");
+    }
+    if(p.age>p.lifespan&&chance(1-Math.exp(-.45*rate))){
+      p.alive=false;
+      if(owner&&owner.alive){owner.mood=clamp(owner.mood-18,0,100);
+        remember(owner,"Our pet "+p.name+" passed away. We buried it near the trees with love.");}
+      if(!catchingUp)logEvent("Sad news: pet "+p.name+" the "+p.species+
+        " passed away in old age. The family mourns and remembers its love.","sad");
+      if(scene)buildPets();
+    }
+  });
+  if(chance(1-Math.exp(-.35*rate))){
+    const homes=aliveAgents().filter(a=>a.age>=24&&a.coins>180&&
+      !petsOfHouse(a.homePlot).length);
+    if(homes.length&&(S.pets||[]).filter(p=>p.alive).length<14){
+      const owner=pick(homes),species=chance(.72)?"dog":"cat";
+      spendCoins(owner,45,"Pet adoption and food");
+      const hp=HOUSE_PLOTS[owner.homePlot%HOUSE_PLOTS.length];
+      S.pets.push({id:S.nextPetId++,name:pick(PET_NAMES),species:species,
+        ownerId:owner.id,homePlot:owner.homePlot,age:rand(.4,2),health:92,
+        hunger:35,happy:88,sick:false,alive:true,x:hp[0]+2,z:hp[1]+2,
+        tx:hp[0]+2,tz:hp[1]+2,wait:1,doing:"is settling into its new pet bed",
+        lifespan:rand(9,15)});
+      if(scene)buildPets();
+      if(!catchingUp)logEvent(owner.name+"'s family adopted a pet "+species+
+        ". It has its own bed, food bowl and lots of love.","love");
+    }
+  }
+}
+const DAILY_ACTS=[
+ ["phone","is talking on a mobile phone with family","phone",13,21],
+ ["message","is reading and replying to phone messages","phone",8,22],
+ ["news","is reading the morning newspaper with tea","news",6,9],
+ ["radio","is listening to radio news and songs","tv",7,10],
+ ["tvnews","is watching TV news with family","tv",19,22],
+ ["iron","is ironing clothes for tomorrow","iron",17,21],
+ ["homework","is doing homework at the desk","study",16,20],
+ ["meeting","is in an office meeting, discussing village work","typing",10,16],
+ ["bargain","is bargaining kindly at the shop and carrying shopping bags","selling",9,19],
+ ["bus","is waiting at the bus stop and boarding the bus","queue",7,19],
+ ["fuel","is filling vehicle fuel and checking tyres at the garage","checking",8,18],
+ ["temple","is praying peacefully at the temple and ringing the bell","prayer",6,9],
+ ["post","is posting a letter and collecting a parcel at the post office","queue",9,16],
+ ["medicine","is buying medicine from the pharmacy","care",8,20],
+ ["haircut","is getting a haircut at the salon","sweep",10,19],
+ ["tailor","is giving clothes for stitching at the tailor shop","selling",10,19],
+ ["tea","is drinking tea and gossiping with friends at the tea stall","selling",7,20],
+ ["garbage","is cleaning garbage and sweeping the street","sweep",6,10],
+ ["meter","is reading electricity and water meters house to house","checking",9,16],
+ ["sports","is playing a friendly sports match in the playground","exercise",16,19],
+ ["construction","is building and repairing houses with construction workers","farming",8,17]
+];
+function dailyLifeTarget(a,h){
+  if(a.age<5||a.sleeping||a.inJail||(a.duty&&simNow<a.duty.until))return false;
+  if(chance(.62))return false; // keep normal routine most of the time
+  const opts=DAILY_ACTS.filter(d=>h>=d[3]&&h<d[4]&&
+    (d[0]!=="homework"||(a.age>=6&&a.age<18))&&
+    (d[0]!=="meeting"||(a.age>=18&&a.employed))&&
+    (d[0]!=="fuel"||a.vehicle&&a.vehicle!=="bicycle")&&
+    (d[0]!=="garbage"||a.job==="Sweeper"||chance(.25))&&
+    (d[0]!=="meter"||["Electrician","Plumber","Office Worker"].indexOf(a.job)>=0)&&
+    (d[0]!=="construction"||a.job==="Builder"||chance(.2))&&
+    (d[0]!=="phone"&&d[0]!=="message"||a.phone));
+  if(!opts.length)return false;
+  const d=pick(opts),key=d[0];
+  let zone="square",spot=null;
+  if(["phone","message","news","radio","tvnews","iron","homework"].indexOf(key)>=0){
+    a.inside="home";spot=homeInsidePos(a,key==="iron"?"iron":
+      key==="homework"?"desk":key==="news"||key==="radio"||key==="tvnews"?"sofa":"phone");
+    a.tx=spot.x;a.tz=spot.z;a.doing=d[1];setActivity(a,"homes",d[1],d[2]);return true;
+  }
+  zone={meeting:"hall",bargain:"market",bus:"busstop",fuel:"garage",
+    temple:"temple",post:"postoffice",medicine:"shops",haircut:"salon",
+    tailor:"tailor",tea:"teastall",garbage:"square",meter:"homes",
+    sports:"playground",construction:"homes"}[key]||"square";
+  if(key==="meter"||key==="construction"){
+    const plot=vacantHomePlot(),hp=HOUSE_PLOTS[plot%HOUSE_PLOTS.length];
+    a.tx=hp[0]+rand(-2.6,2.6);a.tz=hp[1]+rand(2.2,3.6);
+  }else{
+    const z=ZONES[zone]||ZONES.square;
+    a.tx=z.x+rand(-3.2,3.2);a.tz=z.z+rand(-2.2,2.2);
+  }
+  if(["hall","postoffice","salon","tailor","temple"].indexOf(zone)>=0)a.inside=zone;
+  a.doing=d[1];setActivity(a,zone,d[1],d[2]);
+  if(key==="bargain"&&chance(.35))say(a,"Please give a fair price, I buy from here every week.",3.6);
+  if(key==="phone"&&chance(.3))say(a,"Hello, yes, everyone is fine at home.",3.4);
+  return true;
+}
+function dailyLifeScan(step){
+  const rate=step/YEAR_SEC,h=hourNow();
+  // Birthdays: each person has a birth day in the 3-day life-year.
+  const todayKey=Math.floor(simNow/DAY_SEC);
+  if(S.daily&&S.daily.birthdayKey!==todayKey){
+    S.daily.birthdayKey=todayKey;
+    const dayInYear=(todayKey%3)+1;
+    aliveAgents().filter(a=>a.birthDay===dayInYear&&a.age>=1).slice(0,2).forEach(a=>{
+      a.mood=clamp(a.mood+16,0,100);
+      const hp=homePlotPos(a);
+      if(typeof crowdReact==="function")crowdReact(hp.x,hp.z,"celebrate",
+        ["Happy birthday, "+a.name+"!","Cake and blessings for you!"],24,8);
+      if(!catchingUp)logEvent("Birthday celebration: "+a.name+" is now "+
+        Math.floor(a.age)+" years old. Family cut cake, sang songs and gave blessings.","love");
+    });
+    if(h>=6&&h<10&&!catchingUp&&chance(.55)){
+      const post=rolePerson("Postman");
+      logEvent("Morning newspaper and letters arrived. "+
+        (post?post.name+" the postman is delivering house to house.":
+        "Families are reading news with tea."),"");
+    }
+  }
+  // Election voting queue on election day, wedding/funeral rituals in feed.
+  if(chance(1-Math.exp(-.8*rate))&&h>=8&&h<17){
+    aliveAgents().filter(a=>a.age>=18&&!a.sleeping).slice(0,5).forEach((a,i)=>
+      setDuty(a,ZONES.hall.x-3+i*1.4,ZONES.hall.z+3.4,
+        "is standing in the voting queue at Town Hall",18));
+    if(!catchingUp)logEvent("Election day: people are voting peacefully in a queue at Town Hall. Every adult vote counts.","big");
+  }
+  if(chance(1-Math.exp(-1.1*rate))){
+    const builder=rolePerson("Builder");
+    if(builder)setDuty(builder,rand(-18,22),rand(-16,14),
+      "is building and repairing a house with construction workers",26);
+  }
+  if(chance(1-Math.exp(-1.2*rate))){
+    const sweeper=rolePerson("Sweeper")||pick(aliveAgents().filter(a=>a.age>=18));
+    if(sweeper)setDuty(sweeper,rand(-14,24),rand(-6,16),
+      "is cleaning garbage, sweeping streets and emptying bins",24);
+  }
+}
+
+
+/* ================= layout audit: no overlaps =================
+   Every placed building/house/shop/sign is an axis-aligned box.
+   Audit checks box-vs-box, box-vs-road, box-vs-river, box-vs-lake and
+   box-vs-field. Intentional exceptions (not overlaps): people/pets on
+   paths, boats on the lake, bridges over the river, paths/plazas on
+   ground, interior furniture inside its building, pasture barn inside
+   the pasture fence. Trees/flowers/rocks use isClearGround + spacing. */
+const LAYOUT_OBJECTS=[
+ ["School",-6,-26,8.5,5],["School wing",-13.5,-25,5.5,4.4],
+ ["College",-30,-48,9,5.6],["Clinic/Hospital",16,-21,6.5,4.6],
+ ["Pharmacy",22,-19.5,5,4],["Library",-19,-15,7,4.4],
+ ["Town Hall",10,-27,8,5.4],["Police Station",27,-15,7,5],
+ ["Village Bank",36,-12,7.2,5.2],["Court",-27,-23,8.5,5.4],
+ ["Jail",32,-3,6,5],["Temple",-30,-5,4.6,4.2],
+ ["Grocery shop",14,22.5,5,4],["Tea shop",20,22.5,5,4],
+ ["Electronics shop",3,22.5,5,4],["Clothes/Tailor shop",26,22.5,5,4],
+ ["Post Office",8,24.5,5,4],["Hair Salon",-8,24.5,5,4],
+ ["Garage",38,4,7,5],["Power plant",37,-24,7,5.4],
+ ["Market building A",42,25.5,7,5],["Market building B",66,25.5,7,5],
+ ["Riverside hall",58,-46,6.5,5],["College hall A",-50,-58,10,6],
+ ["College hall B",-34,-58,9,5.6],["College hall C",-42,-66,8,5],
+ ["Farm barn",-83,8,7,5.5],["Pasture barn",28,74,6,4.6],
+ ["Sign: Bank",31,-6.5,.5,.5],["Sign: Temple",-24.5,-1,.5,.5],
+ ["Sign: Post Office",8,18.8,.5,.5],["Sign: Salon",-8,18.8,.5,.5],
+ ["Sign: Tea Stall",20,16.8,.5,.5],["Sign: Bus Stop",11.5,16.8,.5,.5],
+ ["Sign: Market Street",43,9,.5,.5],["Sign: Riverside",68,-33,.5,.5],
+ ["Sign: Campus",-37,-41,.5,.5],["Sign: Farm",-49,21,.5,.5],
+ ["Sign: Lake",-40,58,.5,.5],["Sign: Pasture",43,52,.5,.5]
+];
+const LAYOUT_FIELDS=[["West farm field",-64,12,26,16],
+ ["West farm field 2",-64,-8,22,12],["South farm field",-34,48,20,12],
+ ["Village farm",-27,12,19,13]];
+function boxOverlap(a,b){
+  return Math.abs(a[1]-b[1])<(a[3]+b[3])/2&&Math.abs(a[2]-b[2])<(a[4]+b[4])/2;
+}
+function layoutAudit(){
+  const issues=[];
+  const houses=HOUSE_PLOTS.map((p,i)=>["House "+(i+1),p[0],p[1],4.2,4.0]);
+  const all=LAYOUT_OBJECTS.concat(houses);
+  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){
+    // pasture barn sits inside pasture by design; houses are plots
+    if(boxOverlap(all[i],all[j]))
+      issues.push(all[i][0]+" overlaps "+all[j][0]);
+  }
+  const roads=[["Main avenue",0,14,170,4.6],["North-south road",48,-4,4.6,118],
+    ["Campus road",-42,-20,4.2,70]];
+  all.forEach(o=>{
+    roads.forEach(r=>{if(boxOverlap(o,r))issues.push(o[0]+" on "+r[0]);});
+    if(o[2]+o[4]/2>28.5&&o[2]-o[4]/2<35.5&&Math.abs(o[1])<210)
+      issues.push(o[0]+" on river");
+    const lakeD=Math.hypot(o[1]+58,o[2]-64);
+    if(lakeD<17.5+Math.max(o[3],o[4])/2)issues.push(o[0]+" in lake");
+    LAYOUT_FIELDS.forEach(f=>{
+      if(o[0]==="Farm barn")return;
+      if(boxOverlap(o,f))issues.push(o[0]+" in "+f[0]);});
+    // pasture fence: only the barn belongs inside
+    if(o[0]!=="Pasture barn"&&o[1]>24&&o[1]<58&&o[2]>56&&o[2]<80)
+      issues.push(o[0]+" inside pasture fence");
+  });
+  const b=mapBounds();
+  return {issues:issues,checked:all.length,
+    mapWidth:b.hw*2,mapHeight:b.hh*2,
+    exceptions:["people/pets on paths","boats on lake","bridges over river",
+      "paths/plazas on ground","interior furniture inside buildings",
+      "pasture barn inside pasture fence"]};
 }
 
 /* ============================ UI ============================ */
@@ -5391,6 +6222,9 @@ function renderStats(){
   $("sStage").textContent="Stage "+stageInfo.stage;
   $("stageName").textContent=stageInfo.label;
   $("stageNext").textContent=stageInfo.nextLabel;
+  const audit=layoutAudit();
+  $("stageNext").textContent=stageInfo.nextLabel+" · Map "+audit.mapWidth+"×"+
+    audit.mapHeight+" · overlaps "+audit.issues.length;
   $("stageFill").style.width=stageInfo.pct+"%";
   $("sBirth").textContent=S.stats.births;
   $("sMarry").textContent=S.stats.marriages;
@@ -5483,6 +6317,8 @@ function renderCard(){
   const friend=bestFriendName(a);
   ensurePersonality(a);updateThought(a,false);
   const biz=businessOf(a);
+  const household=householdOf(a),housePets=petsOfHouse(a.homePlot);
+  const prof=incomeProfile(a),arr=sleepArrangement(a);
   const traitNames=["kindness","anger","honesty","intelligence","courage","jealousy","ambition","patience"];
   const opinionPerson=byId[a.spouseId]||byId[a.datingId]||
     aliveAgents().find(x=>x.name===friend);
@@ -5508,6 +6344,25 @@ function renderCard(){
       (a.employed?"salary "+salaryFor(a)+" coins/year":"unemployed, looking for work")+'<br>':"")+
     '<b>Coins:</b> '+Math.round(a.coins)+(a.debt>1?' · loan debt '+Math.round(a.debt):"")+
     (biz?' · owns '+esc(biz.name):"")+(a.vehicle?' · vehicle: '+esc(a.vehicle):"")+'<br>'+
+    '<b>Household:</b> '+esc(householdLabel(a))+'<br>'+
+    '<b>Who lives here:</b> '+household.map(x=>esc(x.name)+" ("+
+      esc(residentRole(x,household[0]))+")").join(", ")+'<br>'+
+    '<b>Sleeping:</b> '+esc(arr.label)+
+      (a.sleeping?" (sleeping now)":" (at night)")+'<br>'+
+    '<b>Pet:</b> '+(housePets.length?housePets.map(p=>esc(petLabel(p))+
+      " · own bed/bowl").join("; "):"No pet in this house")+'<br>'+
+    '<b>Income:</b> '+prof.monthly+' coins/month · '+prof.daily+'/day · '+
+      prof.yearly+'/year<br><b>How earned:</b> '+esc(prof.source)+' — '+
+      esc(prof.how)+'<br>'+
+    '<b>Expenses/month:</b> food '+prof.expenses.food+', rent '+prof.expenses.rent+
+      ', school fees '+prof.expenses.school+', bills '+prof.expenses.bills+
+      ', loan EMI '+prof.expenses.loan+', pet '+prof.expenses.pet+
+      ' = '+prof.expenses.total+' · savings '+(prof.savings>=0?"+":"")+prof.savings+'<br>'+
+    '<b>Bank:</b> balance '+prof.balance+' coins · cash '+prof.cash+
+      ' · loan '+prof.loan+(prof.loan?' · EMI '+(a.bank.emi||0)+'/month':"")+'<br>'+
+    '<b>Recent bank transactions:</b> '+(a.bank.transactions.length?
+      a.bank.transactions.slice(0,5).map(t=>esc(t.label)+" "+
+      (t.amount>0?"+":"")+t.amount+" (bal "+t.balance+")").join("; "):"none yet")+'<br>'+
     '<b>Trust:</b> '+Math.round(a.trust)+'% · <b>Reputation:</b> '+Math.round(a.reputation)+
     '% · <b>Cleanliness:</b> '+Math.round(a.hygiene==null?80:a.hygiene)+'%<br>'+
     '<b>Goal:</b> '+esc(a.goal)+'<br><b>Belief:</b> '+esc(a.belief)+'<br>'+
@@ -5904,6 +6759,7 @@ function drawMinimap(){
   if(stage>=4){g.beginPath();g.moveTo(mx(-78),mz(14));g.lineTo(mx(-150),mz(50));g.stroke();}
   const places=[[0,2,"Village"],[55,13.5,"Market"],[68,-46,"Riverside Town"],
     [-42,-50,"Campus"],[-64,12,"Farm"],[-58,64,"Lake"],[42,68,"Pasture"],[36,20,"Graveyard"],
+    [36,-12,"Bank"],[-30,-5,"Temple"],[8,22,"Post"],[-8,22,"Salon"],[20,18,"Tea"],[8,17,"Bus"],
     [155,-35,stage>=3?"City District":"Future City"],
     [-155,55,stage>=4?"Twin City":"Future Twin City"]];
   g.font="600 15px system-ui,sans-serif";g.textAlign="center";
@@ -5972,7 +6828,9 @@ function init(){
     updateThought(a,false);});
   ensureRoles();
   ensureEconomy();
+  ensureHouseholdBankPets(true);
   buildWorld();
+  buildPets();
   rebuildGraves();
   agents.forEach(a=>{buildPerson(a);a.wait=rand(.2,3);chooseTarget(a);});
   lastHomes=applyUnlocks(false);
@@ -6158,6 +7016,7 @@ function init(){
       updatePeople(dt);
       updateVehicles(dt);
       updateAnimals(dt);
+      updatePets(dt);
     }
     if(movieMode){
       const t=now/1000;
