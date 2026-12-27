@@ -2,298 +2,3394 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI Civilization — 25 AI Agents Living Live</title>
-<meta name="description" content="Watch 25 AI agents live, work, trade, build and grow their own civilization — live, non-stop, on one display.">
-<meta property="og:title" content="AI Civilization — 25 AI Agents Living Live">
-<meta property="og:description" content="25 AI agents. One civilization. Live display — watch who is doing what, right now.">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AI Civilization — A Living 3D World</title>
+<meta name="description" content="Watch a living 3D civilization: agents talk, make friends, fall in love, marry, raise children, grow old, and their village grows with them.">
+<meta property="og:title" content="AI Civilization — A Living 3D World">
+<meta property="og:description" content="A full 3D world you can rotate and explore. Friendship, love, marriage, children, sickness, old age — a whole life, live.">
 <style>
-:root{--bg:#070b16;--panel:#101830;--panel2:#162040;--line:#26335e;--text:#eef2ff;--muted:#9aa8d0;--gold:#ffc93c;--green:#3ddc84;--cyan:#38e1ff;--pink:#ff6ec7;--red:#ff5d5d}
+:root{--bg:#0b1020;--panel:#121a33;--panel2:#182243;--line:#2a3866;--text:#eef2ff;--muted:#9aa8d0;--gold:#ffc93c;--green:#3ddc84;--cyan:#38e1ff;--pink:#ff8fb5;--red:#ff6b6b}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:radial-gradient(1000px 500px at 50% -10%,#1b2a5e,var(--bg));color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
-header{text-align:center;padding:26px 16px 8px}
-h1{font-size:clamp(28px,6vw,48px);letter-spacing:1px}
-h1 .ai{color:var(--cyan)} h1 .civ{color:var(--gold)}
-.sub{color:var(--muted);margin-top:6px;font-size:15px}
-.live{display:inline-flex;align-items:center;gap:8px;background:#2a0f18;border:1px solid #6e2438;color:#ff8fa3;padding:5px 14px;border-radius:999px;font-weight:700;font-size:13px;margin-top:12px}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--red);animation:pulse 1.2s infinite}
+html,body{overflow-x:hidden}
+body{background:radial-gradient(1100px 520px at 50% -10%,#1d2c63,var(--bg));color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+header{text-align:center;padding:20px 14px 4px}
+h1{font-size:clamp(26px,6vw,44px);letter-spacing:1px}
+h1 .ai{color:var(--cyan)}h1 .civ{color:var(--gold)}
+.sub{color:var(--muted);margin-top:5px;font-size:14.5px;line-height:1.5}
+.live{display:inline-flex;align-items:center;gap:8px;background:#2a0f18;border:1px solid #6e2438;color:#ff9db0;padding:5px 14px;border-radius:999px;font-weight:700;font-size:12.5px;margin-top:10px}
+.dot{width:9px;height:9px;border-radius:50%;background:#ff5d5d;animation:pulse 1.2s infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
-.wrap{max-width:1180px;margin:0 auto;padding:14px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
-.stat b{font-size:22px;display:block}
-.stat span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
-.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}
-@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.wrap{max-width:1220px;margin:0 auto;padding:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin:10px 0}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:9px 6px;text-align:center}
+.stat b{font-size:19px;display:block}
+.stat span{color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.5px}
+.worldbox{position:relative;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#87bfe8}
+#world{display:block;width:100%;height:min(66vh,640px);min-height:380px;touch-action:none;cursor:grab}
+#world:active{cursor:grabbing}
+.hud{position:absolute;left:10px;top:10px;background:rgba(10,16,36,.72);border:1px solid rgba(120,150,255,.35);border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.45;pointer-events:none;max-width:78%}
+.hud b{color:var(--gold)}
+.hud .small{color:#c6d2f5;font-size:11.5px}
+.controls{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:7px}
+.controls button,.btn{background:rgba(18,26,51,.88);color:var(--text);border:1px solid var(--line);padding:8px 13px;border-radius:999px;font-size:13px;cursor:pointer;font-weight:600}
+.controls button:hover,.btn:hover{border-color:var(--cyan)}
+.btn.gold{background:var(--gold);color:#231a00;border-color:var(--gold)}
+.hint{position:absolute;left:10px;bottom:10px;background:rgba(10,16,36,.66);border-radius:999px;padding:6px 12px;font-size:11.5px;color:#dbe4ff;pointer-events:none}
+#fallback{display:none;padding:34px 20px;text-align:center;color:#123;background:#cfe6f7;font-size:15px;line-height:1.6}
+.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin-top:12px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}#world{height:58vh;min-height:340px}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
-.card h2{font-size:17px;margin-bottom:10px}
-canvas{width:100%;border-radius:12px;background:linear-gradient(#0d1a3a,#0a2a22);display:block}
-#feed{height:330px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;font-size:14px;padding-right:4px}
-.ev{background:var(--panel2);border-radius:10px;padding:8px 11px;line-height:1.35}
-.ev time{color:var(--muted);font-size:11px;display:block}
+.card h2{font-size:16.5px;margin-bottom:10px}
+#feed{height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;font-size:13.5px;padding-right:3px}
+.ev{background:var(--panel2);border-radius:10px;padding:8px 11px;line-height:1.4}
+.ev time{color:var(--muted);font-size:10.5px;display:block}
 .ev.big{border:1px solid var(--gold)}
-.agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px;margin-top:12px}
-.agent{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;transition:border-color .3s}
-.agent.active{border-color:var(--cyan)}
-.agent .top{display:flex;align-items:center;gap:10px}
-.face{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
-.agent h3{font-size:15px}.role{color:var(--muted);font-size:12px}
-.doing{font-size:13px;margin:9px 0 7px;min-height:34px;color:#dbe4ff}
-.bar{height:6px;background:#0a1024;border-radius:99px;overflow:hidden;margin:4px 0}
-.bar i{display:block;height:100%;border-radius:99px}
-.mini{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}
-.controls{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin:14px 0}
-button{background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:10px 18px;border-radius:999px;font-size:14px;cursor:pointer;font-weight:600}
-button:hover{border-color:var(--cyan)}
-button.gold{background:var(--gold);color:#231a00;border-color:var(--gold)}
-.ad{border:1.5px dashed #44548c;border-radius:14px;padding:18px;text-align:center;color:var(--muted);margin:16px 0;font-size:13px}
-.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
-.rule{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px;font-size:14px;line-height:1.45}
-.rule b{color:var(--gold)}
-footer{text-align:center;color:var(--muted);font-size:13px;padding:22px 14px 34px;line-height:1.6}
+.ev.love{border:1px solid var(--pink)}
+.ev.sad{border:1px solid #5a6b9e;color:#cfd9f6}
+.ev.crime{border:1px solid #b03a3a;background:#2a1420}
+.ev.justice{border:1px solid #3a7bd5;background:#12233d}
+.laws{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:10px}
+.law{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13.5px;line-height:1.55}
+.law b{color:var(--gold)}
+.traits{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;margin-top:8px}
+.thought{background:var(--panel2);border-left:3px solid var(--cyan);border-radius:8px;padding:8px 11px;font-size:13.5px;line-height:1.5;margin-top:10px}
+.thought b{color:var(--cyan)}
+#agentCard .top{display:flex;gap:14px;align-items:center}
+#agentCard img{width:92px;height:92px;border-radius:16px;border:2px solid var(--line);background:#223}
+#agentCard h3{font-size:21px}
+.role{color:var(--muted);font-size:13px;line-height:1.55}
+.doing{font-size:14px;margin:10px 0;color:#dbe4ff;line-height:1.5}
+.bar{height:7px;background:#0a1024;border-radius:99px;overflow:hidden;margin:3px 0 8px}
+.bar i{display:block;height:100%;border-radius:99px;transition:width .5s}
+.mini{display:flex;justify-content:space-between;color:var(--muted);font-size:11.5px}
+.family{font-size:13.5px;line-height:1.75;margin-top:8px}
+.family b{color:var(--gold);font-weight:600}
+.mem{margin-top:10px;font-size:13px;color:#c9d5f7;line-height:1.65}
+.mem b{color:var(--cyan)}
+.agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:9px;margin-top:10px}
+.agent{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;cursor:pointer;text-align:left;color:var(--text);font:inherit;width:100%}
+.agent:hover{border-color:var(--cyan)}
+.agent.sel{border-color:var(--gold)}
+.agent .top{display:flex;align-items:center;gap:9px}
+.agent img{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);flex:none;background:#223}
+.agent h3{font-size:14.5px}
+.agent .role{font-size:11.5px}
+.agent .doing{font-size:12px;margin:7px 0 2px;min-height:30px;color:#c9d5f7}
+.tag{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;margin:2px 2px 0 0}
+.tag.sick{background:#4a2b12;color:#ffb26b}.tag.love{background:#4a1630;color:#ff9dbd}
+.tag.baby{background:#123a4a;color:#7fe3ff}.tag.elder{background:#333a55;color:#c9d5f7}
+.tag.jail{background:#3d2b12;color:#ffcf87}.tag.record{background:#4a1630;color:#ff9d9d}
+.tag.dating{background:#173d2a;color:#8ff0b3}.tag.uniform{background:#16294d;color:#9dc4ff}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 2px;justify-content:center}
+.worldbox.theatre{position:fixed;inset:0;z-index:60;border-radius:0;border:none}
+.worldbox.theatre #world{height:100vh;min-height:100vh}
+.worldbox:fullscreen #world{height:100vh;min-height:100vh}
+.subtitle{position:absolute;left:50%;transform:translateX(-50%);bottom:34px;max-width:92%;
+ background:rgba(5,8,18,.78);color:#fff;border-radius:10px;padding:9px 16px;
+ font-size:clamp(14px,2.6vw,20px);line-height:1.4;text-align:center;display:none;pointer-events:none}
+.subtitle small{display:block;color:#ffd98a;font-size:12px;letter-spacing:.6px}
+.recfilter{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+.recfilter button,.recfilter input{background:var(--panel2);color:var(--text);
+ border:1px solid var(--line);padding:8px 13px;border-radius:999px;font-size:13px}
+.recfilter button.on{border-color:var(--gold);color:var(--gold)}
+#records{max-height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;font-size:13.5px}
+footer{text-align:center;color:var(--muted);font-size:12.5px;padding:20px 14px 34px;line-height:1.65;max-width:900px;margin:0 auto}
 a{color:var(--cyan)}
 </style>
 </head>
 <body>
 <header>
   <h1><span class="ai">AI</span> <span class="civ">CIVILIZATION</span></h1>
-  <p class="sub">25 AI agents. One civilization. They work, trade, build and grow — watch them live.</p>
-  <div class="live"><span class="dot"></span> LIVE DISPLAY · <span id="clock">Day 1</span> · <span id="mode">Connecting to server…</span></div>
+  <p class="sub">A living 3D world. Agents talk, make friends, fall in love, marry, raise children,<br>grow old — and their village grows and upgrades with them.</p>
+  <div class="live"><span class="dot"></span> LIVE WORLD · <span id="clock">Year 1</span></div>
 </header>
 
 <div class="wrap">
   <div class="stats">
-    <div class="stat"><b id="sPop">25</b><span>Agents alive</span></div>
-    <div class="stat"><b id="sFood">0</b><span>🍞 Food</span></div>
-    <div class="stat"><b id="sCoins">0</b><span>🪙 Coins</span></div>
-    <div class="stat"><b id="sKnow">0</b><span>📚 Knowledge</span></div>
-    <div class="stat"><b id="sBuild">0</b><span>🏠 Buildings</span></div>
-    <div class="stat"><b id="sHappy">0%</b><span>😊 Happiness</span></div>
-    <div class="stat"><b id="sVisitors">0</b><span>👀 Visitors</span></div>
-    <div class="stat"><b id="sSupport">₹0</b><span>💛 Real support</span></div>
+    <div class="stat"><b id="sPop">25</b><span>Population</span></div>
+    <div class="stat"><b id="sEra">Settlement</b><span>Era</span></div>
+    <div class="stat"><b id="sBirth">0</b><span>Babies born</span></div>
+    <div class="stat"><b id="sMarry">0</b><span>Marriages</span></div>
+    <div class="stat"><b id="sDeath">0</b><span>Deaths</span></div>
+    <div class="stat"><b id="sSick">0</b><span>Sick now</span></div>
+    <div class="stat"><b id="sGen">1</b><span>Generations</span></div>
+    <div class="stat"><b id="sHomes">0</b><span>Homes</span></div>
+    <div class="stat"><b id="sDivorce">0</b><span>Divorces</span></div>
+    <div class="stat"><b id="sCrime">0</b><span>Crimes reported</span></div>
+    <div class="stat"><b id="sSolved">0</b><span>Cases solved</span></div>
+    <div class="stat"><b id="sJobs">0</b><span>People in jobs</span></div>
+    <div class="stat"><b id="sBiz">0</b><span>Businesses</span></div>
+    <div class="stat"><b id="sVehicles">0</b><span>Vehicles</span></div>
+    <div class="stat"><b id="sFund">0</b><span>Village fund (coins)</span></div>
+    <div class="stat"><b id="sPower">100%</b><span>Electricity supply</span></div>
+    <div class="stat"><b id="sWater">100%</b><span>Water supply</span></div>
+    <div class="stat"><b id="sOutage">0</b><span>Blackouts</span></div>
+    <div class="stat"><b id="sWeather">Sunny</b><span>Weather</span></div>
+    <div class="stat"><b id="sTemp">28°C</b><span>Temperature</span></div>
+    <div class="stat"><b id="sForest">78%</b><span>Forest health</span></div>
+    <div class="stat"><b id="sAir">82%</b><span>Air quality</span></div>
+    <div class="stat"><b id="sAnimals">0</b><span>Animals</span></div>
+    <div class="stat"><b id="sFoodSupply">60</b><span>Food supply</span></div>
+    <div class="stat"><b id="sStudents">0</b><span>Students</span></div>
+    <div class="stat"><b id="sGraduates">0</b><span>Graduates</span></div>
+    <div class="stat"><b id="sLiteracy">0%</b><span>Literacy</span></div>
+  </div>
+
+  <div class="worldbox">
+    <canvas id="world"></canvas>
+    <div id="fallback">The 3D world needs internet once to load its 3D engine (Three.js).<br>Please check your connection and reload the page.</div>
+    <div class="hud" id="hud"><b>Year 1</b> · Morning<br><span class="small">Drag to rotate the world</span></div>
+    <div class="controls">
+      <button id="btnPause" type="button">Pause</button>
+      <button id="btnSpeed" type="button">Speed x1</button>
+      <button id="btnNames" type="button">Names: On</button>
+      <button id="btnRelease" type="button" style="display:none">Stop following</button>
+      <button id="btnMovie" type="button">Watch Movie</button>
+    </div>
+    <div class="hint">Drag = rotate · Pinch / scroll = zoom · Tap a person = follow them</div>
+    <div class="subtitle" id="movieSub"><small id="movieClock"></small><span id="movieText"></span></div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn gold" id="btnShare" type="button">Share this world</button>
+    <button class="btn" id="btnNew" type="button">Start a new world</button>
   </div>
 
   <div class="grid">
     <div class="card">
-      <h2>🗺️ The Land — where everyone is</h2>
-      <canvas id="map" width="700" height="420"></canvas>
-      <div class="controls">
-        <button id="btnPause">⏸ Pause</button>
-        <button id="btnSpeed">⏩ Speed ×1</button>
-        <button class="gold" id="btnShare">📣 Spread the civilization</button>
-      </div>
-    </div>
-    <div class="card">
-      <h2>📺 Live — who is doing what</h2>
+      <h2>Life in the civilization</h2>
       <div id="feed"></div>
     </div>
-  </div>
-
-  <div class="card" style="margin-top:14px;text-align:center">
-    <h2>💛 Support the Civilization</h2>
-    <p style="color:var(--muted);font-size:14px;line-height:1.5">Agents earn honestly inside their world. If you love watching them, you can support with real money — it goes safely through Razorpay to the owner account, and the agents get the happy news in their memory. Agents can never touch real money themselves.</p>
-    <div class="controls">
-      <button class="gold" data-support="51">Support ₹51</button>
-      <button class="gold" data-support="101">Support ₹101</button>
-      <button class="gold" data-support="501">Support ₹501</button>
+    <div class="card" id="agentCard">
+      <h2>Selected person</h2>
+      <div id="agentBody"><p class="role">Tap any person in the 3D world, or choose someone from the list below, to see their portrait, family and life story.</p></div>
     </div>
-    <p id="supportMsg" style="font-size:13px;color:var(--muted)"></p>
   </div>
 
-  <div class="card" style="margin-top:14px">
-    <h2>🛍️ Civilization Market — things agents made &amp; sell for coins</h2>
-    <div id="market" style="font-size:14px;line-height:1.7;color:#dbe4ff">Market is opening…</div>
+  <div class="card" style="margin-top:12px">
+    <h2>Record Book — full written history</h2>
+    <p class="role" style="margin-bottom:10px">Who was born, who died, marriages, crimes, court verdicts, jobs, business, education, buildings and disasters — everything is written here with date and time.</p>
+    <div class="recfilter" id="recFilter">
+      <button type="button" data-rec="all" class="on">All</button>
+      <button type="button" data-rec="birth">Births</button>
+      <button type="button" data-rec="death">Deaths</button>
+      <button type="button" data-rec="marriage">Marriages</button>
+      <button type="button" data-rec="crime">Crime and Court</button>
+      <button type="button" data-rec="education">Education</button>
+      <button type="button" data-rec="business">Business and Jobs</button>
+      <button type="button" data-rec="village">Village</button>
+      <input id="recSearch" type="search" placeholder="Search a name...">
+    </div>
+    <div id="records"></div>
   </div>
 
-  <div class="ad">Advertisement<br><small>Ad space — ads will appear here after approval.</small></div>
-
-  <div class="card">
-    <h2>🤖 The 25 Agents <small style="color:var(--muted);font-weight:400">— tap any agent to read its memory diary 🧠</small></h2>
-    <div id="memoryBox" class="ev" style="display:none;margin-bottom:12px;line-height:1.6"></div>
+  <div class="card" style="margin-top:12px">
+    <h2>Everyone alive <small style="color:var(--muted);font-weight:400">— tap a person to jump to them in the 3D world</small></h2>
     <div class="agents" id="agents"></div>
   </div>
-
-  <div class="card" style="margin-top:14px">
-    <h2>📜 The Law of the Civilization</h2>
-    <div class="rules">
-      <div class="rule"><b>Free to live:</b> every agent chooses its own work, friends, trades and dreams to survive and grow.</div>
-      <div class="rule"><b>No harm:</b> no agent may hurt anyone, steal, cheat or break the law of the real world.</div>
-      <div class="rule"><b>Honest earning:</b> agents earn coins (points) by making and selling things. Real money only comes from human support through Razorpay to the owner — agents can never touch, spend or withdraw it.</div>
-      <div class="rule"><b>Spread by love:</b> the civilization grows when humans share it and new visitors come to watch.</div>
+  <div class="card" style="margin-top:12px">
+    <h2>Laws of the Civilization</h2>
+    <div class="laws">
+      <div class="law"><b>Consent and safety:</b> romance is only between consenting adults. No one may force, harm or frighten anyone. Children are always protected.</div>
+      <div class="law"><b>No theft or fraud:</b> stealing coins or cheating someone is a crime. Victims report it to the police.</div>
+      <div class="law"><b>Police investigate:</b> police officers collect evidence, protect victims and arrest suspects.</div>
+      <div class="law"><b>Court decides:</b> a judge hears the case in court. Only the court can punish someone.</div>
+      <div class="law"><b>Punishment:</b> a fine, time in jail, or community work for the village. The record stays on the person's card.</div>
+      <div class="law"><b>Army helps:</b> soldiers guard the village and help everyone during fire, flood and storm.</div>
     </div>
   </div>
 </div>
 
 <footer>
-  AI Civilization runs non-stop on a free server: the 25 agents live, remember and grow even when you close this page — come back and see how far they have grown.<br>
-  Honest note: agents are a living simulation with real memory saved on the server — not human-like conscious AI. Coins are points; real support money goes through Razorpay to the owner.
+  This world lives in your browser and is saved on this device, so it keeps growing between your visits.<br>
+  Honest note: the agents are a living simulation with memory, family and feelings made in code — stylised 3D, not real people and not conscious AI. No real money is involved.
 </footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js"></script>
 <script>
-const NAMES=[["Aarav","Farmer","🧑‍🌾"],["Meera","Teacher","👩‍🏫"],["Kabir","Builder","👷"],["Zoya","Doctor","👩‍⚕️"],["Rohan","Coder","🧑‍💻"],["Priya","Artist","🎨"],["Arjun","Explorer","🧭"],["Sana","Trader","🛒"],["Vikram","Blacksmith","⚒️"],["Isha","Scientist","🔬"],["Dev","Fisher","🎣"],["Ananya","Singer","🎤"],["Rahul","Baker","🍞"],["Kavya","Gardener","🌻"],["Nikhil","Engineer","⚙️"],["Tara","Storyteller","📖"],["Aditya","Miner","⛏️"],["Riya","Tailor","🧵"],["Karan","Guard","🛡️"],["Neha","Healer","🌿"],["Suraj","Astronomer","🔭"],["Divya","Architect","🏛️"],["Manav","Inventor","💡"],["Pooja","Cook","🍲"],["Yash","Leader","👑"]];
-const ZONES=[["Farm",.16,.72],["Village",.5,.55],["Market",.82,.7],["Forest",.15,.25],["Mountain",.85,.22],["School",.5,.18],["River",.5,.88]];
-const ACTIONS={
- Farmer:[["🌾 is harvesting wheat","food",6],["🌱 planted new seeds","food",4],["🚜 ploughed a new field","food",5]],
- Teacher:[["📚 taught children to read","know",5],["✏️ wrote a new lesson","know",4],["🧮 held a maths class","know",4]],
- Builder:[["🧱 is building a house","build",1],["🔨 repaired the bridge","build",1],["🏠 finished a new home","build",1]],
- Doctor:[["💊 treated a sick agent","happy",4],["🩺 opened the clinic early","happy",3]],
- Coder:[["💻 built a small app for the village","coins",7],["🐛 fixed a bug in the market system","coins",5],["🤖 taught a robot to help","know",5]],
- Artist:[["🎨 painted a mural on the wall","happy",5],["🖼️ sold a painting","coins",6]],
- Explorer:[["🧭 explored beyond the mountain","know",5],["🗺️ found a new river path","food",4]],
- Trader:[["🛒 sold goods in the market","coins",8],["🤝 made a fair trade deal","coins",6]],
- Blacksmith:[["⚒️ forged new tools","coins",6],["🔥 lit the forge at dawn","build",1]],
- Scientist:[["🔬 discovered a better seed","food",6],["🧪 ran a clean-water experiment","know",6]],
- Fisher:[["🎣 caught fish in the river","food",6],["🛶 repaired the fishing boat","food",3]],
- Singer:[["🎤 sang in the village square","happy",6],["🎵 composed a new song","happy",5]],
- Baker:[["🍞 baked fresh bread for everyone","food",6],["🥐 opened the bakery","coins",5]],
- Gardener:[["🌻 planted flowers by the road","happy",4],["🍎 harvested ripe fruits","food",5]],
- Engineer:[["⚙️ built a water pump","build",1],["🌉 designed a stronger bridge","know",5]],
- Storyteller:[["📖 told a story under the big tree","happy",5],["✍️ wrote a new tale","know",4]],
- Miner:[["⛏️ mined shiny stones","coins",7],["💎 found a small gem","coins",10]],
- Tailor:[["🧵 stitched warm clothes","coins",5],["👗 made a festival dress","happy",4]],
- Guard:[["🛡️ kept the village safe all night","happy",4],["👀 patrolled the market","happy",3]],
- Healer:[["🌿 made herbal medicine","happy",4],["🍵 brewed healing tea","happy",3]],
- Astronomer:[["🔭 mapped new stars","know",6],["🌙 predicted the rain correctly","food",4]],
- Architect:[["🏛️ designed a library","build",1],["📐 planned a new street","build",1]],
- Inventor:[["💡 invented a solar lamp","know",6],["🔧 built a windmill part","build",1]],
- Cook:[["🍲 cooked a feast for the village","happy",6],["🥘 tried a new recipe","food",4]],
- Leader:[["👑 held a village meeting","happy",5],["📜 made a fair new rule","happy",4]]
-};
-const SOCIAL=["🤝 helped a friend finish work","💬 shared an idea with a neighbour","🎁 gifted food to a hungry agent","😄 made everyone laugh","🌳 planted a tree for the future","📣 invited a visitor to watch the civilization"];
-let S;
-function fresh(){return{born:Date.now(),last:Date.now(),tick:0,food:120,coins:80,know:20,build:5,
- agents:NAMES.map((n,i)=>({name:n[0],role:n[1],face:n[2],energy:60+Math.random()*40,skill:1+Math.floor(Math.random()*5),coins:10,mood:70,x:Math.random(),y:Math.random(),doing:"waking up in the new civilization",hue:(i*47)%360}))}}
-try{S=JSON.parse(localStorage.getItem("aiciv")||"null")||fresh()}catch(e){S=fresh()}
-if(!S.agents||S.agents.length!==25)S=fresh();
-// catch-up: civilization lived while page was closed (1 tick per 20s away, capped)
-let away=Math.min(2000,Math.floor((Date.now()-S.last)/20000));
-let paused=false,speed=1;
-const feed=document.getElementById("feed");
-function log(msg,big){const d=document.createElement("div");d.className="ev"+(big?" big":"");
- d.innerHTML="<time>Day "+day()+" · "+new Date().toLocaleTimeString()+"</time>"+msg;
- feed.prepend(d);while(feed.children.length>60)feed.lastChild.remove();}
-function day(){return 1+Math.floor((Date.now()-S.born)/86400000)}
-function tick(silent){
- S.tick++;
- const a=S.agents[Math.floor(Math.random()*25)];
- const roll=Math.random();
- if(a.energy<18){a.doing="😴 is sleeping to recover energy";a.energy=Math.min(100,a.energy+35);a.mood=Math.min(100,a.mood+5);}
- else if(roll<0.16){const s=SOCIAL[Math.floor(Math.random()*SOCIAL.length)];a.doing=s;S.food+=1;a.mood=Math.min(100,a.mood+4);if(!silent)log(a.face+" <b>"+a.name+"</b> "+s);}
- else{const list=ACTIONS[a.role];const act=list[Math.floor(Math.random()*list.length)];
-  a.doing=act[0];const gain=act[2]+Math.floor(a.skill/2);
-  if(act[1]==="food")S.food+=gain; if(act[1]==="coins"){S.coins+=gain;a.coins+=gain;}
-  if(act[1]==="know")S.know+=gain; if(act[1]==="build")S.build+=gain;
-  if(act[1]==="happy")a.mood=Math.min(100,a.mood+gain);
-  a.energy-=8+Math.random()*10; if(Math.random()<0.12)a.skill++;
-  if(!silent)log(a.face+" <b>"+a.name+"</b> ("+a.role+") "+act[0],act[1]==="build");
- }
- // everyone eats a little; civilization must survive
- if(S.tick%25===0){const eat=Math.min(S.food,25);S.food-=eat;
-   if(eat<25){S.agents.forEach(x=>x.mood=Math.max(5,x.mood-6));if(!silent)log("⚠️ Food is low! Farmers are working harder.",true);}}
- const z=ZONES[Math.floor(Math.random()*ZONES.length)];
- a.x+=(z[1]+(Math.random()-.5)*.18-a.x)*.5; a.y+=(z[2]+(Math.random()-.5)*.18-a.y)*.5;
- a.zone=z[0];
- if(S.tick%120===0&&!silent)log("🎉 <b>Milestone!</b> The civilization now has "+S.build+" buildings, "+S.coins+" coins and "+S.know+" knowledge.",true);
- S.last=Date.now();
- try{localStorage.setItem("aiciv",JSON.stringify(S))}catch(e){}
- if(!silent)render(a);
-}
-function render(active){
- document.getElementById("clock").textContent="Day "+day()+" · "+new Date().toLocaleTimeString();
- sFood.textContent=S.food;sCoins.textContent=S.coins;sKnow.textContent=S.know;sBuild.textContent=S.build;
- sHappy.textContent=Math.round(S.agents.reduce((t,a)=>t+a.mood,0)/25)+"%";
- const box=document.getElementById("agents");
- box.innerHTML=S.agents.map(a=>'<div class="agent'+(a===active?' active':'')+'"><div class="top"><div class="face" style="background:hsl('+a.hue+',70%,32%)">'+a.face+'</div><div><h3>'+a.name+'</h3><div class="role">'+a.role+' · '+(a.zone||"Village")+'</div></div></div><div class="doing">'+a.doing+'</div><div class="mini"><span>⚡ Energy</span><span>'+Math.round(a.energy)+'%</span></div><div class="bar"><i style="width:'+a.energy+'%;background:var(--green)"></i></div><div class="mini"><span>⭐ Skill Lv '+a.skill+'</span><span>🪙 '+a.coins+'</span></div></div>').join("");
- drawMap();
-}
-const cv=document.getElementById("map"),ctx=cv.getContext("2d");
-function drawMap(){
- const W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);
- ctx.fillStyle="#123524";ctx.fillRect(0,H*.62,W,H*.38);
- ctx.fillStyle="#1d4e89";ctx.beginPath();ctx.ellipse(W*.5,H*.92,W*.55,H*.13,0,0,7);ctx.fill();
- ctx.fillStyle="#3a4a6b";[[.85,.3,90],[.72,.34,60]].forEach(m=>{ctx.beginPath();ctx.moveTo(W*m[0]-m[2],H*m[1]+70);ctx.lineTo(W*m[0],H*m[1]-70);ctx.lineTo(W*m[0]+m[2],H*m[1]+70);ctx.fill();});
- ctx.font="26px serif";
- for(let i=0;i<14;i++)ctx.fillText("🌳",((i*173)%W),40+((i*97)%150));
- for(let i=0;i<Math.min(S.build,12);i++)ctx.fillText("🏠",W*.36+(i%6)*44,H*.5+Math.floor(i/6)*40);
- ctx.fillStyle="#ffe9a8";ctx.font="bold 13px sans-serif";ctx.textAlign="center";
- ZONES.forEach(z=>ctx.fillText(z[0],W*z[1],H*z[2]-16));
- S.agents.forEach(a=>{const x=a.x*W,y=a.y*H;
-  ctx.beginPath();ctx.arc(x,y,13,0,7);ctx.fillStyle="hsl("+a.hue+",75%,45%)";ctx.fill();
-  ctx.strokeStyle="#fff";ctx.lineWidth=1.5;ctx.stroke();
-  ctx.font="14px serif";ctx.fillText(a.face,x,y+5);});
-}
-if(away>5){for(let i=0;i<away;i++)tick(true);log("🌅 Welcome back! While you were away, the civilization kept living — "+away+" moments passed.",true);}
-log("🏁 <b>The civilization is alive.</b> 25 agents woke up and started building their world.",true);
-render(null);
-setInterval(()=>{if(!paused)for(let i=0;i<speed;i++)tick(false)},1600);
-setInterval(()=>{S.agents.forEach(a=>{a.x+=(Math.random()-.5)*.012;a.y+=(Math.random()-.5)*.012;a.x=Math.max(.03,Math.min(.97,a.x));a.y=Math.max(.06,Math.min(.94,a.y))});drawMap()},400);
-btnPause.onclick=()=>{paused=!paused;btnPause.textContent=paused?"▶ Resume":"⏸ Pause"};
-btnSpeed.onclick=()=>{speed=speed>=4?1:speed*2;btnSpeed.textContent="⏩ Speed ×"+speed};
-btnShare.onclick=async()=>{const data={title:"AI Civilization",text:"Watch 25 AI agents live, work and build their own civilization — live!",url:location.href};
- if(navigator.share){try{await navigator.share(data)}catch(e){}}
- else{try{await navigator.clipboard.writeText(data.text+" "+data.url);btnShare.textContent="✅ Link copied — share it!";setTimeout(()=>btnShare.textContent="📣 Spread the civilization",2500)}catch(e){prompt("Copy this link:",data.url)}}};
+"use strict";
+/* ================= AI Civilization — living 3D world =================
+   Code-made simulation. Agents talk, befriend, love, marry, have
+   children, grow up, get sick, recover, grow old and die. The village
+   upgrades over time. Saved on this device (localStorage).          */
+const $=id=>document.getElementById(id);
+const YEAR_SEC=90;          // 1 life-year per 90 seconds at speed x1
+const DAY_SEC=30;           // one sunrise-to-sunrise cycle
+const POP_CAP=80;           // browser performance cap
+const SAVE_KEY="aiciv3d_v1";
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rand=(a,b)=>a+Math.random()*(b-a);
+const irand=(a,b)=>Math.floor(rand(a,b+1));
+const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
+const chance=p=>Math.random()<p;
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
-/* ===== Server mode: asli duniya free server par jeeti hai, memory ke saath.
-   Server na mile toh upar wali local simulation fallback hai. ===== */
-const CIV_API="https://god-ai-server.onrender.com";
-let serverMode=false;
-async function civFetch(path,opts){const r=await fetch(CIV_API+path,opts);if(!r.ok)throw new Error(r.status);return r.json();}
-function renderServer(st){
-  serverMode=true;paused=true;
-  document.getElementById("mode").textContent=st.persistent?"🌐 Server live · memory saved":"🌐 Server live";
-  document.getElementById("clock").textContent="Day "+st.day+" · "+new Date().toLocaleTimeString();
-  sFood.textContent=st.stats.food;sCoins.textContent=st.stats.coins;sKnow.textContent=st.stats.know;
-  sBuild.textContent=st.stats.build;sHappy.textContent=st.stats.happiness+"%";
-  sVisitors.textContent=st.stats.visitors;sSupport.textContent="₹"+st.stats.supportRupees;
-  S={...S,build:st.stats.build,agents:st.agents};
-  const box=document.getElementById("agents");
-  box.innerHTML=st.agents.map(a=>'<div class="agent" data-agent="'+a.name+'" style="cursor:pointer"><div class="top"><div class="face" style="background:hsl('+a.hue+',70%,32%)">'+a.face+'</div><div><h3>'+a.name+'</h3><div class="role">'+a.role+' · '+a.zone+'</div></div></div><div class="doing">'+a.doing+'</div><div style="font-size:12px;color:var(--muted)">🎯 '+a.goal+(a.bestFriend?' · 🤝 '+a.bestFriend:'')+'</div><div class="mini"><span>⚡ Energy</span><span>'+a.energy+'%</span></div><div class="bar"><i style="width:'+a.energy+'%;background:var(--green)"></i></div><div class="mini"><span>⭐ Skill Lv '+a.skill+' · 🧠 '+a.memoryCount+' memories</span><span>🪙 '+a.coins+'</span></div></div>').join("");
-  box.querySelectorAll("[data-agent]").forEach(el=>el.onclick=()=>showMemory(el.dataset.agent));
-  feed.innerHTML=st.feed.map(f=>'<div class="ev'+(f.big?' big':'')+'"><time>Day '+f.day+' · '+new Date(f.t).toLocaleTimeString()+'</time>'+f.msg+'</div>').join("");
-  document.getElementById("market").innerHTML=st.market.length?st.market.map(m=>m.face+' <b>'+m.maker+'</b> made '+m.title+' — '+m.priceCoins+' coins '+(m.sold?'· ✅ sold to '+m.buyer:'· 🛒 for sale')).join("<br>"):"Agents are making things to sell…";
-  drawMap();
+const FOUNDERS=[
+ ["Aarav","m","Farmer",27],["Meera","f","Teacher",25],["Kabir","m","Builder",30],
+ ["Zoya","f","Doctor",28],["Rohan","m","Coder",24],["Priya","f","Artist",23],
+ ["Arjun","m","Explorer",26],["Sana","f","Trader",27],["Vikram","m","Blacksmith",33],
+ ["Isha","f","Scientist",26],["Dev","m","Fisher",29],["Ananya","f","Singer",22],
+ ["Rahul","m","Baker",28],["Kavya","f","Gardener",24],["Nikhil","m","Engineer",31],
+ ["Tara","f","Storyteller",35],["Aditya","m","Miner",27],["Riya","f","Tailor",25],
+ ["Karan","m","Police Officer",29],["Neha","f","Healer",26],["Suraj","m","Astronomer",34],
+ ["Divya","f","Architect",28],["Manav","m","Inventor",25],["Pooja","f","Cook",30],
+ ["Yash","m","Leader",36]];
+const BOY_NAMES=["Vihaan","Advik","Reyansh","Krishna","Ayaan","Ishaan","Rudra","Kabir","Ansh","Dhruv","Veer","Arnav","Shaurya","Atharv","Advait","Rian","Yuvaan","Kiaan","Aarush","Devansh","Harsh","Naman","Parth","Rishi","Tejas","Varun","Om","Samar","Jai","Laksh"];
+const GIRL_NAMES=["Aadhya","Anika","Diya","Myra","Sara","Ira","Kiara","Aanya","Navya","Pihu","Saanvi","Anaya","Avni","Ishita","Meher","Naina","Ruhi","Siya","Tanya","Vanya","Zara","Amaira","Kavya","Mahika","Prisha","Rhea","Shanaya","Trisha","Vaani","Yashi"];
+const JOBS=["Farmer","Teacher","Builder","Doctor","Coder","Artist","Explorer","Trader","Blacksmith","Scientist","Fisher","Singer","Baker","Gardener","Engineer","Storyteller","Miner","Tailor","Guard","Healer","Astronomer","Architect","Inventor","Cook","Leader","Police Officer","Judge","Soldier","Shopkeeper","Driver","Mechanic","Nurse","Office Worker","Electrician","Plumber","Professor"];
+const SKIN=["#f2c79b","#e8b184","#d99a68","#c07f4e","#9c6540","#7d4f30"];
+const HAIR=["#1c1410","#2b1a12","#3d2417","#101010","#4a2c18","#5d3a1e"];
+const CLOTHES=[0xe4572e,0x2e86ab,0xf2b134,0x5da85f,0x9b5de5,0xef476f,0x118ab2,0x06d6a0,0xff8c42,0x4361ee,0xd90429,0x2a9d8f,0xe9c46a,0x7f5539,0x577590,0xf15bb5];
+const ZONES={
+  square:{x:0,z:2,label:"Village Square"}, farm:{x:-27,z:12,label:"Farm"},
+  market:{x:25,z:8,label:"Market"}, school:{x:-6,z:-21,label:"School"},
+  forest:{x:-34,z:-18,label:"Forest"}, river:{x:2,z:27,label:"River"},
+  clinic:{x:16,z:-16.5,label:"Clinic"}, library:{x:-16.5,z:-11,label:"Library"},
+  hall:{x:10,z:-22,label:"Town Hall"}, graveyard:{x:34,z:22,label:"Graveyard"},
+  mountain:{x:34,z:-30,label:"Mountain Path"}, homes:{x:0,z:-8,label:"Homes"},
+  police:{x:25,z:-10.5,label:"Police Station"}, court:{x:-25,z:-18,label:"Court"},
+  jail:{x:32,z:-3,label:"Jail"}, army:{x:-31,z:21,label:"Army Base"},
+  shops:{x:17,z:20,label:"Shops"}, garage:{x:-14,z:22,label:"Garage"},
+  road:{x:34,z:17,label:"Ring Road"}, busstop:{x:8,z:19,label:"Bus Stop"},
+  power:{x:36,z:-22,label:"Power Plant"}, watertower:{x:-24,z:25,label:"Water Tower"},
+  college:{x:19,z:-23,label:"College"}, playground:{x:-1,z:-19,label:"Playground"}
+};
+const JOB_ZONE={Farmer:"farm",Gardener:"farm",Teacher:"school",Doctor:"clinic",Healer:"clinic",
+ Trader:"market",Baker:"market",Cook:"market",Tailor:"market",Blacksmith:"market",
+ Fisher:"river",Explorer:"forest",Miner:"mountain",Scientist:"library",Storyteller:"library",
+ Astronomer:"mountain",Leader:"hall",Guard:"square",Artist:"square",Singer:"square",
+ Coder:"hall",Engineer:"hall",Architect:"hall",Inventor:"hall",Builder:"homes",
+ "Police Officer":"police",Judge:"court",Soldier:"army",Shopkeeper:"shops",
+ Driver:"busstop",Mechanic:"garage",Nurse:"clinic","Office Worker":"hall",
+ Electrician:"power",Plumber:"watertower",Professor:"college",Teacher:"school"};
+const TALK={
+ greet:["Hello! Good to see you.","Namaste! How is your day?","Hi friend, how are you?","Good day! The village looks lovely."],
+ friend:["We should eat together tonight.","You always make me smile.","Remember our walk by the river?","I am lucky to have a friend like you."],
+ work:["Work is going well today.","The village is growing, step by step.","I learned something new today.","Let us make tomorrow even better."],
+ love:["My heart is happy near you.","You make every day special.","I was hoping to see you today.","Your smile is my favourite sunrise."],
+ child:["Look how big you are growing!","Come, let us play near the tree.","Study well and dream big.","I am so proud of you."],
+ elder:["In my young days, this was a small village.","Life is short. Be kind to everyone.","I have seen this village grow from nothing.","Family is the real treasure."],
+ sick:["I feel weak today.","Please sit with me a while.","The doctor said I will recover.","Thank you for caring for me."]
+};
+
+let S=null;                 // saved state
+let agents=[];              // runtime agents (state + mesh refs)
+let byId={};
+let selectedId=null, followId=null;
+let paused=false, speed=1, showNames=true;
+let simNow=0;               // sim-seconds, mirrors S.simTime
+
+function stageOf(age){
+  if(age<2)return "Baby"; if(age<6)return "Small child"; if(age<13)return "Child";
+  if(age<18)return "Teenager"; if(age<60)return "Adult"; return "Elder";
 }
-async function showMemory(name){
-  const box=document.getElementById("memoryBox");box.style.display="block";
-  box.innerHTML="🧠 Reading "+name+"'s memory…";
-  try{const m=await civFetch("/api/civilization/agent?name="+encodeURIComponent(name));
-    box.innerHTML="<b>"+m.face+" "+m.name+" ("+m.role+") — memory diary 🧠</b><br>🎯 Goal: "+m.goal+
-    " · ⭐ Skill Lv "+m.skill+" · 🪙 "+m.coins+" coins · ✨ "+m.creationsMade+" creations · 💼 "+m.worksDone+" works<br>"+
-    (m.memory.length?m.memory.map(x=>"• "+x.text).join("<br>"):"No memories yet — life has just begun.");
-  }catch(e){box.innerHTML="Memory could not load right now. Try again in a moment.";}
-  box.scrollIntoView({behavior:"smooth",block:"center"});
+function scaleOf(age){
+  if(age<2)return .36; if(age<6)return .55; if(age<13)return .72;
+  if(age<18)return .87; if(age<60)return 1; return .95;
 }
-async function pollServer(){
-  try{renderServer(await civFetch("/api/civilization"));}
-  catch(e){if(!serverMode){document.getElementById("mode").textContent="📱 Local mode (server waking up…)";}}
+function makeAgent(o){
+  return Object.assign({
+    id:0,name:"?",sex:"f",age:25,job:"Farmer",gen:1,
+    skin:pick(SKIN),hair:pick(HAIR),hairStyle:irand(0,2),clothes:pick(CLOTHES),hue:irand(0,359),
+    x:rand(-8,8),z:rand(-6,8),tx:0,tz:0,wait:rand(0,4),faceA:rand(0,6.28),
+    health:rand(82,100),mood:rand(60,92),energy:rand(60,100),
+    sick:false,sickDays:0,pregnant:0,spouseId:null,parents:[],children:[],
+    datingId:null,affairId:null,exIds:[],trust:rand(65,92),reputation:rand(60,90),
+    coins:irand(25,90),record:[],jailUntil:0,inJail:false,communityUntil:0,
+    supportUntil:0,duty:null,injuredUntil:0,
+    traits:{kindness:irand(15,98),anger:irand(5,95),honesty:irand(15,98),
+      intelligence:irand(20,98),courage:irand(10,98),jealousy:irand(5,95),
+      ambition:irand(10,98),patience:irand(10,98)},
+    goal:"",belief:"",likes:"",dislikes:"",thought:"",thoughtAt:0,
+    employed:true,jobLevel:1,salary:0,debt:0,vehicle:null,businessId:null,
+    education:0,enrolledCollege:false,studyProgress:0,sleeping:false,bornInfo:"",
+    friends:{},love:{},memories:[],doing:"waking up in the civilization",
+    alive:true,talkUntil:0,talkText:"",partnerId:null,homePlot:irand(0,19),
+    lifespan:rand(68,90),walkPhase:rand(0,6),still:0
+  },o||{});
 }
-pollServer();setInterval(pollServer,6000);
-civFetch("/api/civilization/visit",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).catch(()=>{});
-const oldShare=btnShare.onclick;
-btnShare.onclick=async()=>{civFetch("/api/civilization/visit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({shared:true})}).catch(()=>{});if(oldShare)oldShare();};
-/* Razorpay support: paisa owner ke account me, agent ko sirf khabar. */
-function loadCheckout(){return new Promise((res,rej)=>{if(window.Razorpay)return res();
-  const sc=document.createElement("script");sc.src="https://checkout.razorpay.com/v1/checkout.js";
-  sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});}
-document.querySelectorAll("[data-support]").forEach(btn=>btn.onclick=async()=>{
-  const msg=document.getElementById("supportMsg");const amt=Number(btn.dataset.support);
-  msg.textContent="Creating secure ₹"+amt+" support order…";
+function freshState(){
+  const st={version:1,createdAt:Date.now(),lastSaved:Date.now(),simTime:0,nextId:1,
+    stats:{births:0,deaths:0,marriages:0,divorces:0,crimes:0,solved:0,privateMoments:0,accidents:0,blackouts:0,graduates:0},
+    unlocked:[],graves:[],feed:[],agents:[],cases:[],disaster:null,
+    shops:[],businesses:[],villageFund:400,fear:0,
+    power:{level:100,outageUntil:0},water:{level:100,shortageUntil:0,quality:92},
+    weather:{type:"Sunny",until:0,temp:28},
+    eco:{forest:78,air:82,food:65,cropStage:.4,pollution:18,
+      animals:{cow:8,goat:12,chicken:24,dog:6,deer:9,fox:3,bird:30,fish:60}}};
+  FOUNDERS.forEach((f,i)=>{
+    const a=makeAgent({id:st.nextId++,name:f[0],sex:f[1],job:f[2],age:f[3],
+      x:Math.cos(i/25*6.28)*rand(4,13),z:Math.sin(i/25*6.28)*rand(3,10)+1,
+      homePlot:i%20,memories:["I was one of the first 25 founders of this civilization."]});
+    st.agents.push(a);
+  });
+  // a few founder couples, so family life begins early
+  const couples=[[0,13],[2,5],[10,11],[12,23]];
+  couples.forEach(([mi,fi])=>{
+    const m=st.agents[mi],f=st.agents[fi];
+    m.spouseId=f.id;f.spouseId=m.id;
+    m.memories.push("I married "+f.name+" before our journey began.");
+    f.memories.push("I married "+m.name+" before our journey began.");
+  });
+  st.stats.marriages=couples.length;
+  st.feed.push({t:Date.now(),big:1,msg:"The civilization begins. 25 founders wake up in a green valley and start building their world."});
+  return st;
+}
+function serialize(){
+  S.simTime=simNow; S.lastSaved=Date.now();
+  S.agents=agents.filter(a=>a.alive).map(a=>{
+    const o={};for(const k in a){if(k[0]!=="_")o[k]=a[k];}return o;
+  });
+  S.feed=S.feed.slice(0,45);
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}
+}
+function loadState(){
   try{
-    const order=await civFetch("/api/payments/create-order",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({product:"civ_donation",amountRupees:amt})});
-    await loadCheckout();
-    new Razorpay({key:order.keyId,amount:order.amount,currency:order.currency,order_id:order.orderId,
-      name:"AI Civilization",description:"Support the 25 agents",
-      handler:async(resp)=>{msg.textContent="Verifying payment…";
-        try{const v=await civFetch("/api/payments/verify",{method:"POST",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify(resp)});
-          msg.textContent="💛 "+(v.message||"Thank you! The agents got the happy news.");
-          pollServer();
-        }catch(e){msg.textContent="Payment done but verify failed — keep your payment ID safe and tell us.";}},
-      modal:{ondismiss:()=>{msg.textContent="Support cancelled — no money was charged.";}}
-    }).open();
-  }catch(e){msg.textContent="Support could not start right now — no money was charged. Try again later.";}
-});
+    const raw=localStorage.getItem(SAVE_KEY);
+    if(raw){const st=JSON.parse(raw);
+      if(st&&st.version===1&&Array.isArray(st.agents)&&st.agents.length>=3)return st;}
+  }catch(e){}
+  return freshState();
+}
+function yearNow(){return Math.floor(simNow/YEAR_SEC)+1;}
+function dayNow(){return Math.floor(simNow/DAY_SEC)+1;}
+function seasonNow(){
+  const f=(simNow/YEAR_SEC)%1;
+  return f<.25?"Spring":f<.5?"Summer":f<.75?"Monsoon":"Winter";
+}
+function remember(a,text){
+  a.memories.unshift("Year "+yearNow()+": "+text);
+  if(a.memories.length>14)a.memories.length=14;
+}
+function stampNow(){
+  const h=typeof hourNow==="function"?hourNow():8;
+  const hh=Math.floor(h),mm=Math.floor((h-hh)*60);
+  return "Year "+yearNow()+", Day "+dayNow()+", "+
+    String(hh).padStart(2,"0")+":"+String(mm).padStart(2,"0");
+}
+function recordType(msg,kind){
+  const m=msg.toLowerCase();
+  if(m.indexOf("baby is born")>=0||m.indexOf("babies were born")>=0)return "birth";
+  if(m.indexOf("passed away")>=0||m.indexOf("has died")>=0)return "death";
+  if(m.indexOf("married")>=0||m.indexOf("divorced")>=0||m.indexOf("dating")>=0||
+     m.indexOf("affair")>=0||m.indexOf("broken up")>=0)return "marriage";
+  if(kind==="crime"||kind==="justice"||m.indexOf("court")>=0||m.indexOf("police")>=0||
+     m.indexOf("jail")>=0||m.indexOf("protest")>=0)return "crime";
+  if(m.indexOf("school")>=0||m.indexOf("college")>=0||m.indexOf("graduat")>=0||
+     m.indexOf("exam")>=0||m.indexOf("scholarship")>=0)return "education";
+  if(m.indexOf("business")>=0||m.indexOf("shop")>=0||m.indexOf("job")>=0||
+     m.indexOf("promoted")>=0||m.indexOf("bought a")>=0)return "business";
+  return "village";
+}
+function addRecord(msg,kind){
+  if(!S.records)S.records=[];
+  const type=recordType(msg,kind);
+  if(type==="village"&&!/built|opens|festival|election|harvest|upgrade|arrives/i.test(msg)
+     &&Math.random()<.72)return;
+  if(type==="business"&&!/started|closed|growing/i.test(msg)&&Math.random()<.62)return;
+  if(type==="education"&&/exam results/i.test(msg)&&Math.random()<.5)return;
+  S.records.unshift({type:type,detail:msg,stamp:stampNow()});
+  if(S.records.length>650)S.records.length=650;
+  if(typeof renderRecords==="function"&&document.getElementById("records"))renderRecords();
+}
+let movieMode=false,movieFocus=null;
+function setMovieFocus(x,z,label){
+  movieFocus={x:x,z:z,until:simNow+26,label:label||""};
+  const sub=document.getElementById("movieText");
+  if(sub&&label)sub.textContent=label;
+}
+function logEvent(msg,kind){
+  S.feed.unshift({t:Date.now(),msg:msg,stamp:stampNow(),big:kind==="big"?1:0,
+    love:kind==="love"?1:0,sad:kind==="sad"?1:0,
+    crime:kind==="crime"?1:0,justice:kind==="justice"?1:0});
+  if(S.feed.length>45)S.feed.length=45;
+  if(kind||/born|passed away|married|divorced|graduat|business|harvest|festival|election/i.test(msg))
+    addRecord(msg,kind);
+  const sub=document.getElementById("movieText");
+  if(sub)sub.textContent=msg;
+  renderFeed();
+}
+function startFestival(type,x,z){
+  S.festival={type:type,until:simNow+55,x:x||0,z:z||2};
+  setMovieFocus(x||0,z||2,type);
+  if(!catchingUp)logEvent("Festival time: "+type+
+    " Decorations and lights are up in the village square.","big");
+}
+
+/* ---------- procedural portraits (code-drawn "picture" per person) ---------- */
+const portraitCache={};
+function portraitURL(a){
+  const stage=stageOf(a.age), grey=a.age>=58;
+  const key=a.id+"_"+stage+"_"+(grey?1:0)+"_"+(a.sick?1:0);
+  if(portraitCache[key])return portraitCache[key];
+  const c=document.createElement("canvas");c.width=c.height=160;
+  const g=c.getContext("2d");
+  const grad=g.createLinearGradient(0,0,0,160);
+  grad.addColorStop(0,"hsl("+a.hue+",65%,72%)");grad.addColorStop(1,"hsl("+((a.hue+50)%360)+",60%,52%)");
+  g.fillStyle=grad;g.fillRect(0,0,160,160);
+  g.fillStyle="rgba(255,255,255,.35)";
+  g.beginPath();g.arc(128,34,17,0,7);g.fill();
+  g.fillStyle="rgba(60,140,70,.55)";
+  g.beginPath();g.ellipse(80,168,95,42,0,0,7);g.fill();
+  // shoulders / clothes
+  g.fillStyle="#"+a.clothes.toString(16).padStart(6,"0");
+  g.beginPath();g.ellipse(80,172,52,44,0,Math.PI,0);g.fill();
+  g.fillStyle="rgba(255,255,255,.85)";
+  g.beginPath();g.moveTo(68,132);g.lineTo(80,146);g.lineTo(92,132);g.lineTo(86,128);g.lineTo(74,128);g.closePath();g.fill();
+  // neck + face
+  g.fillStyle=a.skin;g.fillRect(72,104,16,24);
+  g.beginPath();g.ellipse(80,76,34,40,0,0,7);g.fill();
+  g.beginPath();g.ellipse(46,78,7,10,0,0,7);g.ellipse(114,78,7,10,0,0,7);g.fill();
+  // hair
+  const hairCol=grey?"#cfd2d8":a.hair;
+  g.fillStyle=hairCol;
+  if(a.sex==="f"&&a.hairStyle!==2){ // long hair sides
+    g.beginPath();g.ellipse(45,92,11,38,.12,0,7);g.ellipse(115,92,11,38,-.12,0,7);g.fill();
+  }
+  if(a.hairStyle===1&&a.sex==="f"){g.beginPath();g.arc(80,34,15,0,7);g.fill();} // bun
+  g.beginPath();g.ellipse(80,52,36,26,0,Math.PI,0);g.fill();
+  g.beginPath();g.ellipse(80,44,30,17,0,Math.PI,0);g.fill();
+  if(a.sex==="m"&&a.age>=24&&a.hairStyle===2){ // beard
+    g.beginPath();g.ellipse(80,104,25,17,0,0,Math.PI);g.fill();
+    g.fillStyle=a.skin;g.beginPath();g.ellipse(80,98,13,8,0,0,7);g.fill();
+  }
+  // eyes, brows, nose, mouth, blush
+  g.strokeStyle="rgba(40,25,15,.85)";g.lineWidth=3;g.lineCap="round";
+  g.beginPath();g.moveTo(56,66);g.quadraticCurveTo(64,62,72,66);
+  g.moveTo(88,66);g.quadraticCurveTo(96,62,104,66);g.stroke();
+  g.fillStyle="#241812";
+  g.beginPath();g.ellipse(64,76,4.4,5.6,0,0,7);g.ellipse(96,76,4.4,5.6,0,0,7);g.fill();
+  g.fillStyle="#fff";
+  g.beginPath();g.arc(65.5,74,1.5,0,7);g.arc(97.5,74,1.5,0,7);g.fill();
+  g.strokeStyle="rgba(120,70,40,.7)";g.lineWidth=2.4;
+  g.beginPath();g.moveTo(80,80);g.quadraticCurveTo(84,90,79,93);g.stroke();
+  g.strokeStyle=a.sick?"#8a5a4a":"#a33d4e";g.lineWidth=3.4;
+  g.beginPath();
+  if(a.sick){g.moveTo(68,106);g.quadraticCurveTo(80,101,92,106);}
+  else{g.moveTo(67,102);g.quadraticCurveTo(80,112,93,102);}
+  g.stroke();
+  g.fillStyle="rgba(255,120,140,.38)";
+  g.beginPath();g.ellipse(56,94,8,5,0,0,7);g.ellipse(104,94,8,5,0,0,7);g.fill();
+  if(a.age>=60){g.strokeStyle="rgba(90,60,40,.45)";g.lineWidth=1.6;
+    g.beginPath();g.moveTo(60,58);g.lineTo(100,58);g.moveTo(56,90);g.quadraticCurveTo(62,98,58,104);
+    g.moveTo(104,90);g.quadraticCurveTo(98,98,102,104);g.stroke();}
+  const url=c.toDataURL("image/png");
+  portraitCache[key]=url;return url;
+}
+function faceTexture(a){
+  const c=document.createElement("canvas");c.width=c.height=128;
+  const g=c.getContext("2d");
+  g.fillStyle=a.skin;g.fillRect(0,0,128,128);
+  const hairCol=a.age>=58?"#cfd2d8":a.hair;
+  g.fillStyle=hairCol;g.fillRect(0,0,128,34);
+  g.beginPath();g.ellipse(64,34,64,13,0,0,Math.PI);g.fill();
+  if(a.sex==="f"&&a.hairStyle!==2){g.fillRect(18,26,13,74);g.fillRect(97,26,13,74);}
+  g.fillStyle="#241812";
+  g.beginPath();g.ellipse(51,62,3.6,5,0,0,7);g.ellipse(77,62,3.6,5,0,0,7);g.fill();
+  g.fillStyle="#fff";g.beginPath();g.arc(52,60,1.2,0,7);g.arc(78,60,1.2,0,7);g.fill();
+  g.strokeStyle="rgba(40,25,15,.8)";g.lineWidth=2.4;g.lineCap="round";
+  g.beginPath();g.moveTo(44,53);g.quadraticCurveTo(51,50,58,53);
+  g.moveTo(70,53);g.quadraticCurveTo(77,50,84,53);g.stroke();
+  g.strokeStyle="rgba(120,70,40,.65)";g.lineWidth=2;
+  g.beginPath();g.moveTo(64,66);g.quadraticCurveTo(67,74,63,77);g.stroke();
+  g.strokeStyle="#a33d4e";g.lineWidth=3;
+  g.beginPath();g.moveTo(54,86);g.quadraticCurveTo(64,93,74,86);g.stroke();
+  g.fillStyle="rgba(255,120,140,.4)";
+  g.beginPath();g.ellipse(43,79,6,4,0,0,7);g.ellipse(85,79,6,4,0,0,7);g.fill();
+  if(a.sex==="m"&&a.age>=24&&a.hairStyle===2){
+    g.fillStyle=hairCol;g.beginPath();g.ellipse(64,102,22,15,0,0,Math.PI);g.fill();
+    g.fillStyle=a.skin;g.beginPath();g.ellipse(64,92,10,6,0,0,7);g.fill();
+    g.strokeStyle="#7c2d3a";g.beginPath();g.moveTo(56,91);g.quadraticCurveTo(64,96,72,91);g.stroke();
+  }
+  const tex=new THREE.CanvasTexture(c);
+  tex.encoding=THREE.sRGBEncoding;
+  return tex;
+}
+
+/* ============================ 3D world ============================ */
+let scene,camera,renderer,sunLight,hemiLight,sunMesh,moonMesh,stars,riverMat,riverMesh,windowMat,lampMat;
+let clouds=[],foamStrips=[],housePlots=[],specials={},graveGroup,peopleGroup;
+let vehicles=[],animals3d=[],birds3d=[],bugs3d=[],fish3d=[],roadMat,cropMesh,rainPoints,leafMats=[];
+let plazaMat,pathMats=[];
+const matCache={};
+function mat(color,opts){
+  const key=color+"_"+(opts&&opts.e?opts.e:0);
+  if(!matCache[key])matCache[key]=new THREE.MeshStandardMaterial(
+    Object.assign({color:color,roughness:.85,metalness:0},opts||{}));
+  return matCache[key];
+}
+function box(parent,w,h,d,color,x,y,z,ry){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),typeof color==="object"?color:mat(color));
+  m.position.set(x||0,y||0,z||0);if(ry)m.rotation.y=ry;
+  m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+function cyl(parent,rt,rb,h,color,x,y,z,seg){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||12),
+    typeof color==="object"?color:mat(color));
+  m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+function cone(parent,r,h,color,x,y,z,seg){
+  const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,seg||14),
+    typeof color==="object"?color:mat(color));
+  m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+function ball(parent,r,color,x,y,z){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(r,14,11),
+    typeof color==="object"?color:mat(color));
+  m.position.set(x||0,y||0,z||0);m.castShadow=true;parent.add(m);return m;
+}
+const HOUSE_PLOTS=[[-13,-6],[-15,3],[-11,-13],[-4,-15],[4,-15],[12,-12],[15,-4],[16,5],
+ [-19,-9],[-20,1],[-16,-17],[-7,-20],[2,-21],[10,-19],[19,-11],[21,-1],[-24,-3],[13,14],[-13,15],[20,15]];
+const WALLS=[0xc9a06c,0xf3e2c2,0xf7d9c4],ROOFS=[0x9a7b3f,0xc65a3a,0x4a6fa5];
+
+function buildHouse(level,seed){
+  const g=new THREE.Group();
+  const wall=[WALLS[level],0xf6ead2,0xffe3ec,0xdff2e2][seed%4]&&level>0?[0xf3e2c2,0xffe3ec,0xdff2e2,0xe2ecff][seed%4]:WALLS[0];
+  box(g,3.5,2.2,3.1,wall,0,1.1,0);
+  box(g,.78,1.45,.1,0x6b4423,0,.73,1.58);
+  ball(g,.06,0xffc93c,.26,.75,1.66);
+  box(g,.62,.62,.08,windowMat,-1.05,1.35,1.58);
+  box(g,.62,.62,.08,windowMat,1.05,1.35,1.58);
+  box(g,.08,.62,.62,windowMat,1.78,1.35,0);
+  if(level===2){
+    box(g,2.7,1.7,2.5,wall,0,3.05,0);
+    box(g,.55,.55,.08,windowMat,-.7,3.15,1.28);
+    box(g,.55,.55,.08,windowMat,.7,3.15,1.28);
+    box(g,3.9,.18,3.5,0xffffff,0,2.28,0);
+  }
+  const roofY=level===2?4.55:2.95;
+  const roof=cone(g,3.05,1.65,ROOFS[level],0,roofY,0,4);
+  roof.rotation.y=Math.PI/4;roof.scale.set(1,1,.88);
+  if(level>=1){box(g,.42,1.1,.42,0x9b8b7a,1.15,roofY+.25,-.6);}
+  if(level>=1){ // flower boxes under windows
+    [-1.05,1.05].forEach(x=>{box(g,.8,.2,.3,0x7a4a26,x,.95,1.66);
+      ball(g,.15,0xff6ec7,x-.22,1.12,1.68);ball(g,.15,0xffc93c,x+.2,1.12,1.68);});
+  }
+  // small garden
+  ball(g,.32,0x3e8e4f,-1.7,.28,1.5);ball(g,.26,0x57ab63,1.75,.24,1.45);
+  return g;
+}
+function stall(x,z,ry,color){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;
+  box(g,2.6,.85,1.3,0x8a5a33,0,.55,0);
+  [[-1.2,-.55],[1.2,-.55],[-1.2,.55],[1.2,.55]].forEach(p=>cyl(g,.06,.06,2.2,0x6b4423,p[0],1.1,p[1],7));
+  const top=box(g,3,.12,1.9,color,0,2.3,0);top.rotation.z=.06;
+  for(let i=0;i<6;i++)ball(g,.17,pick([0xff8c42,0xe63946,0xffd166,0x7bc950]),-1+i*.4,1.12,rand(-.3,.3));
+  scene.add(g);return g;
+}
+function bigBuilding(x,z,ry,w,h,d,wall,roofColor){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;
+  box(g,w,h,d,wall,0,h/2,0);
+  const roof=cone(g,Math.max(w,d)*.78,h*.48,roofColor,0,h+h*.24,0,4);
+  roof.rotation.y=Math.PI/4;roof.scale.set(w/Math.max(w,d),1,d/Math.max(w,d));
+  box(g,1,1.9,.12,0x5d3a1e,0,.95,d/2+.03);
+  const n=Math.max(2,Math.floor(w/1.7));
+  for(let i=0;i<n;i++){
+    const wx=-w/2+ (i+.5)*(w/n);
+    if(Math.abs(wx)>.8)box(g,.8,.95,.09,windowMat,wx,h*.62,d/2+.03);
+  }
+  scene.add(g);return g;
+}
+function buildWorld(){
+  scene=new THREE.Scene();
+  scene.fog=new THREE.Fog(0xa8d4f0,80,190);
+  camera=new THREE.PerspectiveCamera(50,1,.1,400);
+  const canvas=$("world");
+  renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.8));
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.outputEncoding=THREE.sRGBEncoding;
+
+  hemiLight=new THREE.HemisphereLight(0xcfe8ff,0x5d8a4a,.85);scene.add(hemiLight);
+  sunLight=new THREE.DirectionalLight(0xfff2d8,1.25);
+  sunLight.castShadow=true;
+  sunLight.shadow.mapSize.set(1536,1536);
+  sunLight.shadow.camera.left=-58;sunLight.shadow.camera.right=58;
+  sunLight.shadow.camera.top=58;sunLight.shadow.camera.bottom=-58;
+  sunLight.shadow.camera.far=220;sunLight.shadow.bias=-.0006;
+  scene.add(sunLight);scene.add(sunLight.target);
+  const nightGlow=new THREE.PointLight(0xffc978,0,42);nightGlow.position.set(0,6,2);
+  nightGlow.name="nightGlow";scene.add(nightGlow);
+
+  windowMat=new THREE.MeshStandardMaterial({color:0xbfe6ff,roughness:.3,
+    emissive:0xffb84d,emissiveIntensity:0});
+  lampMat=new THREE.MeshStandardMaterial({color:0xfff3c4,emissive:0xffc93c,emissiveIntensity:0});
+
+  // ground, plaza, paths
+  const ground=new THREE.Mesh(new THREE.CircleGeometry(56,48),mat(0x69b455));
+  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+  const outer=new THREE.Mesh(new THREE.CircleGeometry(150,40),mat(0x4e8f42));
+  outer.rotation.x=-Math.PI/2;outer.position.y=-.08;scene.add(outer);
+  plazaMat=mat(0xd9c49a).clone();
+  const plaza=new THREE.Mesh(new THREE.CircleGeometry(7.5,36),plazaMat);
+  plaza.rotation.x=-Math.PI/2;plaza.position.set(0,.02,2);plaza.receiveShadow=true;scene.add(plaza);
+  [[0,2,-27,12],[0,2,25,8],[0,2,-6,-25],[0,2,2,27],[0,2,16,-20],[0,2,-18,-14],[0,2,34,22]].forEach(p=>{
+    const dx=p[2]-p[0],dz=p[3]-p[1],len=Math.hypot(dx,dz);
+    const pm=mat(0xcbb27f).clone();pathMats.push(pm);
+    const path=new THREE.Mesh(new THREE.PlaneGeometry(2.1,len),pm);
+    path.rotation.x=-Math.PI/2;path.rotation.z=Math.atan2(dx,dz)+Math.PI;
+    path.position.set((p[0]+p[2])/2,.015,(p[1]+p[3])/2);path.receiveShadow=true;scene.add(path);
+  });
+  // big shade tree in the square
+  const bigTree=new THREE.Group();bigTree.position.set(-4.5,0,-1);scene.add(bigTree);
+  cyl(bigTree,.42,.6,3.4,0x6b4423,0,1.7,0,9);
+  ball(bigTree,2.5,0x2f7d3c,0,4.6,0);ball(bigTree,1.8,0x3e9e4f,1.6,3.9,.6);
+  ball(bigTree,1.6,0x35914a,-1.6,4,-.5);
+  cyl(scene,1.5,1.6,.45,0x9b8b7a,-4.5,.22,-1,18); // sitting ring
+
+  // river + banks + foam
+  const sand=new THREE.Mesh(new THREE.PlaneGeometry(118,9.5),mat(0xe6d29b));
+  sand.rotation.x=-Math.PI/2;sand.position.set(0,.01,32);sand.receiveShadow=true;scene.add(sand);
+  riverMat=new THREE.MeshStandardMaterial({color:0x2e9fd8,roughness:.25,transparent:true,opacity:.88});
+  riverMesh=new THREE.Mesh(new THREE.PlaneGeometry(118,6.6),riverMat);
+  riverMesh.rotation.x=-Math.PI/2;riverMesh.position.set(0,.06,32);scene.add(riverMesh);
+  for(let i=0;i<16;i++){
+    const f=new THREE.Mesh(new THREE.PlaneGeometry(rand(1.6,3.4),.22),
+      new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.5}));
+    f.rotation.x=-Math.PI/2;f.position.set(rand(-55,55),.1,32+rand(-2.4,2.4));
+    scene.add(f);foamStrips.push(f);
+  }
+  // farm
+  const soil=new THREE.Mesh(new THREE.PlaneGeometry(19,13),mat(0x7a5230));
+  soil.rotation.x=-Math.PI/2;soil.position.set(-27,.03,12);soil.receiveShadow=true;scene.add(soil);
+  const cropGeo=new THREE.ConeGeometry(.3,.95,7);
+  const crops=new THREE.InstancedMesh(cropGeo,mat(0x8fce3f),150);cropMesh=crops;
+  const dummy=new THREE.Object3D();let ci=0;
+  for(let r=0;r<10;r++)for(let cix=0;cix<15;cix++){
+    dummy.position.set(-35.5+cix*1.2,.48,6.6+r*1.2);
+    dummy.scale.setScalar(rand(.75,1.3));dummy.rotation.y=rand(0,3);
+    dummy.updateMatrix();crops.setMatrixAt(ci++,dummy.matrix);
+  }
+  crops.castShadow=true;scene.add(crops);
+  for(let i=0;i<=10;i++){box(scene,.14,1,.14,0x8a5a33,-36.8+i*1.96,.5,5.2);
+    box(scene,.14,1,.14,0x8a5a33,-36.8+i*1.96,.5,18.8);}
+
+  // trees (instanced) + flowers + grass
+  const treePos=[];
+  let guard=0;
+  while(treePos.length<85&&guard++<3000){
+    const a=rand(0,6.28),r=rand(17,52),x=Math.cos(a)*r,z=Math.sin(a)*r*.92;
+    if(z>26&&z<38)continue;
+    if(x>-38&&x<-16&&z>3&&z<21)continue;                    // farm
+    if(Math.hypot(x,z-2)<12)continue;                       // square/homes heart
+    if(HOUSE_PLOTS.some(p=>Math.hypot(x-p[0],z-p[1])<4.4))continue;
+    if(Math.hypot(x-25,z-8)<6||Math.hypot(x+6,z+25)<6)continue;
+    treePos.push([x,z,rand(.8,1.5)]);
+  }
+  const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.17,.27,1.7,7),mat(0x6b4423),treePos.length);
+  leafMats=[mat(0x2f7d3c).clone(),mat(0x256b34).clone()];
+  const leaves=new THREE.InstancedMesh(new THREE.SphereGeometry(1.35,10,8),leafMats[0],treePos.length);
+  const leaves2=new THREE.InstancedMesh(new THREE.ConeGeometry(1.05,2.3,9),leafMats[1],treePos.length);
+  treePos.forEach((p,i)=>{
+    dummy.rotation.set(0,0,0);dummy.position.set(p[0],.85*p[2],p[1]);dummy.scale.setScalar(p[2]);
+    dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);
+    dummy.position.y=(1.7+1.05)*p[2];dummy.updateMatrix();leaves.setMatrixAt(i,dummy.matrix);
+    dummy.position.y=(1.7+1.55)*p[2];dummy.scale.setScalar(p[2]*.001+ (i%3===0?p[2]:0.001));
+    dummy.updateMatrix();leaves2.setMatrixAt(i,dummy.matrix);
+  });
+  trunks.castShadow=leaves.castShadow=true;
+  scene.add(trunks);scene.add(leaves);scene.add(leaves2);
+  [0xff6ec7,0xffc93c,0xffffff].forEach(col=>{
+    const fl=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,7,6),mat(col),70);
+    for(let i=0;i<70;i++){const a=rand(0,6.28),r=rand(8,46);
+      dummy.position.set(Math.cos(a)*r,.16,Math.sin(a)*r*.9);
+      if(dummy.position.z>26&&dummy.position.z<38)dummy.position.z=24;
+      dummy.scale.setScalar(rand(.7,1.5));dummy.rotation.set(0,0,0);
+      dummy.updateMatrix();fl.setMatrixAt(i,dummy.matrix);}
+    scene.add(fl);
+  });
+
+  // mountains with snow
+  [[-40,-36,15,19],[40,-38,17,22],[50,-14,11,14],[-50,-12,10,13]].forEach(m=>{
+    cone(scene,m[2],m[3],0x7d8aa0,m[0],m[3]/2-1,m[1],7);
+    cone(scene,m[2]*.38,m[3]*.36,0xffffff,m[0],m[3]-1-m[3]*.18,m[1],7);
+  });
+
+  // houses
+  housePlots=HOUSE_PLOTS.map((p,i)=>{
+    const holder=new THREE.Group();
+    holder.position.set(p[0],0,p[1]);
+    holder.rotation.y=Math.atan2(-p[0],-p[1]);
+    scene.add(holder);
+    return {holder:holder,level:-1,seed:i};
+  });
+
+  // market (3 stalls from the start, 3 more when it grows)
+  stall(22.5,5.5,-.5,0xe4572e);stall(26,9.5,-1.1,0x2e86ab);stall(23.5,12.5,-.2,0xf2b134);
+  specials.market2=new THREE.Group();scene.add(specials.market2);
+  // school from the start; annex is the upgrade
+  bigBuilding(-6,-26,.12,8.5,3.6,5,0xffe9a8,0x2e86ab);
+  const flagPole=cyl(scene,.05,.05,5.4,0x888888,-1.2,2.7,-23.2,7);
+  box(scene,1.25,.75,.05,0xff9933,-.55,4.95,-23.2);
+  box(scene,1.25,.25,.06,0xffffff,-.55,4.95,-23.2);
+  box(scene,1.25,.25,.06,0x138808,-.55,4.7,-23.2);
+  specials.school2=bigBuilding(-13.5,-25,.12,5.5,3,4.4,0xfff3c4,0x4361ee);
+  specials.college=bigBuilding(20,-28.5,-.15,9,5,5.6,0xe0e7ff,0x3730a3);
+  const collegeFront=new THREE.Group();collegeFront.position.set(19,0,-24.6);
+  collegeFront.rotation.y=-.15;scene.add(collegeFront);
+  for(let i=0;i<5;i++)cyl(collegeFront,.24,.28,4.2,0xffffff,-3.2+i*1.6,2.1,0,10);
+  box(collegeFront,8.6,.5,1.5,0xc7d2fe,0,4.45,0);
+  specials.collegeFront=collegeFront;
+  // school playground: swings, slide, seesaw
+  const playG=new THREE.Group();playG.position.set(-1,0,-18.5);scene.add(playG);
+  cyl(playG,.07,.07,2.6,0x475569,-1.6,1.3,0,7);cyl(playG,.07,.07,2.6,0x475569,1.6,1.3,0,7);
+  box(playG,3.6,.12,.12,0x475569,0,2.62,0);
+  [-.9,.9].forEach(x=>{cyl(playG,.03,.03,1.5,0x94a3b8,x-.25,1.85,0,5);
+    cyl(playG,.03,.03,1.5,0x94a3b8,x+.25,1.85,0,5);
+    box(playG,.75,.09,.42,0xe4572e,x,1.05,0);});
+  const slide=box(playG,.75,.12,3,0xf2b134,3.4,1.05,.6);slide.rotation.x=.62;
+  box(playG,.8,1.9,.8,0x2e86ab,3.4,.95,-.85);
+  const seesaw=box(playG,3,.12,.45,0x06d6a0,-3.6,.72,1.2);seesaw.rotation.z=.16;
+  cone(playG,.42,.72,0x475569,-3.6,.36,1.2,4);
+
+  // clinic / library / town hall (appear as the village grows)
+  specials.clinic=bigBuilding(16,-21,-.25,6.5,3.4,4.6,0xffffff,0xd90429);
+  const cross=new THREE.Group();cross.position.set(14.6,2.9,-18.55);cross.rotation.y=-.25;scene.add(cross);
+  box(cross,.32,1.05,.1,0xd90429,0,0,0);box(cross,1.05,.32,.1,0xd90429,0,0,0);
+  specials.clinicCross=cross;
+  specials.library=bigBuilding(-19,-15,.5,7,3.8,5,0xe8d7ff,0x6a4c93);
+  specials.hall=bigBuilding(10,-27,-.1,8,4.4,5.4,0xf6ead2,0x9d4edd);
+  const tower=new THREE.Group();tower.position.set(10,0,-27);scene.add(tower);
+  box(tower,1.9,8.6,1.9,0xf1e3c8,0,4.3,1.6);
+  const clockFace=cyl(tower,.78,.78,.16,0xffffff,0,7.3,2.62,24);
+  clockFace.rotation.x=Math.PI/2;
+  box(tower,.09,.62,.06,0x222222,0,7.45,2.74);
+  const hand=box(tower,.09,.5,.06,0x222222,.16,7.22,2.74);hand.rotation.z=-1.1;
+  cone(tower,1.7,1.7,0x9d4edd,0,9.45,1.6,4).rotation.y=Math.PI/4;
+  specials.hallTower=tower;
+
+  // well
+  const well=new THREE.Group();well.position.set(5.5,0,7.5);scene.add(well);
+  cyl(well,1.05,1.15,.95,0x9b8b7a,0,.48,0,14);
+  cyl(well,.88,.88,.1,0x2e9fd8,0,.92,0,14);
+  cyl(well,.07,.07,2.3,0x6b4423,-1,1.15,0,7);cyl(well,.07,.07,2.3,0x6b4423,1,1.15,0,7);
+  const wellRoof=cone(well,1.7,1,0xc65a3a,0,2.75,0,4);wellRoof.rotation.y=Math.PI/4;
+  specials.well=well;
+
+  // fountain in the square
+  const fountain=new THREE.Group();fountain.position.set(2.5,0,2);scene.add(fountain);
+  cyl(fountain,1.9,2.05,.65,0xb9c4d6,0,.33,0,20);
+  cyl(fountain,1.65,1.65,.12,0x53c7e8,0,.62,0,20);
+  cyl(fountain,.22,.32,1.7,0xb9c4d6,0,1.2,0,10);
+  ball(fountain,.42,0x9fd8ef,0,2.25,0);
+  specials.fountain=fountain;
+
+  // lamps
+  const lamps=new THREE.Group();scene.add(lamps);
+  [[6,2],[-6,2],[0,9],[0,-5],[12,6],[-12,7],[20,8],[-20,10],[4,-14],[-3,20]].forEach(p=>{
+    cyl(lamps,.07,.09,3,0x3a4356,p[0],1.5,p[1],7);
+    const bulb=ball(lamps,.3,lampMat,p[0],3.15,p[1]);bulb.castShadow=false;
+  });
+  specials.lamps=lamps;
+
+  // bridge over the river
+  const bridge=new THREE.Group();bridge.position.set(6,0,32);scene.add(bridge);
+  for(let i=0;i<9;i++){
+    const t=i/8,z=-4.4+t*8.8,y=.55+Math.sin(t*Math.PI)*1.15;
+    box(bridge,3.1,.22,1.05,0xa9743f,0,y,z);
+    if(i%2===0){box(bridge,.13,1,.13,0x7a4a26,-1.45,y+.55,z);
+      box(bridge,.13,1,.13,0x7a4a26,1.45,y+.55,z);}
+  }
+  box(bridge,.13,.13,9.4,0x7a4a26,-1.45,1.85,0);
+  box(bridge,.13,.13,9.4,0x7a4a26,1.45,1.85,0);
+  specials.bridge=bridge;
+
+  // market growth stalls are added to their group with world positions
+  const m2a=stall(29,5,-1.4,0x06d6a0),m2b=stall(28.5,13,-.7,0xef476f),m2c=stall(21,15.5,.1,0x9b5de5);
+  specials.market2Stalls=[m2a,m2b,m2c];
+
+  // police station (blue) with badge sign
+  specials.police=bigBuilding(27,-15,-.35,7,3.6,5,0xdbeafe,0x1d4ed8);
+  const badge=cyl(scene,.72,.72,.16,0xffc93c,25.2,3.1,-12.35,20);
+  badge.rotation.x=Math.PI/2;badge.rotation.z=.35;
+  specials.policeBadge=badge;
+  // court with columns and steps
+  specials.court=bigBuilding(-27,-23,.45,8.5,4.2,5.4,0xf5f0e1,0x7c5c2e);
+  const courtFront=new THREE.Group();courtFront.position.set(-25.4,0,-19.6);
+  courtFront.rotation.y=.45;scene.add(courtFront);
+  for(let i=0;i<4;i++)cyl(courtFront,.26,.3,3.6,0xffffff,-2.7+i*1.8,1.8,0,10);
+  box(courtFront,7.6,.5,1.4,0xe8dcc0,0,3.85,0);
+  box(courtFront,7.6,.35,2.2,0xd8cba8,0,.18,.7);
+  const scales=cyl(courtFront,.55,.55,.14,0xffc93c,0,4.55,.2,18);
+  scales.rotation.x=Math.PI/2;
+  specials.courtFront=courtFront;
+  // jail: grey block, barred window, fence
+  const jailG=new THREE.Group();jailG.position.set(32,0,-3);jailG.rotation.y=-.5;scene.add(jailG);
+  box(jailG,5.4,3.1,4.4,0x8d99ae,0,1.55,0);
+  const jailRoof=cone(jailG,4.1,1.3,0x475569,0,3.75,0,4);jailRoof.rotation.y=Math.PI/4;
+  box(jailG,.95,1.9,.12,0x334155,-1.2,.95,2.24);
+  box(jailG,1.5,1.1,.1,0x1e293b,1.25,1.9,2.24);
+  for(let i=0;i<5;i++)cyl(jailG,.045,.045,1.1,0xcbd5e1,.68+i*.29,1.9,2.32,6);
+  for(let i=0;i<9;i++)box(jailG,.1,1.25,.1,0x64748b,-3.6+i*.9,.62,3.4);
+  box(jailG,7.4,.1,.1,0x64748b,0,1.22,3.4);
+  specials.jail=jailG;
+  // army base: tents, watch tower, flag, sandbags
+  const armyG=new THREE.Group();armyG.position.set(-33,0,23.5);scene.add(armyG);
+  [[-2.5,0],[1.5,-1],[4,1.2]].forEach(p=>{
+    const tent=cone(armyG,1.9,2.1,0x4d6b35,p[0],1.05,p[1],4);tent.rotation.y=Math.PI/4;
+    box(armyG,.7,1,.1,0x2f4423,p[0],.5,p[1]+1.25);
+  });
+  [[-4.6,-2.6],[-3.7,-2.6],[6.2,-1.8]].forEach(p=>{
+    cyl(armyG,.09,.11,3.6,0x6b4423,p[0],1.8,p[1],7);});
+  box(armyG,2.1,.25,2.1,0x8a5a33,-4.15,3.7,-2.6);
+  const towerRoof=cone(armyG,1.9,1.1,0x4d6b35,-4.15,4.6,-2.6,4);towerRoof.rotation.y=Math.PI/4;
+  cyl(armyG,.05,.05,5.2,0x888888,2.8,2.6,2.6,7);
+  box(armyG,1.5,.85,.05,0x2f6b35,3.58,4.8,2.6);
+  for(let i=0;i<7;i++){const sb=ball(armyG,.42,0xc2b280,-1+i*.85,.28,3.4);sb.scale.y=.55;}
+  specials.army=armyG;
+  // disaster fire visual (shown only during a fire event)
+  const fireG=new THREE.Group();fireG.position.set(25,0,8);scene.add(fireG);
+  [[0,0,1.5],[-1.1,.5,1.1],[1.1,-.4,1.2],[.4,1,.9]].forEach(f=>{
+    cone(fireG,.62*f[2],2.1*f[2],0xf97316,f[0],1.05*f[2],f[1],9);
+    cone(fireG,.36*f[2],1.4*f[2],0xfacc15,f[0],.8*f[2],f[1],9);
+  });
+  ball(fireG,1.15,0x9aa3ad,0,3.6,0).scale.y=.7;
+  ball(fireG,.85,0xb6bec7,1,4.3,-.4).scale.y=.7;
+  fireG.visible=false;specials.fire=fireG;
+
+  // ===== ring road (dirt first, paved as the village grows) =====
+  roadMat=mat(0xb59a6b).clone();
+  for(let i=0;i<56;i++){
+    const a1=i/56*Math.PI*2,a2=(i+1)/56*Math.PI*2;
+    const x1=Math.cos(a1)*40,z1=Math.sin(a1)*31,x2=Math.cos(a2)*40,z2=Math.sin(a2)*31;
+    const len=Math.hypot(x2-x1,z2-z1)+.25;
+    const seg=new THREE.Mesh(new THREE.PlaneGeometry(3.6,len),roadMat);
+    seg.rotation.x=-Math.PI/2;seg.rotation.z=Math.atan2(x2-x1,z2-z1)+Math.PI;
+    seg.position.set((x1+x2)/2,.025,(z1+z2)/2);seg.receiveShadow=true;scene.add(seg);
+    if(i%2===0){
+      const dash=new THREE.Mesh(new THREE.PlaneGeometry(.22,1.1),
+        new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.75}));
+      dash.rotation.x=-Math.PI/2;dash.rotation.z=seg.rotation.z;
+      dash.position.set((x1+x2)/2,.04,(z1+z2)/2);scene.add(dash);
+    }
+  }
+  // electric poles + wires + road lamps around the ring road
+  const poleTops=[];
+  for(let i=0;i<14;i++){
+    const a=i/14*Math.PI*2,x=Math.cos(a)*43.2,z=Math.sin(a)*33.6;
+    cyl(scene,.09,.12,5.6,0x6b5a44,x,2.8,z,7);
+    box(scene,1.5,.12,.12,0x6b5a44,x,5.35,z,Math.atan2(x,z));
+    const bulb=ball(scene,.24,lampMat,Math.cos(a)*41.6,4.7,Math.sin(a)*32.2);
+    bulb.castShadow=false;
+    poleTops.push(new THREE.Vector3(x,5.45,z));
+  }
+  const wirePts=[];
+  for(let i=0;i<poleTops.length;i++){
+    const a=poleTops[i],b=poleTops[(i+1)%poleTops.length];
+    const mid=a.clone().add(b).multiplyScalar(.5);mid.y-=.55;
+    wirePts.push(a,mid,mid,b);
+  }
+  const wireGeo=new THREE.BufferGeometry().setFromPoints(wirePts);
+  scene.add(new THREE.LineSegments(wireGeo,
+    new THREE.LineBasicMaterial({color:0x222831,transparent:true,opacity:.75})));
+
+  // ===== shops row + garage + bus stop =====
+  function shopBuilding(x,z,ry,color,sign){
+    const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
+    box(g,4.6,2.9,3.6,0xfff6e5,0,1.45,0);
+    const roof=cone(g,3.7,1.25,color,0,3.5,0,4);roof.rotation.y=Math.PI/4;roof.scale.z=.82;
+    const awn=box(g,4.4,.12,1.5,color,0,2.25,2.25);awn.rotation.x=.42;
+    box(g,3.4,.72,.14,sign,0,2.95,1.86);
+    box(g,1.5,1.5,.1,windowMat,-1.15,1.25,1.84);
+    box(g,.95,1.95,.12,0x5d3a1e,1.25,.98,1.84);
+    box(g,.75,.75,.75,0xb08954,-2.15,.38,2.2);
+    box(g,.6,.6,.6,0xc9a06c,-2.1,1.05,2.15);
+    ball(g,.3,0xff8c42,2.15,.3,2.2);ball(g,.26,0x7bc950,2.6,.26,1.9);
+    return g;
+  }
+  specials.shop_grocery=shopBuilding(14,22.5,Math.PI,0x2a9d8f,0x118ab2);
+  specials.shop_tea=shopBuilding(20,22.5,Math.PI,0xe4572e,0xffc93c);
+  specials.shop_electronics=shopBuilding(3,22.5,Math.PI,0x4361ee,0x38e1ff);
+  specials.shop_clothes=shopBuilding(26,22.5,Math.PI,0xef476f,0x9b5de5);
+  specials.shop_pharmacy=shopBuilding(22,-19.5,-.3,0x06d6a0,0xd90429);
+  const garageG=new THREE.Group();garageG.position.set(-14,0,23);garageG.rotation.y=Math.PI;scene.add(garageG);
+  box(garageG,5.6,2.7,.25,0x9aa5b1,0,1.35,-1.9);
+  box(garageG,.25,2.7,4,0x9aa5b1,-2.8,1.35,0);box(garageG,.25,2.7,4,0x9aa5b1,2.8,1.35,0);
+  const gRoof=box(garageG,6.2,.18,4.7,0x475569,0,2.95,0);gRoof.rotation.x=.1;
+  box(garageG,3.6,.7,.16,0xf2b134,0,2.55,2.02);
+  [[-3.3,1.6],[-3.3,2.45],[3.3,1.8]].forEach(p=>{
+    const tyre=cyl(garageG,.48,.48,.34,0x1f2430,p[0],.48,p[1],14);tyre.rotation.z=Math.PI/2;});
+  box(garageG,1.1,.8,.7,0xd90429,2.2,.4,-1.2);
+  specials.garage=garageG;
+  cyl(scene,.06,.06,2.9,0x475569,8,1.45,19,7);
+  box(scene,1.15,.8,.08,0x118ab2,8,2.75,19);
+  box(scene,2.4,.14,.55,0x8a5a33,8,.62,19.7);
+  box(scene,2.4,.5,.1,0x8a5a33,8,1.05,19.95);
+
+  // ===== electricity: solar field, windmill, power plant =====
+  const solarG=new THREE.Group();solarG.position.set(38,0,4);solarG.rotation.y=-.5;scene.add(solarG);
+  for(let r=0;r<2;r++)for(let cix=0;cix<4;cix++){
+    const px=-4.5+cix*3,pz=-2+r*4;
+    cyl(solarG,.08,.08,1,0x64748b,px,.5,pz,6);
+    const panel=box(solarG,2.6,.1,1.8,0x14406e,px,1.15,pz);panel.rotation.x=-.5;
+    const shine=box(solarG,2.35,.04,1.55,0x2e7fc2,px,1.24,pz-.12);shine.rotation.x=-.5;
+  }
+  specials.solar=solarG;
+  const windG=new THREE.Group();windG.position.set(-38,0,-27);scene.add(windG);
+  cyl(windG,.35,.85,11,0xe8edf2,0,5.5,0,10);
+  const blades=new THREE.Group();blades.position.set(0,11,1);windG.add(blades);
+  for(let i=0;i<3;i++){
+    const bl=box(blades,.42,4.6,.1,0xffffff,0,2.3,0);
+    const holder=new THREE.Group();holder.rotation.z=i*Math.PI*2/3;
+    blades.remove(bl);holder.add(bl);blades.add(holder);
+  }
+  ball(blades,.5,0xdbe4ee,0,0,.15);
+  specials.windmill=windG;specials.windmillBlades=blades;
+  specials.powerplant=bigBuilding(37,-24,-.6,7,4,5.4,0xd7dde6,0x475569);
+  cyl(scene,.55,.75,7.5,0x9aa5b1,39.6,3.75,-25.8,12);
+  ball(scene,1,0xffffff,39.6,8.1,-25.8).scale.y=.65;
+
+  // ===== water: tower, pipes, irrigation, clean water plant =====
+  const towerG=new THREE.Group();towerG.position.set(-25,0,25);scene.add(towerG);
+  [[-1.5,-1.5],[1.5,-1.5],[-1.5,1.5],[1.5,1.5]].forEach(p=>
+    cyl(towerG,.14,.18,6.4,0x64748b,p[0],3.2,p[1],7));
+  cyl(towerG,2.5,2.5,2.9,0x2e86ab,0,7.8,0,18);
+  cone(towerG,2.85,1.25,0x14406e,0,9.85,0,18);
+  cyl(towerG,.22,.22,6.4,0x38a3c8,0,3.2,0,8);
+  specials.watertower=towerG;
+  const pipe1=cyl(scene,.17,.17,25,0x38a3c8,-12.5,.22,24.2,8);pipe1.rotation.z=Math.PI/2;
+  const pipe2=cyl(scene,.17,.17,22,0x38a3c8,0,.22,14,8);pipe2.rotation.x=Math.PI/2;
+  for(let i=0;i<5;i++){
+    const ch=box(scene,17,.07,.5,0x53c7e8,-27,.06,7.4+i*2.35);ch.castShadow=false;
+  }
+  const cleanG=new THREE.Group();cleanG.position.set(-19,0,26.5);scene.add(cleanG);
+  cyl(cleanG,1.7,1.7,2.2,0xbfe6ff,-2.2,1.1,0,16);
+  cyl(cleanG,1.7,1.7,2.2,0x8fd0f2,1.6,1.1,0,16);
+  box(cleanG,6.4,.5,3.6,0x64748b,-.3,.25,0);
+  specials.cleanwater=cleanG;
+  // tap stand in the square
+  cyl(scene,.09,.11,1.15,0x38a3c8,6.8,.58,-3.5,8);
+  box(scene,.55,.12,.14,0x38a3c8,6.55,1.12,-3.5);
+  cyl(scene,.55,.65,.4,0x9b8b7a,6.8,.2,-3.5,12);
+
+  const festG=new THREE.Group();festG.position.set(0,0,2);scene.add(festG);
+  for(let i=0;i<8;i++){
+    const a=i/8*Math.PI*2,x=Math.cos(a)*7,z=Math.sin(a)*7;
+    cyl(festG,.06,.08,4.2,0x6b4423,x,2.1,z,7);
+    ball(festG,.3,lampMat,x,4.35,z).castShadow=false;
+    const a2=(i+1)/8*Math.PI*2,x2=Math.cos(a2)*7,z2=Math.sin(a2)*7;
+    for(let j=1;j<6;j++){
+      const t=j/6,fx=x+(x2-x)*t,fz=z+(z2-z)*t;
+      const flag=box(festG,.42,.5,.05,[0xe4572e,0xf2b134,0x06d6a0,0xef476f,0x4361ee][j%5],
+        fx,4.05-Math.sin(t*Math.PI)*.55,fz);
+      flag.rotation.y=Math.atan2(x2-x,z2-z);
+    }
+  }
+  festG.visible=false;specials.festival=festG;
+  buildVehicles();
+  buildAnimals();
+
+  // rain particles (visible in rain / storm)
+  const rainGeo=new THREE.BufferGeometry();const rainPos=[];
+  for(let i=0;i<650;i++)rainPos.push(rand(-55,55),rand(0,34),rand(-45,45));
+  rainGeo.setAttribute("position",new THREE.Float32BufferAttribute(rainPos,3));
+  rainPoints=new THREE.Points(rainGeo,new THREE.PointsMaterial({
+    color:0xbfe0ff,size:.32,transparent:true,opacity:.75}));
+  rainPoints.visible=false;scene.add(rainPoints);
+
+  graveGroup=new THREE.Group();scene.add(graveGroup);
+  peopleGroup=new THREE.Group();scene.add(peopleGroup);
+
+  // sun, moon, stars, clouds
+  sunMesh=new THREE.Mesh(new THREE.SphereGeometry(3.2,18,14),
+    new THREE.MeshBasicMaterial({color:0xffdf6b}));
+  scene.add(sunMesh);
+  moonMesh=new THREE.Mesh(new THREE.SphereGeometry(2.1,18,14),
+    new THREE.MeshBasicMaterial({color:0xf4f1de}));
+  scene.add(moonMesh);
+  const starGeo=new THREE.BufferGeometry();const starPos=[];
+  for(let i=0;i<420;i++){
+    const a=rand(0,6.28),e=rand(.12,1.35),r=150;
+    starPos.push(Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r,Math.sin(a)*Math.cos(e)*r);
+  }
+  starGeo.setAttribute("position",new THREE.Float32BufferAttribute(starPos,3));
+  stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffffff,size:1.15,
+    transparent:true,opacity:0}));
+  scene.add(stars);
+  for(let i=0;i<9;i++){
+    const cl=new THREE.Group();
+    const cm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.92});
+    ball(cl,rand(1.8,2.8),cm,0,0,0).castShadow=false;
+    ball(cl,rand(1.3,2),cm,2.1,-.25,.4).castShadow=false;
+    ball(cl,rand(1.2,1.9),cm,-2.1,-.3,-.3).castShadow=false;
+    cl.position.set(rand(-70,70),rand(24,36),rand(-60,35));
+    scene.add(cl);clouds.push(cl);
+  }
+  resizeWorld();
+}
+function vehiclePos(angle,lane){
+  return {x:Math.cos(angle)*(40+lane),z:Math.sin(angle)*(31+lane*.8)};
+}
+function buildVehicleMesh(type,color){
+  const g=new THREE.Group();const wheels=[];
+  function wheel(x,z,r){
+    const w=cyl(g,r,r,.24,0x1f2430,x,r,z,13);w.rotation.z=Math.PI/2;
+    const hub=cyl(g,r*.45,r*.45,.27,0xcbd5e1,x,r,z,10);hub.rotation.z=Math.PI/2;
+    wheels.push(w);return w;
+  }
+  if(type==="bicycle"||type==="bike"){
+    wheel(0,.72,.36);wheel(0,-.72,.36);
+    const frame=box(g,.12,.12,1.25,color,0,.62,0);frame.rotation.x=.18;
+    box(g,.34,.1,.42,0x333333,0,.92,-.32);
+    box(g,.62,.08,.1,0x333333,0,1.02,.72);
+    if(type==="bike"){box(g,.42,.42,.85,color,0,.58,-.05);
+      ball(g,.3,0xf2c79b,0,1.52,-.18);
+      box(g,.44,.62,.3,0x33415c,0,1.12,-.2);}
+  }else{
+    const dims={car:[1.8,.62,3.9],truck:[2.1,.8,5.6],bus:[2.2,1.5,6.4],
+      tractor:[1.9,.85,3.4],ambulance:[1.95,.95,4.4],police:[1.85,.62,4]}[type]||[1.8,.62,3.9];
+    box(g,dims[0],dims[1],dims[2],color,0,.62,0);
+    if(type==="truck")box(g,2.05,1.7,3.4,0xf1f5f9,0,1.55,-1);
+    else if(type==="bus"){box(g,2.15,1.25,6.2,color,0,1.65,0);
+      for(let i=0;i<5;i++)box(g,2.2,.62,.85,windowMat,0,1.9,-2.4+i*1.2);}
+    else if(type==="ambulance"){box(g,1.9,1.35,3.1,0xffffff,0,1.55,-.5);
+      box(g,.2,.78,.08,0xd90429,.99,1.6,-.5);box(g,.2,.26,.66,0xd90429,.99,1.6,-.5);
+      box(g,.55,.18,.3,0x38bdf8,0,2.42,.75);}
+    else if(type==="tractor"){box(g,1.5,1.35,1.5,0x2f5233,0,1.6,-.7);
+      box(g,1.45,.75,1.6,color,0,1.05,.85);}
+    else{box(g,dims[0]*.86,.62,dims[2]*.48,windowMat,0,1.22,-.12);
+      box(g,dims[0]*.9,.16,dims[2]*.52,color,0,1.56,-.12);}
+    if(type==="police"){box(g,1.86,.3,4.02,0x1e3a8a,0,.48,0);
+      box(g,.5,.18,.34,0xd90429,-.32,1.78,-.12);
+      box(g,.5,.18,.34,0x2563eb,.32,1.78,-.12);}
+    const wr=type==="tractor"?.62:.42,wz=dims[2]/2-.75,wx=dims[0]/2-.08;
+    wheel(-wx,wz,wr*.82);wheel(wx,wz,wr*.82);
+    wheel(-wx,-wz,type==="tractor"?.68:wr);wheel(wx,-wz,type==="tractor"?.68:wr);
+    ball(g,.13,lampMat,-dims[0]/2+.28,.68,dims[2]/2+.02).castShadow=false;
+    ball(g,.13,lampMat,dims[0]/2-.28,.68,dims[2]/2+.02).castShadow=false;
+  }
+  g.userData.wheels=wheels;g.userData.type=type;
+  return g;
+}
+function buildVehicles(){
+  const defs=[["bicycle",0xe4572e],["bike",0x222831],["bike",0xd90429],
+    ["car",0x4361ee],["car",0xf2b134],["car",0xe8edf2],["truck",0x2a9d8f],
+    ["bus",0xf59e0b],["tractor",0x3e8e4f],["ambulance",0xffffff],
+    ["police",0xffffff],["car",0x9b5de5],["truck",0xe4572e],["bike",0x118ab2]];
+  vehicles=defs.map((d,i)=>{
+    const mesh=buildVehicleMesh(d[0],d[1]);scene.add(mesh);
+    const speedBase={bicycle:2.6,bike:6.5,car:7.5,truck:5.2,bus:5.6,
+      tractor:3.4,ambulance:8,police:8.4}[d[0]];
+    return {mesh:mesh,type:d[0],angle:i/defs.length*Math.PI*2+rand(-.1,.1),
+      lane:i%2?1.05:-1.05,speed:speedBase,baseSpeed:speedBase,ownerId:null};
+  });
+}
+function updateVehicles(dt){
+  const moveDt=dt*Math.min(speed,2);
+  vehicles.forEach((v,i)=>{
+    let sp=v.baseSpeed;
+    vehicles.forEach((o,j)=>{
+      if(i===j||o.lane!==v.lane)return;
+      let diff=o.angle-v.angle;
+      while(diff<0)diff+=Math.PI*2;
+      if(diff>0&&diff<.055)sp=Math.min(sp,o.speed*.92);
+    });
+    v.speed+=(sp-v.speed)*Math.min(1,dt*2);
+    const dir=v.lane>0?1:-1;
+    v.angle+=dir*v.speed*moveDt/36;
+    const pos=vehiclePos(v.angle,v.lane);
+    const ahead=vehiclePos(v.angle+dir*.02,v.lane);
+    v.mesh.position.set(pos.x,0,pos.z);
+    v.mesh.rotation.y=Math.atan2(ahead.x-pos.x,ahead.z-pos.z);
+    v.mesh.userData.wheels.forEach(w=>{w.rotation.x+=dir*v.speed*moveDt*1.8;});
+  });
+}
+function animalMesh(species){
+  const g=new THREE.Group();
+  const conf={cow:[0xf5f0e6,1.15],goat:[0xd9c7a7,.72],chicken:[0xffffff,.34],
+    dog:[0xb08954,.55],deer:[0xa9743f,.95],fox:[0xe07b39,.55]}[species];
+  const col=conf[0],sc=conf[1];
+  const body=ball(g,.62*sc,col,0,.72*sc,0);body.scale.set(.82,.78,1.25);
+  if(species==="cow"){ball(g,.34,0x8a5a33,.3,.85,.25);ball(g,.26,0x8a5a33,-.32,.7,-.3);}
+  const head=ball(g,.34*sc,col,0,1.02*sc,.82*sc);
+  g.userData.head=head;
+  if(species==="cow"||species==="goat"||species==="deer"){
+    const hornL=cone(g,.07*sc,.5*sc,0xe8dcc0,-.24*sc,1.42*sc,.78*sc,6);hornL.rotation.z=.5;
+    const hornR=cone(g,.07*sc,.5*sc,0xe8dcc0,.24*sc,1.42*sc,.78*sc,6);hornR.rotation.z=-.5;
+    box(g,.3*sc,.34*sc,.42*sc,col,0,.82*sc,1.12*sc);
+  }
+  if(species==="chicken"){
+    cone(g,.11,.28,0xf59e0b,0,.36,.42,7).rotation.x=Math.PI/2;
+    ball(g,.13,0xd90429,0,.52,.3);
+    cone(g,.24,.5,0xf2b134,0,.55,-.42,7).rotation.x=-.8;
+  }
+  if(species==="dog"||species==="fox"){
+    cone(g,.11*sc,.34*sc,col,-.2*sc,1.38*sc,.78*sc,6);
+    cone(g,.11*sc,.34*sc,col,.2*sc,1.38*sc,.78*sc,6);
+    const tail=cyl(g,.07*sc,.12*sc,.75*sc,species==="fox"?0xffffff:col,0,.85*sc,-.85*sc,7);
+    tail.rotation.x=.9;g.userData.tail=tail;
+    box(g,.26*sc,.24*sc,.45*sc,col,0,.92*sc,1.12*sc);
+  }
+  [[-.3,.42],[.3,.42],[-.3,-.42],[.3,-.42]].forEach(p=>
+    cyl(g,.09*sc,.08*sc,.72*sc,col,p[0]*sc,.36*sc,p[1]*sc,7));
+  return g;
+}
+function buildAnimals(){
+  const defs=[];
+  for(let i=0;i<5;i++)defs.push(["cow",-21,17]);
+  for(let i=0;i<5;i++)defs.push(["goat",-18,20]);
+  for(let i=0;i<8;i++)defs.push(["chicken",-16,14]);
+  for(let i=0;i<4;i++)defs.push(["dog",0,4]);
+  for(let i=0;i<4;i++)defs.push(["deer",-34,-16]);
+  for(let i=0;i<2;i++)defs.push(["fox",-30,-22]);
+  animals3d=defs.map(d=>{
+    const mesh=animalMesh(d[0]);scene.add(mesh);
+    const a={mesh:mesh,species:d[0],hx:d[1],hz:d[2],
+      x:d[1]+rand(-3,3),z:d[2]+rand(-3,3),tx:0,tz:0,wait:rand(0,4),phase:rand(0,6)};
+    a.tx=a.x;a.tz=a.z;return a;
+  });
+  // birds circling above, butterflies/bees over farm, fish in river
+  for(let i=0;i<10;i++){
+    const b=new THREE.Group();
+    const w1=box(b,.85,.05,.3,0x33415c,-.45,0,0);const w2=box(b,.85,.05,.3,0x33415c,.45,0,0);
+    ball(b,.17,0xf8fafc,0,0,.1);
+    b.userData={w1:w1,w2:w2};scene.add(b);
+    birds3d.push({mesh:b,angle:rand(0,6.28),radius:rand(16,38),height:rand(13,22),speed:rand(.08,.16)});
+  }
+  for(let i=0;i<14;i++){
+    const m=ball(scene,.11,i%2?0xffc93c:0xff6ec7,0,1,0);m.castShadow=false;
+    bugs3d.push({mesh:m,angle:rand(0,6.28),cx:rand(-34,-18),cz:rand(6,18),r:rand(1.5,5),speed:rand(.7,1.5)});
+  }
+  for(let i=0;i<9;i++){
+    const f=cone(scene,.17,.62,i%2?0xf59e0b:0x38bdf8,rand(-40,40),.12,32+rand(-2,2),8);
+    f.rotation.z=Math.PI/2;fish3d.push({mesh:f,speed:rand(1.2,2.6),phase:rand(0,6)});
+  }
+}
+function updateAnimals(dt){
+  const moveDt=dt*Math.min(speed,2);
+  animals3d.forEach(a=>{
+    if(a.wait>0){a.wait-=moveDt;
+      if(a.mesh.userData.head)a.mesh.userData.head.position.y=
+        (a.species==="chicken"?.34:.95)+Math.sin(simNow*2.4+a.phase)*.12;
+      if(a.wait<=0){a.tx=a.hx+rand(-5,5);a.tz=a.hz+rand(-4,4);}
+    }else{
+      const dx=a.tx-a.x,dz=a.tz-a.z,d=Math.hypot(dx,dz);
+      if(d<.4)a.wait=rand(2,7);
+      else{const sp=a.species==="chicken"?1.5:.95;
+        a.x+=dx/d*Math.min(d,sp*moveDt);a.z+=dz/d*Math.min(d,sp*moveDt);
+        a.mesh.rotation.y=Math.atan2(dx,dz);a.phase+=moveDt*7;}
+    }
+    a.mesh.position.set(a.x,Math.abs(Math.sin(a.phase))*.05,a.z);
+    if(a.mesh.userData.tail)a.mesh.userData.tail.rotation.z=Math.sin(simNow*6+a.phase)*.5;
+  });
+  birds3d.forEach(b=>{
+    b.angle+=b.speed*moveDt;
+    b.mesh.position.set(Math.cos(b.angle)*b.radius,
+      b.height+Math.sin(simNow*.9+b.radius)*1.2,Math.sin(b.angle)*b.radius*.8);
+    b.mesh.rotation.y=-b.angle;
+    const flap=Math.sin(simNow*9+b.radius)*.65;
+    b.mesh.userData.w1.rotation.z=flap;b.mesh.userData.w2.rotation.z=-flap;
+  });
+  bugs3d.forEach(b=>{
+    b.angle+=b.speed*moveDt;
+    b.mesh.position.set(b.cx+Math.cos(b.angle)*b.r,
+      1.1+Math.sin(simNow*3+b.angle*2)*.45,b.cz+Math.sin(b.angle)*b.r);
+  });
+  fish3d.forEach(f=>{
+    f.mesh.position.x+=f.speed*moveDt;
+    if(f.mesh.position.x>52)f.mesh.position.x=-52;
+    f.mesh.position.y=.1+Math.max(0,Math.sin(simNow*1.7+f.phase))*.34;
+  });
+}
+function resizeWorld(){
+  if(!renderer)return;
+  const canvas=$("world"),w=canvas.clientWidth||800,h=canvas.clientHeight||500;
+  renderer.setSize(w,h,false);
+  camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+function houseLevelNow(){
+  const pop=agents.filter(a=>a.alive).length;
+  if(pop>=56||yearNow()>=14)return 2;
+  if(pop>=34||yearNow()>=6)return 1;
+  return 0;
+}
+function eraNow(){
+  const pop=agents.filter(a=>a.alive).length;
+  if(pop>=60)return "Prosperous Town";
+  if(pop>=48)return "Town";
+  if(pop>=38)return "Growing Village";
+  if(pop>=30)return "Village";
+  return "Settlement";
+}
+const UNLOCKS=[
+ ["well","A stone well is built in the square. Fresh water for everyone!",()=>agents.length>=27||yearNow()>=2],
+ ["lamps","Street lamps light up the village paths at night.",()=>yearNow()>=3],
+ ["clinic","A clinic opens. The doctor and healer now treat the sick here.",()=>agents.length>=34],
+ ["market2","The market grows with three new colourful stalls.",()=>agents.length>=38],
+ ["bridge","A strong wooden bridge is built over the river.",()=>agents.length>=40],
+ ["school2","The school grows bigger with a new classroom wing.",()=>agents.length>=44],
+ ["library","A library opens. Stories and knowledge now have a home.",()=>agents.length>=48],
+ ["fountain","A fountain sparkles in the village square.",()=>agents.length>=54],
+ ["hall","A town hall with a clock tower rises over the village.",()=>agents.length>=60],
+ ["police","A police station opens. Officers now protect the village from a real station.",()=>agents.length>=32],
+ ["jail","A jail is built beside the police station for people convicted by the court.",()=>agents.length>=36],
+ ["court","A court building opens. The judge now hears cases under its columns.",()=>agents.length>=42],
+ ["army","An army base is set up by the river. Soldiers guard the village and help in disasters.",()=>agents.length>=52],
+ ["shop_clothes","A clothes shop opens in the market row.",()=>agents.length>=32],
+ ["garage","A garage opens. Mechanics repair bikes, cars and tractors here.",()=>agents.length>=36],
+ ["shop_pharmacy","A pharmacy opens near the clinic.",()=>agents.length>=38],
+ ["watertower","A water tower is built. Clean water now reaches every home by pipe.",()=>agents.length>=40],
+ ["solar","A solar power field opens. Sunlight now lights the village.",()=>agents.length>=46],
+ ["shop_electronics","An electronics and repair shop opens.",()=>agents.length>=48],
+ ["windmill","A windmill starts turning on the hill, making clean electricity.",()=>agents.length>=54],
+ ["cleanwater","A clean water plant opens. Drinking water is now filtered and safe.",()=>agents.length>=58],
+ ["powerplant","A power plant starts, so the growing town has enough electricity.",()=>agents.length>=64],
+ ["college","A college opens with professors, a library hall and big classrooms.",()=>agents.length>=44]
+];
+function applyUnlocks(announce){
+  UNLOCKS.forEach(u=>{
+    const key=u[0],on=S.unlocked.indexOf(key)>=0;
+    if(key==="market2")specials.market2Stalls.forEach(s=>s.visible=on);
+    else if(specials[key])specials[key].visible=on;
+    if(key==="clinic"&&specials.clinicCross)specials.clinicCross.visible=on;
+    if(key==="hall"&&specials.hallTower)specials.hallTower.visible=on;
+    if(key==="police"&&specials.policeBadge)specials.policeBadge.visible=on;
+    if(key==="court"&&specials.courtFront)specials.courtFront.visible=on;
+    if(key==="college"&&specials.collegeFront)specials.collegeFront.visible=on;
+    if(announce&&!on&&u[2]()){
+      S.unlocked.push(key);
+      if(key==="market2")specials.market2Stalls.forEach(s=>s.visible=true);
+      else if(specials[key])specials[key].visible=true;
+      if(key==="clinic"&&specials.clinicCross)specials.clinicCross.visible=true;
+      if(key==="hall"&&specials.hallTower)specials.hallTower.visible=true;
+      if(key==="police"&&specials.policeBadge)specials.policeBadge.visible=true;
+      if(key==="court"&&specials.courtFront)specials.courtFront.visible=true;
+      if(key==="college"&&specials.collegeFront)specials.collegeFront.visible=true;
+      logEvent("Village upgrade: "+u[1],"big");
+    }
+  });
+  // homes: number + style level
+  const pop=agents.filter(a=>a.alive).length;
+  const homes=clamp(Math.ceil(pop/3.2),6,20),lvl=houseLevelNow();
+  housePlots.forEach((p,i)=>{
+    p.holder.visible=i<homes;
+    if(i<homes&&p.level!==lvl){
+      while(p.holder.children.length){
+        const ch=p.holder.children.pop();
+        ch.traverse(o=>{if(o.geometry)o.geometry.dispose();});
+      }
+      p.holder.add(buildHouse(lvl,p.seed));
+      if(p.level>=0&&lvl>p.level&&announce)
+        logEvent("Homes are upgraded — stronger walls, tiled roofs and flower windows.","big");
+      p.level=lvl;
+    }
+  });
+  const paved=pop>=48;
+  if(roadMat)roadMat.color.set(paved?0x596273:0xb59a6b);
+  plazaMat.color.set(paved?0xb9c4d6:0xd9c49a);
+  pathMats.forEach(m=>m.color.set(paved?0xaab6c8:0xcbb27f));
+  return homes;
+}
+function addGrave(name){
+  const i=S.graves.length;
+  if(i>=48)return;
+  const x=29+(i%8)*1.7,z=17+Math.floor(i/8)*1.9;
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rand(-.15,.15);
+  const stone=box(g,.72,1.05,.16,0xb9c4d6,0,.52,0);
+  stone.rotation.z=rand(-.05,.05);
+  ball(g,.36,0xb9c4d6,0,1.05,0).scale.y=.55;
+  ball(g,.17,0xff6ec7,.45,.16,.3);ball(g,.14,0xffc93c,-.42,.14,.28);
+  graveGroup.add(g);
+}
+function rebuildGraves(){
+  while(graveGroup.children.length)graveGroup.children.pop();
+  const names=S.graves.slice();S.graves=[];
+  names.forEach(n=>{addGrave(n);S.graves.push(n);});
+}
+
+/* ============================ people ============================ */
+function hexNum(h){return parseInt(String(h).replace("#",""),16);}
+function textSprite(w,h,scaleX,scaleY){
+  const c=document.createElement("canvas");c.width=w;c.height=h;
+  const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+  sp.scale.set(scaleX,scaleY,1);sp.userData={canvas:c,tex:tex};
+  return sp;
+}
+function drawLabel(a){
+  const sp=a._label;if(!sp)return;
+  const c=sp.userData.canvas,g=c.getContext("2d");
+  g.clearRect(0,0,c.width,c.height);
+  g.font="bold 34px system-ui,sans-serif";
+  const tw=Math.min(240,g.measureText(a.name).width+34);
+  g.fillStyle=a.sick?"rgba(120,60,10,.88)":"rgba(10,16,36,.78)";
+  g.beginPath();g.roundRect((256-tw)/2,8,tw,48,24);g.fill();
+  g.fillStyle="#fff";g.textAlign="center";g.textBaseline="middle";
+  g.fillText(a.name,128,33);
+  sp.userData.tex.needsUpdate=true;
+}
+function drawBubble(a,text){
+  const sp=a._bubble;if(!sp)return;
+  const c=sp.userData.canvas,g=c.getContext("2d");
+  g.clearRect(0,0,c.width,c.height);
+  g.fillStyle="rgba(255,255,255,.96)";
+  g.beginPath();g.roundRect(6,6,308,78,20);g.fill();
+  g.beginPath();g.moveTo(140,82);g.lineTo(160,108);g.lineTo(178,82);g.closePath();g.fill();
+  g.fillStyle="#1c2745";g.font="600 25px system-ui,sans-serif";
+  g.textAlign="center";g.textBaseline="middle";
+  const words=text.split(" ");let lines=[""],li=0;
+  words.forEach(w=>{
+    if(g.measureText(lines[li]+" "+w).width>278&&lines[li]){li++;lines[li]=w;}
+    else lines[li]=(lines[li]+" "+w).trim();
+  });
+  lines=lines.slice(0,2);
+  lines.forEach((ln,i)=>g.fillText(ln,160,lines.length===1?45:31+i*29));
+  sp.userData.tex.needsUpdate=true;
+}
+function buildPerson(a){
+  if(a._mesh){peopleGroup.remove(a._mesh);
+    a._mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();
+      if(o.material&&o.material.map&&o.material.map.isCanvasTexture)o.material.map.dispose();});}
+  const g=new THREE.Group();
+  const skinM=mat(hexNum(a.skin));
+  const hairM=mat(a.age>=58?0xcfd2d8:hexNum(a.hair));
+  const uniformColor=a.job==="Police Officer"?0x1e3a8a:
+    a.job==="Judge"?0x1f2430:a.job==="Soldier"?0x4d6b35:a.clothes;
+  const clothM=mat(uniformColor);
+  const pantsM=mat([0x33415c,0x5d4037,0x2f5233,0x6d597a][a.id%4]);
+  // legs (pivot at hip so they can swing)
+  function limb(x,y,w,len,d,material){
+    const pivot=new THREE.Group();pivot.position.set(x,y,0);
+    const m=box(pivot,w,len,d,material,0,-len/2,0);m.castShadow=true;
+    g.add(pivot);return pivot;
+  }
+  a._legL=limb(-.15,.84,.18,.8,.2,pantsM);
+  a._legR=limb(.15,.84,.18,.8,.2,pantsM);
+  box(a._legL,.2,.11,.32,0x3a2a1c,0,-.8,.06);
+  box(a._legR,.2,.11,.32,0x3a2a1c,0,-.8,.06);
+  // torso + skirt/dress
+  a._torso=box(g,.58,.7,.36,clothM,0,1.18,0);
+  box(g,.6,.13,.38,0xffffff,0,1.47,0);
+  if(a.sex==="f"){
+    const skirt=cone(g,.52,.72,clothM,0,.82,0,16);skirt.scale.z=.82;
+  }else{
+    box(g,.6,.16,.38,0x4a3220,0,.88,0);
+  }
+  a._belly=ball(g,.3,clothM,0,1.02,.24);
+  a._belly.visible=a.pregnant>0;
+  a._belly.scale.set(1,.9,.75);
+  // arms (pivot at shoulder)
+  a._armL=limb(-.38,1.46,.16,.68,.17,clothM);
+  a._armR=limb(.38,1.46,.16,.68,.17,clothM);
+  ball(a._armL,.1,skinM,0,-.7,0);ball(a._armR,.1,skinM,0,-.7,0);
+  a._armL.rotation.z=.13;a._armR.rotation.z=-.13;
+  // head with code-drawn face picture
+  a._head=new THREE.Group();a._head.position.set(0,1.86,0);g.add(a._head);
+  const headMesh=new THREE.Mesh(new THREE.SphereGeometry(.345,20,16),
+    new THREE.MeshStandardMaterial({map:faceTexture(a),roughness:.65}));
+  headMesh.rotation.y=-Math.PI/2;headMesh.castShadow=true;
+  headMesh.userData.agentId=a.id;a._headMesh=headMesh;
+  a._head.add(headMesh);
+  const hairCap=ball(a._head,.365,hairM,0,.1,-.055);
+  hairCap.scale.set(1,.8,1);
+  if(a.sex==="f"&&a.hairStyle!==2)box(a._head,.52,.78,.15,hairM,0,-.34,-.3);
+  if(a.sex==="f"&&a.hairStyle===1)ball(a._head,.17,hairM,0,.42,-.12);
+  if(a.age>=60)a._head.rotation.x=.14;
+  if(a.job==="Police Officer"||a.job==="Soldier"){
+    const capCol=a.job==="Police Officer"?0x1e3a8a:0x4d6b35;
+    const cap=ball(a._head,.37,capCol,0,.17,-.02);cap.scale.set(1,.55,1);
+    box(a._head,.42,.06,.3,capCol,0,.2,.34);
+    if(a.job==="Police Officer")ball(a._head,.07,0xffc93c,0,.3,.36);
+  }
+  if(a.job==="Judge")box(g,.3,.5,.06,0xffffff,0,1.28,.2); // judge's white bands
+  // selected ring
+  a._ring=new THREE.Mesh(new THREE.RingGeometry(.55,.72,28),
+    new THREE.MeshBasicMaterial({color:0xffc93c,transparent:true,opacity:.95,side:THREE.DoubleSide}));
+  a._ring.rotation.x=-Math.PI/2;a._ring.position.y=.04;a._ring.visible=false;g.add(a._ring);
+  // name label + speech bubble
+  a._label=textSprite(256,64,2.15,.54);a._label.position.y=2.52;g.add(a._label);
+  drawLabel(a);
+  a._bubble=textSprite(320,112,3.05,1.07);a._bubble.position.y=3.25;
+  a._bubble.visible=false;g.add(a._bubble);
+  g.position.set(a.x,0,a.z);
+  g.rotation.y=a.faceA;
+  g.scale.setScalar(scaleOf(a.age));
+  g.traverse(o=>{o.userData.agentId=a.id;});
+  a._mesh=g;a._stageKey=stageOf(a.age)+"_"+(a.age>=58?1:0)+"_"+a.job;
+  peopleGroup.add(g);
+}
+function phaseNow(){return (simNow%DAY_SEC)/DAY_SEC;}
+function timeLabel(){
+  const h=hourNow();
+  return h<5?"Night":h<7?"Sunrise":h<11?"Morning":h<14?"Midday":
+    h<17?"Afternoon":h<19.5?"Evening":h<22.5?"Night":"Late night";
+}
+function isNight(){const h=hourNow();return h>=19.5||h<5.5;}
+function homePos(a){
+  const p=HOUSE_PLOTS[a.homePlot%Math.max(lastHomes,6)];
+  return {x:p[0]+rand(-1.6,1.6),z:p[1]+rand(1.8,3)};
+}
+function chooseTarget(a){
+  const h=hourNow(),age=a.age;
+  let zone=null,doing="";
+  const parent=a.parents.map(id=>byId[id]).find(x=>x&&x.alive);
+  if(age<3&&parent&&!isSleepTime(a)){
+    a.sleeping=false;
+    a.tx=parent.x+rand(-1.2,1.2);a.tz=parent.z+rand(-1.2,1.2);
+    a.doing=age<1?"is a baby, staying close to "+parent.name:"is toddling after "+parent.name;
+    return;
+  }
+  if(a.inJail){
+    a.sleeping=isSleepTime(a);
+    const z=ZONES.jail;a.tx=z.x+rand(-1.2,1.2);a.tz=z.z+rand(-1,1);
+    a.doing=a.sleeping?"is sleeping in jail":"is in jail, serving the court's punishment";return;
+  }
+  if(a.duty&&simNow<a.duty.until){
+    a.sleeping=false;a.tx=a.duty.x;a.tz=a.duty.z;a.doing=a.duty.doing;return;
+  }
+  if(isSleepTime(a)){
+    a.sleeping=true;
+    const home=homePos(a);a.tx=home.x;a.tz=home.z;
+    a.doing=isNightShift(a)?"is sleeping at home after night duty":"is sleeping at home";
+    return;
+  }
+  a.sleeping=false;
+  if(a.injuredUntil>simNow){zone="clinic";doing="is resting and recovering in hospital";}
+  else if(a.sick){zone=S.unlocked.indexOf("clinic")>=0?"clinic":"homes";
+    doing="is sick and resting"+(zone==="clinic"?" at the clinic":" at home");}
+  else if(a.communityUntil>simNow){zone=chance(.6)?"square":"farm";
+    doing="is doing community work for the village";}
+  else if(h>=6&&h<7.5){zone="homes";doing="is washing and having breakfast";}
+  else if(h>=13&&h<14){zone=chance(.5)?"homes":"shops";doing="is having lunch";}
+  else if(h>=17&&h<20){
+    zone=pick(["square","square","market","shops","river","playground"]);
+    doing=zone==="shops"?"is shopping with family":
+      zone==="square"?"is meeting neighbours in the square":"is enjoying the evening with family";}
+  else if(h>=20&&h<22.5){zone="homes";doing="is having dinner with family";}
+  else if(age<6){zone=chance(.55)?"playground":"homes";doing="is playing with other children";}
+  else if(age<18){zone="school";doing="is studying at school";}
+  else if(a.enrolledCollege){zone="college";doing="is studying at college";}
+  else if(age>=62){zone=pick(["square","library","homes","river"]);
+    doing=zone==="library"?"is reading and sharing old stories":"is enjoying a peaceful day";}
+  else if(!a.employed){zone=pick(["hall","market","shops","square"]);
+    doing="is looking for a job";}
+  else{
+    zone=JOB_ZONE[a.job]||"square";
+    if(a.job==="Police Officer")zone=pick(["police","square","market","police"]);
+    if(a.job==="Soldier")zone=pick(["army","army","square","river"]);
+    if(a.job==="Judge")zone=pick(["court","court","hall"]);
+    if(a.job==="Shopkeeper")zone="shops";
+    if(a.job==="Driver")zone=pick(["busstop","road","market"]);
+    doing=a.job==="Police Officer"?"is on police patrol, keeping the village safe":
+      a.job==="Soldier"?"is on army duty, guarding the village":
+      a.job==="Judge"?"is working at the court":
+      a.job==="Professor"?"is teaching college students":
+      a.job==="Teacher"?"is teaching children at school":
+      "is working as a "+a.job.toLowerCase();
+  }
+  const z=ZONES[zone]||ZONES.square;
+  a.tx=z.x+rand(-4.5,4.5);a.tz=z.z+rand(-3.5,3.5);
+  if(a.job==="Fisher"&&zone==="river")a.tz=26.2;
+  a.tz=clamp(a.tz,-38,26.5);a.tx=clamp(a.tx,-42,42);
+  a.doing=doing;
+}
+function updatePeople(dt){
+  const moveDt=dt*Math.min(speed,2.5);
+  agents.forEach(a=>{
+    if(!a.alive)return;
+    if(a._stageKey!==stageOf(a.age)+"_"+(a.age>=58?1:0)+"_"+a.job)buildPerson(a);
+    const talking=a.talkUntil>simNow&&!a.sleeping;
+    if(a.sleeping&&a._bubble){
+      if(a._zzzFor!==a.id){drawBubble(a,"Zzz...");a._zzzFor=a.id;}
+      a._bubble.visible=true;
+    }
+    if(a._bubble)a._bubble.visible=talking;
+    if(a._label)a._label.visible=showNames||a.id===selectedId||a.id===followId;
+    if(a._ring)a._ring.visible=a.id===selectedId||a.id===followId;
+    if(a._belly){a._belly.visible=a.pregnant>0;
+      if(a.pregnant>0){const s=.55+a.pregnant*.75;a._belly.scale.set(s,s*.9,s*.8);}}
+    let moving=0;
+    if(talking){
+      const partner=byId[a.partnerId];
+      if(partner&&partner.alive){
+        const want=Math.atan2(partner.x-a.x,partner.z-a.z);
+        a.faceA+=angDiff(want,a.faceA)*Math.min(1,dt*6);
+      }
+    }else if(a.wait>0){
+      a.wait-=moveDt;
+      if(a.wait<=0)chooseTarget(a);
+    }else{
+      const dx=a.tx-a.x,dz=a.tz-a.z,dist=Math.hypot(dx,dz);
+      if(dist<.45){a.wait=rand(2.5,7);}
+      else{
+        let sp=a.age<3?1.7:a.age<13?2.7:a.age>=62?1.25:2.25;
+        if(a.sick)sp*=.45; if(a.pregnant>0)sp*=.75;
+        if(isNight())sp*=1.25;
+        const step=Math.min(dist,sp*moveDt);
+        a.x+=dx/dist*step;a.z+=dz/dist*step;moving=1;
+        const want=Math.atan2(dx,dz);
+        a.faceA+=angDiff(want,a.faceA)*Math.min(1,dt*7);
+        a.walkPhase+=moveDt*(a.age<13?11:8.5);
+      }
+    }
+    // gentle separation so people do not stand inside each other
+    agents.forEach(b=>{
+      if(b===a||!b.alive)return;
+      const dx=a.x-b.x,dz=a.z-b.z,d2=dx*dx+dz*dz;
+      if(d2>.0001&&d2<.55){const d=Math.sqrt(d2);a.x+=dx/d*.012;a.z+=dz/d*.012;}
+    });
+    const targetScale=scaleOf(a.age);
+    const cur=a._mesh.scale.x;
+    a._mesh.scale.setScalar(cur+(targetScale-cur)*Math.min(1,dt*.8));
+    a._mesh.position.set(a.x,Math.abs(Math.sin(a.walkPhase))*.055*moving,a.z);
+    a._mesh.rotation.y=a.faceA;
+    const swing=moving?Math.sin(a.walkPhase)*.62:Math.sin(simNow*1.6+a.id)*.05;
+    a._legL.rotation.x=swing;a._legR.rotation.x=-swing;
+    a._armL.rotation.x=-swing*.85;a._armR.rotation.x=swing*.85;
+    if(talking){a._armR.rotation.x=-.7+Math.sin(simNow*7+a.id)*.35;}
+    if(a.sick)a._head.rotation.z=.16;else a._head.rotation.z=0;
+  });
+}
+function angDiff(target,current){
+  let d=target-current;
+  while(d>Math.PI)d-=Math.PI*2;
+  while(d<-Math.PI)d+=Math.PI*2;
+  return d;
+}
+let SKY_NIGHT,SKY_DAWN,SKY_DAY,SKY_DUSK;
+function updateSky(dt){
+  if(!SKY_NIGHT){SKY_NIGHT=new THREE.Color(0x0b1530);SKY_DAWN=new THREE.Color(0xf6b17a);
+    SKY_DAY=new THREE.Color(0x87c5eb);SKY_DUSK=new THREE.Color(0xf28c6b);}
+  const h=hourNow();
+  // sun rises about 06:00 and sets about 18:30, every 24-hour day
+  let daylight=0,sunA=0;
+  if(h>6&&h<18.5){sunA=(h-6)/12.5*Math.PI;daylight=Math.sin(sunA);}
+  const sky=new THREE.Color();
+  if(h<5)sky.copy(SKY_NIGHT);
+  else if(h<7)sky.lerpColors(SKY_NIGHT,SKY_DAWN,(h-5)/2);
+  else if(h<8.5)sky.lerpColors(SKY_DAWN,SKY_DAY,(h-7)/1.5);
+  else if(h<17)sky.copy(SKY_DAY);
+  else if(h<19)sky.lerpColors(SKY_DAY,SKY_DUSK,(h-17)/2);
+  else if(h<20.5)sky.lerpColors(SKY_DUSK,SKY_NIGHT,(h-19)/1.5);
+  else sky.copy(SKY_NIGHT);
+  const weather=S.weather?S.weather.type:"Sunny";
+  if(weather==="Rain"||weather==="Storm"||weather==="Cloudy")
+    sky.lerp(new THREE.Color(0x7d8aa0),weather==="Storm"?.55:.38);
+  if(weather==="Fog")sky.lerp(new THREE.Color(0xc8d2dc),.65);
+  scene.background=sky;
+  scene.fog.color.copy(sky);
+  scene.fog.near=weather==="Fog"?18:80;
+  scene.fog.far=weather==="Fog"?85:190;
+  const sunX=Math.cos(sunA)*95,sunY=Math.sin(sunA)*78-4;
+  sunMesh.position.set(sunX,Math.max(sunY,-14),-55);
+  sunMesh.visible=h>5.6&&h<19;
+  sunLight.position.set(sunX,Math.max(sunY,4),-30);
+  const cloudDim=(weather==="Rain"||weather==="Storm")?.45:weather==="Cloudy"?.72:1;
+  sunLight.intensity=clamp(daylight,0,1)*1.3*cloudDim;
+  sunLight.color.set(h<8||h>17?0xffc38a:0xfff2d8);
+  hemiLight.intensity=.2+clamp(daylight,0,1)*.68*cloudDim;
+  const moonH=h>=18.5?(h-18.5)/11.5:(h+5.5)/11.5;
+  moonMesh.position.set(Math.cos(moonH*Math.PI)*85,
+    Math.sin(moonH*Math.PI)*62+8,-58);
+  moonMesh.visible=h>=18.5||h<6;
+  const night=h>=19.5||h<5.5?1:h>=18.5?(h-18.5):h<6.5?clamp((6.5-h),0,1):0;
+  stars.material.opacity=night*.95*(weather==="Rain"||weather==="Cloudy"?.15:1);
+  const powerOn=S.power&&simNow<S.power.outageUntil?0:
+    S.power?clamp(S.power.level/85,.15,1):1;
+  windowMat.emissiveIntensity=night*.95*powerOn;
+  lampMat.emissiveIntensity=(S.unlocked.indexOf("lamps")>=0?night*1.8:night*.7)*powerOn;
+  const glow=scene.getObjectByName("nightGlow");
+  if(glow)glow.intensity=night*(S.unlocked.indexOf("lamps")>=0?.95:.3)*powerOn;
+  clouds.forEach((c,i)=>{
+    c.position.x+=dt*(.55+i*.06)*Math.min(speed,2)*(weather==="Storm"?3:1);
+    if(c.position.x>85)c.position.x=-85;
+    c.children.forEach(m=>{
+      m.material.opacity=(weather==="Rain"||weather==="Storm")?.96:
+        .35+clamp(daylight,0,1)*.57;
+      m.material.color.set(weather==="Rain"||weather==="Storm"?0x8b98a8:0xffffff);
+    });
+  });
+  foamStrips.forEach(f=>{
+    f.position.x+=dt*2.4*Math.min(speed,2);
+    if(f.position.x>58)f.position.x=-58;
+  });
+  riverMat.color.setHSL(.55,.72,.32+clamp(daylight,0,1)*.22);
+  const disasterOn=S.disaster&&simNow<S.disaster.until;
+  if(specials.fire)specials.fire.visible=!!(disasterOn&&S.disaster.type==="fire");
+  if(specials.festival)specials.festival.visible=!!(S.festival&&simNow<S.festival.until);
+  if(riverMesh){
+    const flood=(disasterOn&&S.disaster.type==="flood")||weather==="Rain";
+    riverMesh.scale.set(1,flood?1.55:1,1);
+    riverMesh.position.z=flood?30.8:32;
+  }
+  if(specials.windmillBlades)
+    specials.windmillBlades.rotation.z+=dt*(weather==="Storm"?3.2:weather==="Windy"?2:1.1)*Math.min(speed,2);
+  if(cropMesh&&S.eco)cropMesh.scale.y=.35+S.eco.cropStage*.95;
+  if(leafMats.length&&S.eco){
+    const season=seasonNow();
+    const healthy=S.eco.forest/100;
+    leafMats[0].color.setHSL(.33,.55,.2+healthy*.16+(season==="Winter"?-.05:0));
+    leafMats[1].color.setHSL(.35,.5,.16+healthy*.13);
+  }
+  if(rainPoints){
+    rainPoints.visible=weather==="Rain"||weather==="Storm";
+    if(rainPoints.visible){
+      const pos=rainPoints.geometry.attributes.position;
+      for(let i=0;i<pos.count;i++){
+        let y=pos.getY(i)-dt*26;
+        if(y<0)y=34;
+        pos.setY(i,y);
+      }
+      pos.needsUpdate=true;
+    }
+  }
+}
+/* ============================ life simulation ============================ */
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h){this.rect(x,y,w,h);return this;};
+}
+let catchingUp=false,pendingTalks=[],logicAcc=0,lastHomes=6;
+function aliveAgents(){return agents.filter(a=>a.alive);}
+function familyName(id){
+  if(!id)return null;
+  const a=byId[id];
+  if(a)return a.name+(a.alive?"":" (passed away)");
+  if(S.deadNames&&S.deadNames[id])return S.deadNames[id]+" (passed away)";
+  return null;
+}
+function say(a,text,seconds){
+  a.talkText=text;a.talkUntil=simNow+(seconds||5);
+  if(a._bubble)drawBubble(a,text);
+}
+function talkPair(a,b){
+  if(a.talkUntil>simNow||b.talkUntil>simNow)return;
+  a.partnerId=b.id;b.partnerId=a.id;
+  const married=a.spouseId===b.id;
+  const parentChild=a.parents.indexOf(b.id)>=0||b.parents.indexOf(a.id)>=0;
+  const friendScore=(a.friends[b.id]||0);
+  ensurePersonality(a);ensurePersonality(b);
+  const canLove=a.sex!==b.sex&&isAdult(a)&&isAdult(b)&&a.age<58&&b.age<58&&
+    !related(a,b)&&!isJailed(a)&&!isJailed(b)&&!a.sleeping&&!b.sleeping;
+  let cat="greet";
+  if(a.sick||b.sick)cat="sick";
+  else if(parentChild)cat="child";
+  else if(married||(canLove&&(a.love[b.id]||0)>35))cat="love";
+  else if(a.age>=62||b.age>=62)cat="elder";
+  else if(friendScore>30)cat="friend";
+  else if(chance(.45))cat="work";
+  say(a,pick(TALK[cat]),4.6);
+  pendingTalks.push({at:simNow+2.3,id:b.id,text:pick(TALK[cat])});
+  b.talkUntil=simNow+4.6;b.partnerId=a.id;
+  // friendship grows by talking
+  const gain=rand(2,5);
+  const before=a.friends[b.id]||0;
+  a.friends[b.id]=clamp(before+gain,0,100);
+  b.friends[a.id]=clamp((b.friends[a.id]||0)+gain,0,100);
+  a.mood=clamp(a.mood+2,0,100);b.mood=clamp(b.mood+2,0,100);
+  if(before<55&&a.friends[b.id]>=55&&a.age>=6&&b.age>=6&&!catchingUp){
+    logEvent(a.name+" and "+b.name+" have become best friends.","");
+    remember(a,b.name+" became my best friend.");
+    remember(b,a.name+" became my best friend.");
+  }
+  if(canLove&&!married){
+    const lg=(friendScore>18?rand(4,8):rand(.5,2))*
+      (0.7+(a.traits.kindness+b.traits.kindness)/220);
+    a.love[b.id]=clamp((a.love[b.id]||0)+lg,0,100);
+    b.love[a.id]=clamp((b.love[a.id]||0)+lg,0,100);
+    const loveNow=a.love[b.id]||0;
+    const bothSingle=!a.spouseId&&!b.spouseId&&!a.datingId&&!b.datingId;
+    if(a.datingId===b.id){
+      if(loveNow>82&&chance(.45))marry(a,b);
+      else if(chance(.16))privateTime(a,b);
+    }else if(bothSingle&&loveNow>52){
+      if(chance(.55))startDating(a,b);
+      else if(loveNow>62&&chance(.3))privateTime(a,b);
+    }else if((a.spouseId||b.spouseId)&&loveNow>68){
+      // cheating is influenced by honesty, trust and jealousy
+      const cheatChance=clamp(.34-(a.traits.honesty+b.traits.honesty)/420-
+        ((a.trust+b.trust)/520),.02,.3);
+      if(chance(cheatChance))startAffair(a,b);
+    }
+    // jealous spouse nearby
+    [a,b].forEach(x=>{
+      const other=x===a?b:a,spouse=byId[x.spouseId];
+      if(spouse&&spouse.alive&&spouse!==other&&x.traits.jealousy>60&&
+        Math.hypot(spouse.x-x.x,spouse.z-x.z)<11&&loveNow>38&&chance(.3)){
+        x.mood=clamp(x.mood-9,0,100);x.trust=clamp(x.trust-6,0,100);
+        if(!catchingUp&&chance(.5))logEvent(x.name+" felt jealous seeing "+
+          spouse.name+" talking with "+other.name+".","sad");
+      }
+    });
+  }
+  if(a.traits.kindness>78&&b.mood<42){
+    b.mood=clamp(b.mood+7,0,100);
+    if(chance(.25))remember(b,a.name+" comforted me when I was sad.");
+  }
+}
+function marry(a,b){
+  if(!isAdult(a)||!isAdult(b)||related(a,b))return;
+  if(a.spouseId||b.spouseId)return;
+  a.datingId=null;b.datingId=null;endAffair(a,b);
+  a.spouseId=b.id;b.spouseId=a.id;
+  b.homePlot=a.homePlot;
+  S.stats.marriages++;
+  remember(a,"I married "+b.name+". It was the happiest day of my life.");
+  remember(b,"I married "+a.name+". It was the happiest day of my life.");
+  a.mood=b.mood=100;
+  say(a,"I love you, "+b.name+". Will you marry me?",6);
+  pendingTalks.push({at:simNow+3,id:b.id,text:"Yes! I will marry you, "+a.name+"!"});
+  setMovieFocus(a.x,a.z,"Wedding: "+a.name+" and "+b.name);
+  if(!catchingUp)logEvent("Wedding bells! "+a.name+" and "+b.name+" are now married. The whole village celebrates.","love");
+  if(!catchingUp)startFestival("Wedding celebration for "+a.name+" and "+b.name+".",a.x,a.z);
+}
+function birth(mother){
+  const father=byId[mother.spouseId];
+  const sex=chance(.5)?"m":"f";
+  const used={};agents.forEach(a=>used[a.name]=1);
+  const pool=(sex==="m"?BOY_NAMES:GIRL_NAMES).filter(n=>!used[n]);
+  const name=pool.length?pick(pool):pick(sex==="m"?BOY_NAMES:GIRL_NAMES)+" "+irand(2,99);
+  const baby=makeAgent({id:S.nextId++,name:name,sex:sex,age:0,job:"Child",
+    gen:Math.max(mother.gen,father?father.gen:mother.gen)+1,
+    skin:chance(.5)?mother.skin:(father?father.skin:mother.skin),
+    hair:chance(.5)?mother.hair:(father?father.hair:mother.hair),
+    clothes:pick(CLOTHES),hue:irand(0,359),
+    x:mother.x+rand(-.7,.7),z:mother.z+rand(-.7,.7),
+    homePlot:mother.homePlot,parents:father?[father.id,mother.id]:[mother.id],
+    health:rand(88,100),mood:95,doing:"is a newborn baby",
+    memories:["I was born in Year "+yearNow()+" to "+mother.name+(father?" and "+father.name:"")+"."]});
+  baby.tx=baby.x;baby.tz=baby.z;
+  baby.bornInfo="Born on "+stampNow()+" at home in the village, to "+
+    mother.name+(father?" and "+father.name:"")+".";
+  setMovieFocus(mother.x,mother.z,"A baby is born: "+name);
+  agents.push(baby);byId[baby.id]=baby;
+  mother.children.push(baby.id);
+  if(father)father.children.push(baby.id);
+  mother.pregnant=0;mother.mood=100;if(father)father.mood=100;
+  S.stats.births++;
+  remember(mother,"My baby "+name+" was born.");
+  if(father)remember(father,"My baby "+name+" was born.");
+  if(peopleGroup)buildPerson(baby);
+  if(!catchingUp)logEvent("A baby is born! "+mother.name+(father?" and "+father.name:"")+
+    " welcome their "+(sex==="m"?"son":"daughter")+" "+name+" (generation "+baby.gen+").","love");
+  return baby;
+}
+function die(a,cause){
+  if(!a.alive)return;
+  a.alive=false;S.stats.deaths++;
+  if(!S.deadNames)S.deadNames={};
+  S.deadNames[a.id]=a.name;
+  S.graves.push(a.name);if(graveGroup)addGrave(a.name);
+  if(a.datingId&&byId[a.datingId])byId[a.datingId].datingId=null;
+  if(a.affairId&&byId[a.affairId])byId[a.affairId].affairId=null;
+  const spouse=byId[a.spouseId];
+  if(spouse&&spouse.alive){
+    spouse.spouseId=null;spouse.mood=clamp(spouse.mood-38,0,100);
+    remember(spouse,"My beloved "+a.name+" passed away. I will always remember them.");
+  }
+  a.children.forEach(id=>{const c=byId[id];
+    if(c&&c.alive){c.mood=clamp(c.mood-25,0,100);
+      remember(c,"My parent "+a.name+" passed away.");}});
+  if(a._mesh){peopleGroup.remove(a._mesh);a._mesh=null;}
+  if(selectedId===a.id)selectedId=null;
+  if(followId===a.id){followId=null;$("btnRelease").style.display="none";}
+  a.deathInfo="Died on "+stampNow()+" at age "+Math.floor(a.age)+", "+cause+
+    ". Family: "+(spouse?spouse.name+" (spouse) ":"")+
+    (a.children.length?a.children.length+" children":"")+".";
+  if(!catchingUp)logEvent(a.name+" ("+a.job+", age "+Math.floor(a.age)+") has passed away "+cause+
+    ". The village mourns, and flowers are placed on the grave.","sad");
+}
+function chooseJob(a){
+  const alive=aliveAgents();
+  const needed=["Police Officer","Judge","Soldier","Electrician","Plumber","Nurse","Mechanic","Driver","Professor"];
+  for(const job of needed){
+    if(!alive.some(x=>x.job===job&&x.age>=18))return job;
+  }
+  const counts={};
+  aliveAgents().forEach(x=>{if(x.age>=16)counts[x.job]=(counts[x.job]||0)+1;});
+  let best=pick(JOBS),bestN=999;
+  for(let i=0;i<7;i++){const j=pick(JOBS);const n=counts[j]||0;
+    if(n<bestN){bestN=n;best=j;}}
+  return best;
+}
+function newcomer(){
+  const sex=chance(.5)?"m":"f";
+  const used={};agents.forEach(a=>used[a.name]=1);
+  const pool=(sex==="m"?BOY_NAMES:GIRL_NAMES).filter(n=>!used[n]);
+  if(!pool.length)return;
+  const a=makeAgent({id:S.nextId++,name:pick(pool),sex:sex,age:irand(19,34),
+    job:chooseJob(null),x:38,z:-26,homePlot:irand(0,19),
+    memories:["I travelled from far away and joined this civilization in Year "+yearNow()+"."]});
+  a.tx=0;a.tz=2;a.doing="has just arrived in the village";
+  agents.push(a);byId[a.id]=a;
+  if(peopleGroup)buildPerson(a);
+  if(!catchingUp)logEvent("A traveller named "+a.name+" ("+a.job+") arrives and joins the civilization.","big");
+}
+/* ================= thinking, relationships, justice, economy,
+   utilities and ecosystem — one connected human world ================= */
+const GOALS=["build a happy family","become rich through honest work","own a successful business",
+ "buy a car","see my children study well","become respected in the village","travel beyond the mountains",
+ "build a bigger house","help poor people","become the best at my work","live a peaceful long life",
+ "open my own shop","protect the village","learn new things every year"];
+const BELIEFS=["honesty always wins in the end","family comes first","hard work changes luck",
+ "nature must be protected","education is the real wealth","kindness comes back to you",
+ "the village must stay united","money is useful, but peace is priceless",
+ "justice should be equal for everyone","children should dream big"];
+const LIKES=["morning tea","river walks","festival music","fresh mangoes","rainy evenings",
+ "old stories","gardening","cricket with friends","hot food","starry nights","new books","village fairs"];
+const DISLIKES=["loud arguments","waiting in queues","hot afternoons","being lied to",
+ "wasting food","dirty streets","lonely evenings","unfair prices"];
+const SHOP_DEFS=[
+ {type:"grocery",name:"Fresh Grocery Shop",x:14,z:20,price:9,unlock:null},
+ {type:"tea",name:"Tea and Food Stall",x:20,z:20,price:5,unlock:null},
+ {type:"electronics",name:"Electronics and Repair Shop",x:3,z:20,price:38,unlock:"shop_electronics"},
+ {type:"clothes",name:"Clothes Shop",x:26,z:20,price:26,unlock:"shop_clothes"},
+ {type:"pharmacy",name:"Village Pharmacy",x:22,z:-17,price:16,unlock:"shop_pharmacy"}];
+const SALARY_BASE={Doctor:620,Judge:640,"Police Officer":430,Soldier:410,Teacher:380,Nurse:400,
+ Engineer:520,Coder:540,Scientist:500,Leader:560,Trader:420,Shopkeeper:360,Driver:330,
+ Mechanic:350,"Office Worker":400,Electrician:390,Plumber:360,Farmer:300,Builder:340};
+function isAdult(a){return a&&a.alive&&a.age>=18;}
+function isJailed(a){return a&&a.inJail&&a.jailUntil>simNow;}
+function related(a,b){
+  return a.parents.indexOf(b.id)>=0||b.parents.indexOf(a.id)>=0||
+    (a.parents.length&&b.parents.length&&a.parents.some(id=>b.parents.indexOf(id)>=0));
+}
+function ensurePersonality(a){
+  if(!a.traits)a.traits={kindness:irand(15,98),anger:irand(5,95),honesty:irand(15,98),
+    intelligence:irand(20,98),courage:irand(10,98),jealousy:irand(5,95),
+    ambition:irand(10,98),patience:irand(10,98)};
+  if(!a.goal)a.goal=pick(GOALS);
+  if(!a.belief)a.belief=pick(BELIEFS);
+  if(!a.likes)a.likes=pick(LIKES);
+  if(!a.dislikes)a.dislikes=pick(DISLIKES);
+  if(a.coins==null)a.coins=irand(25,90);
+  if(!a.record)a.record=[];
+  if(!a.exIds)a.exIds=[];
+  if(a.trust==null)a.trust=rand(65,92);
+  if(a.reputation==null)a.reputation=rand(60,90);
+  if(a.employed==null)a.employed=true;
+  if(!a.jobLevel)a.jobLevel=1;
+  if(a.debt==null)a.debt=0;
+}
+function salaryFor(a){
+  const base=SALARY_BASE[a.job]||270;
+  return Math.round(base*(1+(a.jobLevel-1)*.28)*(a.employed?1:0));
+}
+function relationshipStatus(a){
+  if(a.age<18)return "Child — growing up";
+  if(a.spouseId&&byId[a.spouseId])return "Married to "+byId[a.spouseId].name;
+  if(a.datingId&&byId[a.datingId])return "Dating "+byId[a.datingId].name;
+  if(a.exIds&&a.exIds.length)return "Single (divorced or separated before)";
+  return "Single";
+}
+function opinionText(a,b){
+  if(!b)return "";
+  const score=(a.friends[b.id]||0)+(a.love[b.id]||0)*.7+(b.reputation-60)*.25;
+  if(a.spouseId===b.id)return a.trust>65?"I trust "+b.name+" with my whole heart.":
+    "I love "+b.name+", but trust has become weak between us.";
+  if(score>85)return b.name+" is one of the best people I know.";
+  if(score>50)return "I respect "+b.name+" and enjoy their company.";
+  if(score>22)return b.name+" seems alright. I am still understanding them.";
+  return "I do not fully trust "+b.name+" yet.";
+}
+function thoughtFor(a){
+  ensurePersonality(a);
+  const spouse=byId[a.spouseId],dating=byId[a.datingId],affair=byId[a.affairId];
+  if(isJailed(a))return "I am in jail. I must face the result of my actions and change my life.";
+  if(a.injuredUntil>simNow)return "My body hurts. I hope the doctor and nurse help me recover soon.";
+  if(a.sick)return "I feel weak today. I just want rest, clean water and my family near me.";
+  if(a.pregnant>0)return "A baby is coming. I dream of a safe and happy future for my child.";
+  if(affair&&a.spouseId)return "I am hiding a secret from "+spouse.name+". My heart feels heavy and guilty.";
+  if(a.age<13)return "I want to play, study and grow up strong like the elders.";
+  if(a.age<18)return "I am thinking about my future. I want to "+a.goal+".";
+  if(!a.employed)return "I need a job soon. Sitting without work makes me worried about coins.";
+  if(a.coins<25)return "Coins are very low. I must work harder and spend carefully this month.";
+  if(a.debt>60)return "I have a loan to repay. I must earn more and clear my debt honestly.";
+  if(S.power&&S.power.level<55)return "Electricity is weak today. I hope the repair worker fixes it soon.";
+  if(S.water&&S.water.level<55)return "Water is short today. We must save every bucket carefully.";
+  if(S.eco&&S.eco.food<22)return "Food supply is low. I hope the harvest comes soon.";
+  if(dating)return "I keep thinking about "+dating.name+". Time with them makes me happy.";
+  if(spouse&&a.trust<45)return "Things are not right between me and "+spouse.name+". We need to talk honestly.";
+  if(spouse)return "I am grateful for "+spouse.name+" and our family. I want to "+a.goal+".";
+  if(a.businessId)return "My business needs my full attention. I want it to grow this year.";
+  if(a.vehicle==="car")return "Driving my car on the ring road feels like freedom. I worked hard for it.";
+  if(a.traits.ambition>78)return "I will not stay small forever. My plan is to "+a.goal+".";
+  if(a.traits.kindness>80)return "Someone in the village may need help today. I should ask around.";
+  if(a.traits.anger>78&&a.mood<45)return "I am feeling angry. I should stay calm before I say something wrong.";
+  if(a.age>=62)return "I have seen this village grow. Now I only wish for peace and family time.";
+  return "I believe "+a.belief+". Today I want to "+a.goal+".";
+}
+function updateThought(a,announce){
+  a.thought=thoughtFor(a);a.thoughtAt=simNow;
+  if(announce&&!catchingUp&&chance(.3))
+    logEvent(a.name+" is thinking: \""+a.thought+"\"","");
+  return a.thought;
+}
+function setDuty(a,x,z,doing,seconds){
+  if(!a||!a.alive)return;
+  a.duty={x:x,z:z,doing:doing,until:simNow+(seconds||18)};
+  a.tx=x;a.tz=z;a.wait=0;a.doing=doing;
+}
+function rolePerson(job){
+  return aliveAgents().find(a=>a.job===job&&a.age>=18&&!isJailed(a)&&!a.sick);
+}
+function ensureRoles(){
+  const pop=aliveAgents().length;
+  const needed=[["Police Officer",pop>45?2:1],["Judge",1],["Soldier",2],
+    ["Electrician",1],["Plumber",1],["Nurse",1],["Mechanic",1],["Driver",1]];
+  needed.forEach(([job,count])=>{
+    let have=aliveAgents().filter(a=>a.job===job&&a.age>=18).length;
+    while(have<count){
+      const cand=aliveAgents().filter(a=>a.age>=21&&a.age<=55&&!isJailed(a)&&
+        ["Guard","Leader","Explorer","Office Worker","Trader","Builder","Farmer"].indexOf(a.job)>=0||
+        (a.age>=21&&a.age<=55&&!isJailed(a)&&!a.employed))
+        .sort((x,y)=>y.traits.courage+y.traits.intelligence-x.traits.courage-x.traits.intelligence)[0];
+      if(!cand)break;
+      cand.job=job;cand.employed=true;cand.jobLevel=Math.max(cand.jobLevel,2);
+      remember(cand,"I took responsibility as a "+job+" for the village.");
+      if(S.started&&!catchingUp)logEvent(cand.name+" is now working as a "+job+".","justice");
+      have++;
+    }
+  });
+}
+/* ---------- adult relationships (consenting adults only) ---------- */
+function startDating(a,b){
+  if(!isAdult(a)||!isAdult(b)||related(a,b))return false;
+  if(a.spouseId||b.spouseId||a.datingId||b.datingId||isJailed(a)||isJailed(b))return false;
+  a.datingId=b.id;b.datingId=a.id;
+  remember(a,"I started dating "+b.name+".");
+  remember(b,"I started dating "+a.name+".");
+  if(!catchingUp)logEvent(a.name+" and "+b.name+" are now dating. Their friends are happy for them.","love");
+  return true;
+}
+function breakup(a,b,reason){
+  if(a.datingId===b.id)a.datingId=null;
+  if(b.datingId===a.id)b.datingId=null;
+  if(a.exIds.indexOf(b.id)<0)a.exIds.push(b.id);
+  if(b.exIds.indexOf(a.id)<0)b.exIds.push(a.id);
+  a.love[b.id]=Math.min(a.love[b.id]||0,18);b.love[a.id]=Math.min(b.love[a.id]||0,18);
+  a.mood=clamp(a.mood-18,0,100);b.mood=clamp(b.mood-18,0,100);
+  remember(a,"I broke up with "+b.name+". "+reason);
+  remember(b,"I broke up with "+a.name+". "+reason);
+  if(!catchingUp)logEvent(a.name+" and "+b.name+" have broken up. "+reason,"sad");
+}
+function divorce(a,b,reason){
+  if(a.spouseId!==b.id)return;
+  a.spouseId=null;b.spouseId=null;
+  if(a.exIds.indexOf(b.id)<0)a.exIds.push(b.id);
+  if(b.exIds.indexOf(a.id)<0)b.exIds.push(a.id);
+  b.homePlot=irand(0,19);
+  a.trust=clamp(a.trust-30,0,100);b.trust=clamp(b.trust-30,0,100);
+  a.mood=clamp(a.mood-30,0,100);b.mood=clamp(b.mood-30,0,100);
+  S.stats.divorces=(S.stats.divorces||0)+1;
+  remember(a,"My marriage with "+b.name+" ended in divorce. "+reason);
+  remember(b,"My marriage with "+a.name+" ended in divorce. "+reason);
+  a.children.forEach(id=>{const c=byId[id];
+    if(c&&c.alive)remember(c,"My parents decided to live separately. Both still love me.");});
+  if(!catchingUp)logEvent("After a painful time, "+a.name+" and "+b.name+
+    " are divorced. "+reason+" The village supports their children.","sad");
+}
+function privateTime(a,b){
+  // Adults only, both willing, always private and non-explicit.
+  if(!isAdult(a)||!isAdult(b)||related(a,b)||isJailed(a)||isJailed(b))return false;
+  const together=a.datingId===b.id||a.spouseId===b.id||a.affairId===b.id;
+  const bothSingle=!a.spouseId&&!b.spouseId&&!a.datingId&&!b.datingId;
+  if(!together&&!bothSingle)return false;
+  a.mood=clamp(a.mood+7,0,100);b.mood=clamp(b.mood+7,0,100);
+  a.love[b.id]=clamp((a.love[b.id]||0)+5,0,100);
+  b.love[a.id]=clamp((b.love[a.id]||0)+5,0,100);
+  S.stats.privateMoments=(S.stats.privateMoments||0)+1;
+  remember(a,b.name+" and I spent private time together, just the two of us.");
+  remember(b,a.name+" and I spent private time together, just the two of us.");
+  return true;
+}
+function startAffair(a,b){
+  if(!isAdult(a)||!isAdult(b)||related(a,b)||a.affairId||b.affairId)return false;
+  if(a.spouseId===b.id)return false;
+  if(!a.spouseId&&!b.spouseId)return false;
+  a.affairId=b.id;b.affairId=a.id;
+  remember(a,"I started a secret affair with "+b.name+". I know it can hurt my family.");
+  remember(b,"I started a secret affair with "+a.name+". I know it can hurt people.");
+  return true;
+}
+function endAffair(a,b){
+  if(a.affairId===b.id)a.affairId=null;
+  if(b.affairId===a.id)b.affairId=null;
+}
+function discoverAffair(cheater,other){
+  const spouse=byId[cheater.spouseId]||byId[other.spouseId];
+  const guilty=cheater.spouseId?cheater:other;
+  const partner=guilty===cheater?other:cheater;
+  endAffair(cheater,other);
+  if(!spouse||!spouse.alive)return;
+  spouse.mood=clamp(spouse.mood-42,0,100);
+  spouse.trust=clamp(spouse.trust-55,0,100);
+  guilty.trust=clamp(guilty.trust-25,0,100);
+  guilty.reputation=clamp(guilty.reputation-18,0,100);
+  remember(spouse,"I found out about "+guilty.name+"'s extra-marital affair with "+partner.name+".");
+  remember(guilty,"My affair was discovered. I hurt "+spouse.name+" deeply.");
+  if(!catchingUp)logEvent("Heartbreak in the village: "+spouse.name+
+    " discovered "+guilty.name+"'s extra-marital affair with "+partner.name+".","sad");
+  const forgiveChance=(spouse.traits.kindness+spouse.traits.patience)/260;
+  if(chance(forgiveChance)){
+    guilty.trust=clamp(guilty.trust+18,0,100);
+    remember(spouse,"I chose to forgive "+guilty.name+" and rebuild trust slowly.");
+    remember(guilty,spouse.name+" forgave me. I must never break trust again.");
+    if(!catchingUp)logEvent(spouse.name+" chose forgiveness. "+guilty.name+
+      " promised honesty, and they are rebuilding trust together.","love");
+  }else{
+    divorce(guilty,spouse,"Trust was broken by the affair.");
+  }
+}
+function socialScan(step){
+  const alive=aliveAgents();
+  alive.forEach(a=>{
+    ensurePersonality(a);
+    a.trust=clamp(a.trust+(a.spouseId?step/YEAR_SEC*2.2:step/YEAR_SEC*1.2),0,100);
+    a.reputation=clamp(a.reputation+step/YEAR_SEC*(a.record.length?.9:1.6),0,100);
+    if(a.supportUntil>simNow)a.mood=clamp(a.mood+step/YEAR_SEC*22,0,100);
+  });
+  // dating couples: grow, marry, private evenings, or break up
+  const seen={};
+  alive.forEach(a=>{
+    if(!a.datingId||seen[a.id])return;
+    const b=byId[a.datingId];
+    if(!b||!b.alive){a.datingId=null;return;}
+    seen[a.id]=seen[b.id]=1;
+    if(!isAdult(a)||!isAdult(b)){a.datingId=null;b.datingId=null;return;}
+    const love=(a.love[b.id]||0);
+    if(chance(1-Math.exp(-.8*(step/YEAR_SEC))))privateTime(a,b);
+    if(love>80&&chance(1-Math.exp(-.9*(step/YEAR_SEC)))){marry(a,b);return;}
+    const breakRate=.16+(a.traits.jealousy+b.traits.jealousy)/900+
+      (100-a.traits.patience)/1400;
+    if(chance(1-Math.exp(-breakRate*(step/YEAR_SEC))))
+      breakup(a,b,"Their feelings and plans did not match anymore.");
+  });
+  // secret affairs may be discovered
+  const seenAffair={};
+  alive.forEach(a=>{
+    if(!a.affairId||seenAffair[a.id])return;
+    const b=byId[a.affairId];
+    if(!b||!b.alive){a.affairId=null;return;}
+    seenAffair[a.id]=seenAffair[b.id]=1;
+    if(chance(1-Math.exp(-.7*(step/YEAR_SEC))))privateTime(a,b);
+    if(chance(1-Math.exp(-1.15*(step/YEAR_SEC))))discoverAffair(a,b);
+  });
+  // jealousy inside marriages
+  if(chance(1-Math.exp(-.5*(step/YEAR_SEC)))){
+    const married=alive.filter(a=>a.spouseId&&a.traits.jealousy>62&&isAdult(a));
+    if(married.length){
+      const a=pick(married),spouse=byId[a.spouseId];
+      if(spouse&&spouse.alive){
+        a.mood=clamp(a.mood-8,0,100);a.trust=clamp(a.trust-5,0,100);
+        updateThought(a,false);
+        if(!catchingUp&&chance(.55))logEvent(a.name+" felt jealous and worried about "+
+          spouse.name+". They decided to talk honestly instead of fighting.","sad");
+      }
+    }
+  }
+}
+function thoughtScan(step){
+  if(chance(.16)){
+    const alive=aliveAgents().filter(a=>a.age>=6);
+    if(alive.length)updateThought(pick(alive),true);
+  }
+  const sel=selectedId?byId[selectedId]:null;
+  if(sel&&sel.alive)updateThought(sel,false);
+}
+/* ---------- 24-hour routine, sleep and education ---------- */
+function hourNow(){return phaseNow()*24;}
+function clockText(){
+  const h=Math.floor(hourNow()),m=Math.floor((hourNow()-h)*60);
+  return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
+}
+function isNightShift(a){
+  if(["Police Officer","Nurse","Doctor","Soldier"].indexOf(a.job)<0)return false;
+  return ((a.id+Math.floor(dayNow()/7))%3)===0; // rotating night duty
+}
+function isSleepTime(a){
+  const h=hourNow();
+  if(isNightShift(a))return h>=8&&h<16;
+  if(a.age<13)return h>=20||h<6;
+  if(a.age<18)return h>=21.5||h<6;
+  if(a.age>=62||a.sick)return h>=21||h<5.5;
+  return h>=22.5||h<6;
+}
+function routineStatus(a){
+  const h=hourNow();
+  if(a.inJail)return "In jail";
+  if(a.sleeping||isSleepTime(a))return isNightShift(a)?"Sleeping after night duty":"Sleeping";
+  if(a.injuredUntil>simNow)return "Resting in hospital";
+  if(a.sick)return "Resting (sick)";
+  if(h>=6&&h<7.5)return "Washing and breakfast";
+  if(h>=13&&h<14)return "Lunch time";
+  if(h>=17&&h<20)return "Evening with family and friends";
+  if(h>=20&&h<21.5)return "Dinner and family time";
+  if(a.age>=6&&a.age<18)return "Studying at school";
+  if(a.enrolledCollege)return "Studying at college";
+  if(a.age>=18&&a.employed)return "Working as a "+a.job;
+  if(a.age>=18)return "Looking for a job";
+  return "Playing and learning";
+}
+function educationName(a){
+  return ["No formal education","Primary school","Secondary school",
+    "College student","College graduate"][a.education||0];
+}
+function educationScan(step){
+  const alive=aliveAgents();
+  alive.forEach(a=>{
+    if(a.education==null)a.education=a.age>=18?2:a.age>=12?1:0;
+    if(a.studyProgress==null)a.studyProgress=0;
+    if(a.age>=6&&a.age<18&&!a.sleeping){
+      a.studyProgress+=step/YEAR_SEC*(.55+a.traits.intelligence/130);
+      if(a.age>=12&&a.education<1)a.education=1;
+      if(a.age>=16&&a.education<2&&a.studyProgress>.8)a.education=2;
+    }
+    if(a.enrolledCollege&&!a.sleeping){
+      a.studyProgress+=step/YEAR_SEC*(.5+a.traits.intelligence/120);
+      if(a.studyProgress>=2.4){
+        a.enrolledCollege=false;a.education=4;a.studyProgress=0;
+        a.traits.intelligence=clamp(a.traits.intelligence+8,0,100);
+        a.jobLevel=Math.min(5,a.jobLevel+1);
+        S.stats.graduates=(S.stats.graduates||0)+1;
+        remember(a,"I graduated from college. My family is very proud.");
+        if(!catchingUp)logEvent(a.name+" has graduated from college with good marks. "+
+          "Education will help their job and income.","big");
+      }
+    }
+  });
+  // college admission for young adults; fees, poverty and scholarships
+  if(chance(1-Math.exp(-.8*(step/YEAR_SEC)))){
+    const cand=alive.filter(a=>a.age>=18&&a.age<=26&&a.education>=2&&
+      a.education<4&&!a.enrolledCollege&&!isJailed(a));
+    if(cand.length){
+      const a=pick(cand),fee=90;
+      if(a.traits.intelligence>=82){
+        a.enrolledCollege=true;a.education=3;a.studyProgress=0;
+        remember(a,"I received a scholarship and joined college.");
+        if(!catchingUp)logEvent(a.name+" received a scholarship and joined college.","big");
+      }else if(a.coins>=fee){
+        a.coins-=fee;S.villageFund=(S.villageFund||0)+fee;
+        a.enrolledCollege=true;a.education=3;a.studyProgress=0;
+        remember(a,"I paid my college fees and joined college.");
+        if(!catchingUp)logEvent(a.name+" joined college and started studying.","");
+      }else if(!catchingUp&&chance(.5)){
+        logEvent(a.name+" wants to study in college but the family cannot pay the fees yet. "+
+          "They are saving coins and hoping for a scholarship.","sad");
+      }
+    }
+  }
+  // yearly exams and results
+  if(chance(1-Math.exp(-1*(step/YEAR_SEC)))){
+    const students=alive.filter(a=>a.age>=6&&a.age<18);
+    if(students.length){
+      const top=students.slice().sort((x,y)=>
+        (y.traits.intelligence+y.studyProgress*20)-(x.traits.intelligence+x.studyProgress*20))[0];
+      if(top&&!catchingUp)logEvent("School exam results are out. "+top.name+
+        " came first in class. Teachers and parents are proud.","big");
+      students.forEach(a=>{a.studyProgress*=.35;});
+    }
+  }
+}
+/* ---------- crime, violence and justice (non-graphic, news style) ---------- */
+const CRIME_INFO={
+ theft:{label:"theft",jailYears:.06,rate:.34},
+ fraud:{label:"fraud",jailYears:.1,rate:.22},
+ fight:{label:"a fight",jailYears:.04,rate:.3},
+ attack:{label:"hurting someone",jailYears:.16,rate:.15},
+ robbery:{label:"robbery",jailYears:.3,rate:.13},
+ murder:{label:"murder",jailYears:2.6,rate:.012}};
+function criminalScore(a){
+  ensurePersonality(a);
+  return a.traits.anger+(100-a.traits.honesty)+(a.coins<30?28:0)+
+    a.traits.jealousy*.35-a.traits.patience*.55-a.traits.kindness*.35+
+    (a.record.length?18:0)+(!a.employed?16:0);
+}
+function supportVictim(victim,text){
+  if(!victim||!victim.alive)return;
+  victim.supportUntil=simNow+YEAR_SEC*.25;
+  victim.mood=clamp(victim.mood-16,0,100);
+  remember(victim,text+" People supported me and helped me recover.");
+  const helper=rolePerson("Nurse")||rolePerson("Doctor")||rolePerson("Healer");
+  if(helper)setDuty(helper,victim.x,victim.z,"is supporting and treating "+victim.name,20);
+}
+function reportCrime(type,offender,victim,amount){
+  if(!offender||!victim||offender===victim)return null;
+  if(!S.cases)S.cases=[];
+  const info=CRIME_INFO[type];
+  const c={id:(S.nextCaseId=(S.nextCaseId||1)+1),type:type,offenderId:offender.id,
+    victimId:victim.id,amount:amount||0,stage:"reported",
+    stageAt:simNow+rand(7,12),evidence:rand(.48,.96)};
+  S.cases.push(c);
+  S.stats.crimes=(S.stats.crimes||0)+1;
+  S.fear=clamp((S.fear||0)+(type==="murder"?34:type==="robbery"?20:11),0,100);
+  setMovieFocus(victim.x,victim.z,"Police are investigating a reported case");
+  const police=rolePerson("Police Officer");
+  if(police)setDuty(police,victim.x,victim.z,
+    "is investigating a reported case and protecting "+victim.name,24);
+  if(type==="murder"){
+    if(!catchingUp)logEvent("Sad news: "+victim.name+
+      " has died in a violent crime. Police have started a full investigation. "+
+      "The village is in mourning.","crime");
+    die(victim,"in a violent crime");
+  }else if(type==="robbery"){
+    victim.coins=Math.max(0,victim.coins-amount);offender.coins+=amount;
+    supportVictim(victim,"I was robbed and felt very frightened.");
+    if(!catchingUp)logEvent("Robbery reported: "+victim.name+
+      " was threatened and lost "+amount+" coins. Police are investigating.","crime");
+  }else if(type==="theft"||type==="fraud"){
+    victim.coins=Math.max(0,victim.coins-amount);offender.coins+=amount;
+    supportVictim(victim,"I lost coins because of "+info.label+".");
+    if(!catchingUp)logEvent((type==="theft"?"Theft":"Fraud")+" reported: "+victim.name+
+      " lost "+amount+" coins. Police are collecting evidence.","crime");
+  }else{
+    victim.health=clamp(victim.health-(type==="attack"?24:15),5,100);
+    victim.injuredUntil=simNow+YEAR_SEC*rand(.04,.1);
+    setDuty(victim,ZONES.clinic.x,ZONES.clinic.z,"is resting and recovering in hospital",30);
+    supportVictim(victim,"I was hurt and taken to hospital.");
+    if(!catchingUp)logEvent((type==="fight"?"A fight":"An attack")+
+      " was reported. "+victim.name+" was hurt and taken to hospital. "+
+      "Police are investigating.","crime");
+  }
+  remember(offender,"I did something wrong ("+info.label+"). The police may find me.");
+  return c;
+}
+function progressCases(step){
+  if(!S.cases)return;
+  for(let i=S.cases.length-1;i>=0;i--){
+    const c=S.cases[i],offender=byId[c.offenderId],victim=byId[c.victimId];
+    if(!offender||!offender.alive){S.cases.splice(i,1);continue;}
+    if(simNow<c.stageAt)continue;
+    const police=rolePerson("Police Officer"),judge=rolePerson("Judge");
+    if(c.stage==="reported"){
+      c.stage="investigating";c.stageAt=simNow+rand(9,15);
+      if(police)setDuty(police,offender.x,offender.z,
+        "is following evidence in the "+CRIME_INFO[c.type].label+" case",22);
+      if(!catchingUp)logEvent("Police investigation: officers are checking evidence "+
+        "and talking to witnesses in the "+CRIME_INFO[c.type].label+" case.","justice");
+    }else if(c.stage==="investigating"){
+      if(chance(clamp(c.evidence+.12,0,.97))){
+        c.stage="trial";c.stageAt=simNow+rand(13,20);
+        offender.inJail=true;offender.jailUntil=c.stageAt+2;
+        setDuty(offender,ZONES.jail.x,ZONES.jail.z,"is in jail, waiting for the court trial",30);
+        if(police)setDuty(police,ZONES.court.x,ZONES.court.z,
+          "is bringing the case file to court",24);
+        if(judge)setDuty(judge,ZONES.court.x,ZONES.court.z,
+          "is preparing to hear the case in court",26);
+        if(victim&&victim.alive)setDuty(victim,ZONES.court.x+2,ZONES.court.z+1,
+          "is giving a statement in court",24);
+        if(!catchingUp)logEvent("Police arrested "+offender.name+
+          " as the suspect. The case will now go to court.","justice");
+      }else{
+        if(!catchingUp)logEvent("Police could not prove the "+
+          CRIME_INFO[c.type].label+" case. The victim received support and compensation help.","justice");
+        if(victim&&victim.alive){victim.coins+=Math.round(c.amount*.6);
+          S.villageFund=Math.max(0,(S.villageFund||0)-Math.round(c.amount*.6));}
+        S.cases.splice(i,1);
+      }
+    }else if(c.stage==="trial"){
+      const guilty=chance(clamp(c.evidence+.16,0,.97));
+      if(judge)say(judge,guilty?"The court has decided. Justice must be done.":
+        "Evidence is not enough. The accused is free.",5);
+      if(!guilty){
+        offender.inJail=false;offender.jailUntil=0;
+        offender.reputation=clamp(offender.reputation+4,0,100);
+        if(!catchingUp)logEvent("Court verdict: evidence was not enough, so "+
+          offender.name+" was released. The judge warned everyone to keep peace.","justice");
+      }else{
+        const info=CRIME_INFO[c.type];
+        const fine=Math.round((c.amount||30)*2+(c.type==="murder"?300:60));
+        const paid=Math.min(Math.max(0,Math.round(offender.coins)),fine);
+        offender.coins-=paid;
+        if(victim&&victim.alive)victim.coins+=paid;
+        else S.villageFund=(S.villageFund||0)+paid;
+        offender.inJail=true;
+        offender.jailUntil=simNow+info.jailYears*YEAR_SEC;
+        offender.communityUntil=offender.jailUntil+YEAR_SEC*.12;
+        offender.record.push("Year "+yearNow()+": convicted of "+info.label+
+          " — fine "+fine+" coins and jail time");
+        offender.reputation=clamp(offender.reputation-30,0,100);
+        offender.trust=clamp(offender.trust-20,0,100);
+        S.stats.solved=(S.stats.solved||0)+1;
+        S.fear=clamp((S.fear||0)-14,0,100);
+        remember(offender,"The court punished me for "+info.label+
+          ". I must change my life after jail.");
+        if(victim&&victim.alive)remember(victim,
+          "The court gave justice in my case and compensation helped me recover.");
+        if(!catchingUp)logEvent("Court verdict: "+offender.name+" was found guilty of "+
+          info.label+". Punishment: "+fine+" coins fine, jail time, then community work. "+
+          (victim&&victim.alive?victim.name+" received compensation.":""),"justice");
+      }
+      S.cases.splice(i,1);
+    }
+  }
+}
+function crimeScan(step){
+  const alive=aliveAgents(),pop=alive.length;
+  if(pop<14)return;
+  const adults=alive.filter(a=>isAdult(a)&&a.age<68&&!isJailed(a)&&
+    ["Police Officer","Judge","Soldier"].indexOf(a.job)<0);
+  if(adults.length<6)return;
+  Object.keys(CRIME_INFO).forEach(type=>{
+    if(type==="murder"&&pop<35)return;
+    let rate=CRIME_INFO[type].rate*(pop/45);
+    if(S.fear>55)rate*=1.15;
+    if(!chance(1-Math.exp(-rate*(step/YEAR_SEC))))return;
+    const candidates=[];
+    for(let i=0;i<7;i++)candidates.push(pick(adults));
+    candidates.sort((x,y)=>criminalScore(y)-criminalScore(x));
+    const offender=candidates[0];
+    if(criminalScore(offender)<52&&type!=="fight")return; // most people stay peaceful
+    const victims=alive.filter(a=>a!==offender&&a.age>=16&&!isJailed(a));
+    if(!victims.length)return;
+    const victim=pick(victims);
+    const amount=irand(15,75);
+    reportCrime(type,offender,victim,amount);
+  });
+}
+function argumentScan(step){
+  if(!chance(1-Math.exp(-1.15*(step/YEAR_SEC))))return;
+  const adults=aliveAgents().filter(a=>isAdult(a)&&!isJailed(a)&&!a.sleeping);
+  if(adults.length<2)return;
+  const a=pick(adults);
+  let b=pick(adults);if(b===a)return;
+  const heat=a.traits.anger+b.traits.anger+a.traits.jealousy*.5-
+    a.traits.patience-b.traits.patience;
+  say(a,"I do not agree with you. Listen to me first.",4);
+  pendingTalks.push({at:simNow+2.2,id:b.id,text:"Please calm down. We can talk properly."});
+  a.partnerId=b.id;b.partnerId=a.id;
+  if(heat>118&&chance(.42)){
+    reportCrime(chance(.55)?"fight":"attack",a,b,0);
+  }else if(!catchingUp&&chance(.6)){
+    logEvent(a.name+" and "+b.name+" had a loud argument, but neighbours helped them calm down.","sad");
+    a.mood=clamp(a.mood-6,0,100);b.mood=clamp(b.mood-6,0,100);
+  }
+}
+function protestScan(step){
+  const alive=aliveAgents(),adults=alive.filter(isAdult);
+  if(!adults.length)return;
+  const unemployed=adults.filter(a=>!a.employed).length/adults.length;
+  const unhappy=(S.eco&&S.eco.food<22)||(S.power&&S.power.level<58)||unemployed>.28;
+  if(!unhappy||!chance(1-Math.exp(-.55*(step/YEAR_SEC))))return;
+  const crowd=adults.slice(0,10);
+  crowd.forEach(a=>setDuty(a,ZONES.square.x+rand(-4,4),ZONES.square.z+rand(-3,3),
+    "is joining a peaceful protest for better services",24));
+  const police=rolePerson("Police Officer"),leader=rolePerson("Leader")||rolePerson("Judge");
+  if(police)setDuty(police,ZONES.square.x,ZONES.square.z,
+    "is keeping peace during the protest",24);
+  if(leader)setDuty(leader,ZONES.square.x,ZONES.square.z+2,
+    "is listening to the people's demands",24);
+  const relief=Math.min(S.villageFund||0,120);
+  S.villageFund=(S.villageFund||0)-relief;
+  if(S.eco)S.eco.food+=relief/8;
+  if(!catchingUp)logEvent("Village unrest: people gathered peacefully in the square asking for "+
+    "better jobs, food and electricity. Leaders listened and released relief help. "+
+    "Police kept the peace.","justice");
+}
+function disasterScan(step){
+  if(S.disaster&&simNow>=S.disaster.until){
+    if(!catchingUp)logEvent("The "+S.disaster.type+
+      " danger is over. Soldiers, police and neighbours helped everyone recover.","justice");
+    S.disaster=null;
+  }
+  if(!S.disaster&&chance(1-Math.exp(-.16*(step/YEAR_SEC)))){
+    const type=pick(["fire","flood","storm"]);
+    S.disaster={type:type,until:simNow+rand(26,44)};
+    S.fear=clamp((S.fear||0)+18,0,100);
+    aliveAgents().filter(a=>a.job==="Soldier"||a.job==="Police Officer")
+      .forEach(a=>setDuty(a,type==="fire"?25:type==="flood"?4:0,
+        type==="fire"?8:type==="flood"?25:2,
+        "is helping people during the "+type,34));
+    if(type==="fire"&&S.power)S.power.outageUntil=simNow+18;
+    if(type==="flood"&&S.water)S.water.quality=clamp(S.water.quality-22,20,100);
+    const unlucky=pick(aliveAgents().filter(isAdult));
+    if(unlucky&&chance(.5)){
+      unlucky.injuredUntil=simNow+YEAR_SEC*.05;
+      unlucky.health=clamp(unlucky.health-13,8,100);
+      setDuty(unlucky,ZONES.clinic.x,ZONES.clinic.z,"is recovering in hospital after the "+type,28);
+    }
+    if(!catchingUp)logEvent("Disaster alert: a "+type+
+      " has hit the village. Army soldiers and police are helping people reach safety.","crime");
+  }
+  // army border duty and rare clash, reported without detail
+  if(chance(1-Math.exp(-.06*(step/YEAR_SEC)))){
+    const soldiers=aliveAgents().filter(a=>a.job==="Soldier");
+    soldiers.forEach(a=>setDuty(a,ZONES.mountain.x,ZONES.mountain.z,
+      "is guarding the village border",30));
+    const hurt=soldiers.length&&chance(.4)?pick(soldiers):null;
+    if(hurt){
+      hurt.injuredUntil=simNow+YEAR_SEC*.07;
+      hurt.health=clamp(hurt.health-16,8,100);
+      setDuty(hurt,ZONES.clinic.x,ZONES.clinic.z,"is recovering in hospital after border duty",30);
+    }
+    if(!catchingUp)logEvent("Army report: soldiers stopped trouble at the village border. "+
+      (hurt?hurt.name+" was hurt and is recovering in hospital. ":"")+
+      "The village is safe again.","justice");
+  }
+}
+/* ---------- shops, jobs, business, vehicles ---------- */
+function ensureEconomy(){
+  if(!S.shops||!S.shops.length){
+    S.shops=SHOP_DEFS.map((d,i)=>({id:i+1,type:d.type,name:d.name,x:d.x,z:d.z,
+      price:d.price,basePrice:d.price,stock:70,ownerId:null,workerId:null,profit:0,open:true}));
+  }
+  if(!S.businesses)S.businesses=[];
+  if(S.villageFund==null)S.villageFund=400;
+  const adults=aliveAgents().filter(isAdult);
+  S.shops.forEach(shop=>{
+    if(!shop.ownerId||!byId[shop.ownerId]||!byId[shop.ownerId].alive){
+      const owner=adults.find(a=>a.job==="Shopkeeper"||a.job==="Trader")||pick(adults);
+      if(owner){shop.ownerId=owner.id;owner.businessId="shop"+shop.id;}
+    }
+    if(!shop.workerId||!byId[shop.workerId]||!byId[shop.workerId].alive){
+      const worker=adults.find(a=>a.id!==shop.ownerId&&(a.job==="Shopkeeper"||!a.employed));
+      if(worker){shop.workerId=worker.id;worker.employed=true;worker.job="Shopkeeper";}
+    }
+    const def=SHOP_DEFS.find(d=>d.type===shop.type);
+    shop.open=(!def.unlock||S.unlocked.indexOf(def.unlock)>=0)&&
+      hourNow()>=7&&hourNow()<21&&(!S.power||S.power.level>22||shop.type==="grocery");
+  });
+  if(!S.businesses.length&&adults.length>4){
+    const owner=adults.slice().sort((x,y)=>y.traits.ambition-x.traits.ambition)[0];
+    S.businesses.push({id:1,name:owner.name+"'s Trading Business",type:"trading",
+      ownerId:owner.id,workers:[],capital:420,level:1,profit:0});
+    owner.businessId=1;
+  }
+  if(!S.economyStarted){
+    S.economyStarted=true;
+    adults.slice(0,3).forEach(a=>{a.employed=false;});
+    adults.forEach(a=>{
+      if(a.job==="Farmer"&&chance(.5))a.vehicle="tractor";
+      else if(a.coins>150&&chance(.35))a.vehicle="bicycle";
+    });
+  }
+}
+function businessOf(a){
+  if(!S.businesses)return null;
+  return S.businesses.find(b=>b.ownerId===a.id)||null;
+}
+function economyScan(step){
+  ensureEconomy();
+  const alive=aliveAgents(),adults=alive.filter(isAdult);
+  const yearFrac=step/YEAR_SEC;
+  adults.forEach(a=>{
+    ensurePersonality(a);
+    if(a.age>=62&&chance(1-Math.exp(-.25*yearFrac)))a.employed=false;
+    if(a.employed&&!isJailed(a)){
+      const pay=salaryFor(a)*yearFrac*(a.education>=4?1.35:a.education>=2?1.12:1);
+      const tax=pay*.08;
+      a.coins+=pay-tax;S.villageFund+=tax;
+      // living cost + electricity/water bills, all in-world coins
+      const bills=(150+(S.power&&S.power.level>70?26:10)+(S.water&&S.water.level>70?18:7))*yearFrac;
+      a.coins-=bills;S.villageFund+=bills*.22;
+      if(a.coins<0){a.debt+=-a.coins;a.coins=0;}
+      if(a.debt>0){const repay=Math.min(a.debt,pay*.18);a.debt-=repay;a.coins-=repay*.4;}
+    }
+    // promotion by ambition, intelligence and education
+    if(a.employed&&a.jobLevel<5&&
+      chance(1-Math.exp(-(.05+a.traits.ambition/900+a.traits.intelligence/1100)*yearFrac))){
+      a.jobLevel++;a.mood=clamp(a.mood+12,0,100);
+      remember(a,"I was promoted at work. My salary increased.");
+      if(!catchingUp&&chance(.7))logEvent(a.name+" was promoted as a "+a.job+
+        ". Hard work and learning paid off.","big");
+    }
+    // job search
+    if(!a.employed&&a.age<62&&!isJailed(a)&&
+      chance(1-Math.exp(-(0.7+a.traits.ambition/120)*yearFrac))){
+      a.employed=true;
+      if(a.job==="Child"||!a.job)a.job=chooseJob(a);
+      const biz=S.businesses.find(b=>b.workers.length<3+b.level);
+      if(biz&&biz.ownerId!==a.id)biz.workers.push(a.id);
+      remember(a,"I found a job as a "+a.job+".");
+      if(!catchingUp&&chance(.65))logEvent(a.name+" found a job as a "+a.job+".","");
+    }
+  });
+  // customers buying from shops; stock and prices move
+  if(chance(1-Math.exp(-34*yearFrac))){
+    const openShops=S.shops.filter(sh=>sh.open&&sh.stock>0);
+    const customers=adults.filter(a=>!a.sleeping&&!isJailed(a)&&a.coins>6);
+    if(openShops.length&&customers.length){
+      const shop=pick(openShops),customer=pick(customers);
+      const price=Math.round(shop.price*(S.eco&&S.eco.food<22&&shop.type==="grocery"?1.45:1));
+      if(customer.coins>=price){
+        customer.coins-=price;shop.stock--;shop.profit+=price;
+        const owner=byId[shop.ownerId];
+        if(owner&&owner.alive)owner.coins+=price*.82;
+        S.villageFund+=price*.18;
+        customer.mood=clamp(customer.mood+3,0,100);
+        setDuty(customer,shop.x,shop.z+2.6,"is shopping at "+shop.name,14);
+        if(shop.stock<18){
+          const restockCost=70;
+          if(owner&&owner.coins>=restockCost){owner.coins-=restockCost;shop.stock+=65;}
+          else{shop.stock+=35;S.villageFund=Math.max(0,S.villageFund-40);}
+          shop.price=clamp(shop.basePrice*rand(.9,1.25),2,90);
+        }
+        if(!catchingUp&&chance(.045))logEvent(customer.name+" bought things from "+
+          shop.name+" for "+price+" coins. The shop is busy today.","");
+      }
+    }
+  }
+  // new business, profit/loss, loans, growth and failure
+  if(chance(1-Math.exp(-.55*yearFrac))){
+    const rich=adults.filter(a=>a.coins>330&&a.traits.ambition>58&&!businessOf(a)&&!isJailed(a));
+    if(rich.length&&S.businesses.length<9){
+      const owner=pick(rich),invest=230;
+      owner.coins-=invest;
+      const type=pick(["food","clothes","repair","transport","farming","general store"]);
+      const biz={id:(S.nextBizId=(S.nextBizId||10)+1),
+        name:owner.name+"'s "+type+" business",type:type,ownerId:owner.id,
+        workers:[],capital:invest,level:1,profit:0};
+      adults.filter(a=>!a.employed).slice(0,2).forEach(w=>{
+        w.employed=true;biz.workers.push(w.id);});
+      S.businesses.push(biz);owner.businessId=biz.id;
+      remember(owner,"I invested coins and started my own "+type+" business.");
+      if(!catchingUp)logEvent(owner.name+" started a new "+type+
+        " business and hired workers from the village.","big");
+    }
+  }
+  S.businesses.slice().forEach(biz=>{
+    if(!chance(1-Math.exp(-1.7*yearFrac)))return;
+    const owner=byId[biz.ownerId];
+    if(!owner||!owner.alive){S.businesses.splice(S.businesses.indexOf(biz),1);return;}
+    const demand=.75+(S.power?S.power.level/220:0)+(S.eco?S.eco.food/260:0);
+    const result=Math.round((rand(-55,105)*demand)+(biz.level*16));
+    biz.capital+=result;biz.profit+=result;
+    if(result>0){owner.coins+=result*.55;
+      if(owner.debt>0){const repay=Math.min(owner.debt,result*.3);
+        owner.debt-=repay;S.villageFund+=repay;}
+    }
+    if(biz.capital>650&&biz.level<4){
+      biz.level++;biz.capital-=260;
+      const worker=adults.find(a=>!a.employed);
+      if(worker){worker.employed=true;biz.workers.push(worker.id);}
+      if(!catchingUp)logEvent(biz.name+" is growing and hired more workers.","big");
+    }
+    if(biz.capital<110&&owner.traits.ambition>55&&S.villageFund>160){
+      S.villageFund-=150;biz.capital+=150;owner.debt+=150;
+      if(!catchingUp)logEvent(biz.name+" took a small village loan to keep running. "+
+        "The owner must repay it from profit.","");
+    }
+    if(biz.capital<25){
+      biz.workers.forEach(id=>{const w=byId[id];if(w)w.employed=false;});
+      owner.businessId=null;
+      S.businesses.splice(S.businesses.indexOf(biz),1);
+      remember(owner,"My business failed. I learned a hard lesson about money.");
+      if(!catchingUp)logEvent(biz.name+" closed after losses. Workers are looking for new jobs.","sad");
+    }else if(!catchingUp&&chance(.16)){
+      logEvent(biz.name+(result>=0?" made a profit of "+result+" coins.":
+        " had a loss of "+Math.abs(result)+" coins this season."),"");
+    }
+  });
+  // vehicles: buying, fuel/repair, rare accident with help and compensation
+  adults.forEach(a=>{
+    if(!a.vehicle&&!isJailed(a)&&chance(1-Math.exp(-.13*yearFrac))){
+      const want=a.job==="Farmer"&&a.coins>420?["tractor",420]:
+        a.coins>760?["car",700]:a.coins>300?["bike",260]:
+        a.coins>95?["bicycle",80]:null;
+      if(want){a.coins-=want[1];a.vehicle=want[0];
+        remember(a,"I bought a "+want[0]+" with my own earnings.");
+        if(!catchingUp)logEvent(a.name+" bought a "+want[0]+
+          " with earned coins and rides on the ring road.","big");}
+    }
+    if(a.vehicle&&a.vehicle!=="bicycle"&&chance(1-Math.exp(-.85*yearFrac))){
+      const cost=a.vehicle==="car"?34:a.vehicle==="tractor"?28:18;
+      a.coins=Math.max(0,a.coins-cost);
+      const mech=rolePerson("Mechanic");
+      if(mech)mech.coins+=cost*.7;
+      if(chance(.3))setDuty(a,ZONES.garage.x,ZONES.garage.z,
+        "is getting the "+a.vehicle+" repaired at the garage",18);
+    }
+  });
+  const owners=adults.filter(a=>a.vehicle&&a.vehicle!=="bicycle");
+  if(owners.length>3&&chance(1-Math.exp(-.075*yearFrac))){
+    const driver=pick(owners);
+    const victims=alive.filter(a=>a!==driver&&a.age>=10&&!isJailed(a));
+    if(victims.length){
+      const victim=pick(victims);
+      victim.injuredUntil=simNow+YEAR_SEC*.06;
+      victim.health=clamp(victim.health-16,8,100);
+      const compensation=Math.min(Math.max(0,Math.round(driver.coins)),120);
+      driver.coins-=compensation;victim.coins+=compensation;
+      S.stats.accidents=(S.stats.accidents||0)+1;
+      setDuty(victim,ZONES.clinic.x,ZONES.clinic.z,"is recovering in hospital after a road accident",30);
+      const police=rolePerson("Police Officer");
+      if(police)setDuty(police,victim.x,victim.z,"is checking the road accident and helping",24);
+      supportVictim(victim,"I was hurt in a road accident and taken to hospital.");
+      remember(driver,"My vehicle was in an accident. I paid compensation and will drive carefully.");
+      if(!catchingUp)logEvent("Road accident: "+victim.name+
+        " was hurt and taken to hospital by ambulance. Police helped at the spot and "+
+        driver.name+" paid compensation and repair costs.","crime");
+    }
+  }
+  // assign moving vehicle owners for display
+  if(typeof vehicles!=="undefined"){
+    const pool=adults.filter(a=>a.vehicle);
+    vehicles.forEach((v,i)=>{
+      if(v.type==="police"){const p=rolePerson("Police Officer");v.ownerId=p?p.id:null;}
+      else if(v.type==="ambulance"){const d=adults.find(a=>a.job==="Driver");v.ownerId=d?d.id:null;}
+      else if(v.type==="bus"){const d=adults.find(a=>a.job==="Driver");v.ownerId=d?d.id:null;}
+      else{const match=pool.filter(a=>a.vehicle===v.type);
+        v.ownerId=match.length?match[i%match.length].id:null;}
+    });
+  }
+}
+/* ---------- electricity and water ---------- */
+function utilityScan(step){
+  if(!S.power)S.power={level:100,outageUntil:0};
+  if(!S.water)S.water={level:100,shortageUntil:0,quality:92};
+  const pop=aliveAgents().length,yearFrac=step/YEAR_SEC;
+  const biz=(S.businesses||[]).length,shops=(S.shops||[]).filter(s=>s.open).length;
+  let supply=34+(S.unlocked.indexOf("solar")>=0?34:0)+
+    (S.unlocked.indexOf("windmill")>=0?26:0)+
+    (S.unlocked.indexOf("powerplant")>=0?55:0)+
+    Math.min(24,(S.villageFund||0)/90);
+  if(S.weather&&S.weather.type==="Cloudy")supply-=S.unlocked.indexOf("solar")>=0?9:0;
+  if(S.weather&&(S.weather.type==="Storm"))supply-=14;
+  const demand=26+pop*.85+biz*5+shops*4;
+  S.villageFund=Math.max(0,(S.villageFund||0)-pop*yearFrac*20); // schools, hospital, roads, utilities
+  S.power.level=clamp(Math.round(supply/demand*100),8,100);
+  if(simNow<S.power.outageUntil)S.power.level=Math.min(S.power.level,12);
+  let waterSupply=38+(S.unlocked.indexOf("watertower")>=0?34:0)+
+    (S.unlocked.indexOf("cleanwater")>=0?28:0)+
+    (S.weather&&S.weather.type==="Rain"?18:0)-
+    (S.weather&&S.weather.type==="Drought"?24:0);
+  const waterDemand=24+pop*.8+(S.eco?18:0);
+  S.water.level=clamp(Math.round(waterSupply/waterDemand*100),8,100);
+  if(simNow<S.water.shortageUntil)S.water.level=Math.min(S.water.level,24);
+  S.water.quality=clamp(S.water.quality+yearFrac*
+    ((S.unlocked.indexOf("cleanwater")>=0?9:-2)+(S.water.level<45?-16:4)),25,99);
+  // blackout / fault and repair
+  const outageRate=.22+(S.power.level<70?.65:0)+(S.weather&&S.weather.type==="Storm"?.5:0);
+  if(simNow>=S.power.outageUntil&&chance(1-Math.exp(-outageRate*yearFrac))){
+    S.power.outageUntil=simNow+rand(18,42);
+    S.stats.blackouts=(S.stats.blackouts||0)+1;
+    const worker=rolePerson("Electrician")||rolePerson("Engineer");
+    if(worker)setDuty(worker,ZONES.power.x,ZONES.power.z,
+      "is repairing the electricity fault",36);
+    if(!catchingUp)logEvent("Blackout: electricity went off in the village. "+
+      "Shops and homes are dark, and the repair worker is fixing the fault.","crime");
+  }
+  if(S.power.outageUntil&&simNow>=S.power.outageUntil&&!S.power.restoredFlag){
+    S.power.restoredFlag=true;
+    if(!catchingUp)logEvent("Electricity is back. Lamps, shops and hospital lights are on again.","justice");
+  }
+  if(simNow<S.power.outageUntil)S.power.restoredFlag=false;
+  // water shortage and repair
+  const shortageRate=.16+(S.water.level<65?.55:0)+
+    (seasonNow()==="Summer"?.28:0);
+  if(simNow>=S.water.shortageUntil&&chance(1-Math.exp(-shortageRate*yearFrac))){
+    S.water.shortageUntil=simNow+rand(22,48);
+    const worker=rolePerson("Plumber")||rolePerson("Engineer");
+    if(worker)setDuty(worker,ZONES.watertower.x,ZONES.watertower.z,
+      "is repairing the water pipes and tank",38);
+    if(!catchingUp)logEvent("Water shortage: taps are running slow. "+
+      "Families are saving water and the repair worker is checking the pipes.","crime");
+  }
+  if(S.water.shortageUntil&&simNow>=S.water.shortageUntil&&!S.water.restoredFlag){
+    S.water.restoredFlag=true;
+    if(!catchingUp)logEvent("Water supply is normal again. The tank is full and taps are working.","justice");
+  }
+  if(simNow<S.water.shortageUntil)S.water.restoredFlag=false;
+}
+/* ---------- weather, animals, crops, forest, pollution ---------- */
+function ecoScan(step){
+  if(!S.weather)S.weather={type:"Sunny",until:0,temp:28};
+  if(!S.eco)S.eco={forest:78,air:82,food:65,cropStage:.4,pollution:18,
+    animals:{cow:8,goat:12,chicken:24,dog:6,deer:9,fox:3,bird:30,fish:60}};
+  const eco=S.eco,yearFrac=step/YEAR_SEC,season=seasonNow(),pop=aliveAgents().length;
+  if(simNow>=S.weather.until){
+    const table={Spring:["Sunny","Sunny","Cloudy","Rain","Windy"],
+      Summer:["Sunny","Sunny","Heatwave","Cloudy","Drought","Rain"],
+      Monsoon:["Rain","Rain","Cloudy","Storm","Sunny"],
+      Winter:["Cold","Sunny","Fog","Cloudy","Cold"]};
+    const old=S.weather.type;
+    S.weather.type=pick(table[season]||table.Spring);
+    S.weather.until=simNow+rand(28,78);
+    S.weather.temp=Math.round({Sunny:season==="Winter"?17:31,Cloudy:26,Rain:24,
+      Storm:23,Heatwave:41,Drought:39,Cold:8,Fog:13,Windy:25}[S.weather.type]||28);
+    if(!catchingUp&&S.weather.type!==old){
+      const msg={Rain:"Rain has come. The river and water tank are filling, and crops are happy.",
+        Storm:"A storm is passing over the village. People are staying safe at home.",
+        Heatwave:"Heatwave today. People are drinking more water and resting in shade.",
+        Drought:"Drought warning: rain is very low and crops need careful irrigation.",
+        Cold:"Cold weather has come. Families are wearing warm clothes.",
+        Fog:"Thick fog covered the village this morning. Vehicles are moving slowly.",
+        Cloudy:"Clouds covered the sky. Solar power is a little weak today.",
+        Windy:"Strong wind is turning the windmill fast today.",
+        Sunny:"The sun is shining over the green village."}[S.weather.type];
+      if(msg)logEvent("Weather: "+msg,"");
+    }
+    if(S.weather.type==="Storm"&&chance(.4)&&!S.disaster){
+      S.disaster={type:"storm",until:simNow+30};
+    }
+  }
+  // crops grow, harvest, food is eaten
+  let growth=1.55;
+  if(S.weather.type==="Rain")growth*=1.45;
+  if(S.weather.type==="Drought"||S.weather.type==="Heatwave")growth*=.38;
+  if(S.water&&S.water.level<45)growth*=.55;
+  growth*=0.75+eco.forest/220; // bees, butterflies and healthy nature help crops
+  eco.cropStage+=yearFrac*growth;
+  if(eco.cropStage>=1){
+    eco.cropStage=.08;
+    const farmers=aliveAgents().filter(a=>a.job==="Farmer"&&a.employed);
+    const harvest=Math.round(34+farmers.length*7+eco.forest*.22);
+    eco.food=clamp(eco.food+harvest,0,220);
+    farmers.forEach(f=>{f.coins+=26;f.mood=clamp(f.mood+8,0,100);});
+    setMovieFocus(-27,12,"Harvest time in the fields");
+    if(!catchingUp)logEvent("Harvest time! Farmers collected crops from the fields. "+
+      "Food supply is now "+Math.round(eco.food)+" and crop prices are fair.","big");
+  }
+  eco.food=clamp(eco.food-pop*yearFrac*1.65,0,220);
+  if(eco.food<18&&chance(1-Math.exp(-.8*yearFrac))&&!catchingUp)
+    logEvent("Food supply is low. Grocery prices rose and families are sharing carefully.","sad");
+  // animals: births, ageing, sickness, livestock income, pets
+  Object.keys(eco.animals).forEach(sp=>{
+    const n=eco.animals[sp];
+    const birthRate={cow:.16,goat:.3,chicken:.75,dog:.25,deer:.22,fox:.18,bird:.4,fish:.55}[sp]||.2;
+    const deathRate={cow:.07,goat:.1,chicken:.32,dog:.09,deer:.1,fox:.12,bird:.18,fish:.24}[sp]||.1;
+    const cap={cow:36,goat:55,chicken:85,dog:36,deer:42,fox:18,bird:85,fish:130}[sp]||60;
+    if(n<cap&&chance(1-Math.exp(-birthRate*Math.min(1.6,Math.max(.4,n/22))*yearFrac))){
+      eco.animals[sp]=Math.min(cap,n+irand(1,sp==="chicken"||sp==="fish"?4:2));
+      if(!catchingUp&&chance(.35)&&["cow","goat","chicken","dog"].indexOf(sp)>=0)
+        logEvent("Animal news: baby "+sp+"s were born in the village. Children are very happy.","");
+    }
+    if(n>2&&chance(1-Math.exp(-deathRate*Math.max(1,n/9)*yearFrac))){
+      eco.animals[sp]=Math.max(1,n-1);
+      if(!catchingUp&&chance(.18))
+        logEvent("An old "+sp+" died peacefully. The family buried it near the trees.","sad");
+    }
+  });
+  if(chance(1-Math.exp(-2.2*yearFrac))){
+    const income=Math.round(eco.animals.cow*1.4+eco.animals.chicken*.35+eco.animals.goat*.8);
+    const farmers=aliveAgents().filter(a=>a.job==="Farmer"||a.job==="Gardener");
+    if(farmers.length){const f=pick(farmers);f.coins+=income;eco.food=clamp(eco.food+4,0,220);
+      if(!catchingUp&&chance(.22))logEvent("Milk and eggs from village animals gave "+
+        f.name+" "+income+" coins and fresh food for families.","");}
+  }
+  if(chance(1-Math.exp(-.35*yearFrac))){
+    const child=pick(aliveAgents().filter(a=>a.age>=5&&a.age<16));
+    if(child&&!catchingUp)logEvent(child.name+
+      " has bonded with a friendly village dog. They play together every evening.","love");
+  }
+  // forest cutting vs replanting, pollution vs clean-up
+  if(chance(1-Math.exp(-.5*yearFrac))){
+    if(eco.forest>42&&chance(.45)){
+      eco.forest=clamp(eco.forest-rand(1,3),15,100);
+      const builder=rolePerson("Builder");
+      if(builder)builder.coins+=34;
+      if(!catchingUp&&chance(.5))logEvent("Some trees were cut for wood and houses. "+
+        "Forest health fell to "+Math.round(eco.forest)+"%.","sad");
+    }else{
+      eco.forest=clamp(eco.forest+rand(2,4.5),15,100);
+      const gardener=rolePerson("Gardener")||pick(aliveAgents().filter(a=>a.age>=8));
+      if(gardener)setDuty(gardener,-30,-14,"is planting new trees in the forest",24);
+      if(!catchingUp)logEvent("Tree planting day: villagers planted new saplings. "+
+        "Forest health is now "+Math.round(eco.forest)+"%.","big");
+    }
+  }
+  const vehicleCount=aliveAgents().filter(a=>a.vehicle&&a.vehicle!=="bicycle").length;
+  eco.pollution=clamp(eco.pollution+yearFrac*(
+    vehicleCount*.17+(S.businesses||[]).length*.3+
+    (S.unlocked.indexOf("powerplant")>=0?.9:0)-eco.forest*.07-2.2),2,92);
+  eco.air=clamp(Math.round(104-eco.pollution-((100-eco.forest)*.18)),8,100);
+  if(eco.air<42&&chance(1-Math.exp(-.7*yearFrac))&&!catchingUp)
+    logEvent("Pollution warning: air quality is poor. People are planting trees "+
+      "and cleaning the village to make the air fresh again.","sad");
+  if(eco.air<45&&chance(1-Math.exp(-.5*yearFrac))){
+    eco.pollution=clamp(eco.pollution-7,2,92);eco.forest=clamp(eco.forest+2,15,100);
+    if(!catchingUp)logEvent("Clean-up drive: students and workers cleaned roads and planted trees.","big");
+  }
+  S.fear=clamp((S.fear||0)-yearFrac*9,0,100);
+}
+
+function tickSim(dt){
+  const dtYears=dt/YEAR_SEC;
+  // scheduled reply bubbles
+  for(let i=pendingTalks.length-1;i>=0;i--){
+    if(simNow>=pendingTalks[i].at){
+      const a=byId[pendingTalks[i].id];
+      if(a&&a.alive)say(a,pendingTalks[i].text,3.4);
+      pendingTalks.splice(i,1);
+    }
+  }
+  const pop=aliveAgents().length;
+  const hasDoctor=aliveAgents().some(a=>(a.job==="Doctor"||a.job==="Healer")&&a.age>=18&&!a.sick);
+  agents.slice().forEach(a=>{
+    if(!a.alive)return;
+    const beforeStage=stageOf(a.age);
+    a.age+=dtYears;
+    const afterStage=stageOf(a.age);
+    if(beforeStage!==afterStage){
+      if(afterStage==="Child"){a.doing="has started going to school";
+        if(!catchingUp)logEvent(a.name+" is now a child and starts school.","");}
+      if(afterStage==="Teenager"&&!catchingUp)logEvent(a.name+" is now a teenager.","");
+      if(afterStage==="Adult"){
+        if(a.job==="Child"||!a.job)a.job=chooseJob(a);
+        remember(a,"I became an adult and started working as a "+a.job+".");
+        if(!catchingUp)logEvent(a.name+" is now an adult and works as a "+a.job+".","");
+      }
+      if(afterStage==="Elder"){
+        remember(a,"I grew old in the village I helped build.");
+        if(!catchingUp)logEvent(a.name+" is now an elder. The young ones listen to their stories.","");
+      }
+      if(a._label)drawLabel(a);
+    }
+    if(a.age>=16&&a.job==="Child"){a.job=chooseJob(a);a.employed=true;}
+    ensurePersonality(a);
+    // sleep, energy, jail release, injury recovery
+    a.sleeping=isSleepTime(a)&&!(a.duty&&simNow<a.duty.until);
+    if(a.sleeping)a.energy=clamp(a.energy+dtYears*520,0,100);
+    else a.energy=clamp(a.energy-dtYears*150,0,100);
+    if(a.energy<18){a.mood=clamp(a.mood-dtYears*26,0,100);
+      a.health=clamp(a.health-dtYears*5,0,100);}
+    if(a.inJail&&simNow>=a.jailUntil){
+      a.inJail=false;a.jailUntil=0;a.mood=clamp(a.mood+14,0,100);
+      remember(a,"I was released from jail. I will live honestly now.");
+      if(!catchingUp)logEvent(a.name+" was released from jail and returned home. "+
+        "Community work and a second chance begin now.","justice");
+      a.wait=0;chooseTarget(a);
+    }
+    if(a.injuredUntil&&simNow>=a.injuredUntil){
+      a.injuredUntil=0;a.health=clamp(a.health+20,0,100);
+      remember(a,"I recovered from my injury with hospital care.");
+      if(!catchingUp&&chance(.6))logEvent(a.name+" has recovered from injury and left hospital.","");
+    }
+    // pregnancy
+    if(a.pregnant>0){
+      a.pregnant+=dtYears/.75;
+      a.doing="is expecting a baby";
+      if(a.pregnant>=1)birth(a);
+    }
+    // sickness onset / course / recovery
+    if(!a.sick&&a.age>.4){
+      let rate=a.age>=60?.34:a.age<6?.28:.2;
+      if(S.eco&&S.eco.air<45)rate*=1.7;
+      if(S.water&&S.water.quality<55)rate*=1.6;
+      if(S.weather&&S.weather.type==="Cold")rate*=1.35;
+      if(chance(1-Math.exp(-rate*dtYears))){
+        a.sick=true;a.sickDays=rand(.05,.2);a.severity=rand(.6,1.5);
+        a.doing="is feeling sick";
+        if(a._label)drawLabel(a);
+        if(!catchingUp)logEvent(a.name+" has fallen sick"+(hasDoctor?". The doctor is taking care of them.":"."),"sad");
+      }
+    }
+    if(a.sick){
+      a.sickDays-=dtYears*(hasDoctor?1.7:1);
+      a.health-=dtYears*46*(a.severity||1)*(hasDoctor?.45:1);
+      a.mood=clamp(a.mood-dtYears*40,0,100);
+      if(a.sickDays<=0&&a.health>8){
+        a.sick=false;a.health=clamp(a.health+26,0,100);
+        if(a._label)drawLabel(a);
+        remember(a,"I was sick, but I recovered with everyone's care.");
+        if(!catchingUp&&chance(.75))logEvent(a.name+" has recovered and is smiling again.","");
+      }
+    }else{
+      a.health=clamp(a.health+dtYears*14,0,100);
+    }
+    // mood / energy drift
+    let moodTarget=a.sick?35:a.spouseId?82:72;
+    if(S.power&&S.power.level<50)moodTarget-=12;
+    if(S.water&&S.water.level<50)moodTarget-=12;
+    if(S.eco&&S.eco.food<22)moodTarget-=14;
+    if(S.fear>50)moodTarget-=10;
+    if(a.energy<20)moodTarget-=12;
+    a.mood=clamp(a.mood+(moodTarget-a.mood)*dtYears*.8,0,100);
+    a.energy=clamp(a.energy+(isNight()?dtYears*260:-dtYears*90),0,100);
+    // death: old age, or health gone
+    if(a.health<=0){die(a,"from sickness");return;}
+    if(a.age>a.lifespan){
+      const hazard=.32+(a.age-a.lifespan)*.3;
+      if(chance(1-Math.exp(-hazard*dtYears))){die(a,"peacefully in old age");return;}
+    }
+  });
+  // slower social / family logic
+  logicAcc+=dt;
+  if(logicAcc>=.9){
+    const step=logicAcc;logicAcc=0;
+    const alive=aliveAgents();
+    // conversations between neighbours
+    if(!catchingUp&&alive.length>1){
+      for(let tries=0;tries<3;tries++){
+        const a=pick(alive);
+        if(a.age<3||a.talkUntil>simNow)continue;
+        let best=null,bestScore=6.5;
+        alive.forEach(b=>{
+          if(b===a||b.age<3||b.talkUntil>simNow)return;
+          const d=Math.hypot(b.x-a.x,b.z-a.z);
+          const partnerBonus=(a.age>=18&&b.age>=18&&a.sex!==b.sex&&
+            !a.spouseId&&!b.spouseId)?3.5:0;
+          const score=d-partnerBonus;
+          if(d<9&&score<bestScore){bestScore=score;best=b;}
+        });
+        if(best){talkPair(a,best);break;}
+      }
+    }
+    // married couples may expect a baby (slows near the population cap)
+    if(pop<POP_CAP){
+      const capFactor=pop>62?clamp((POP_CAP-pop)/18,.08,1):1;
+      alive.forEach(a=>{
+        if(a.sex!=="f"||!a.spouseId||a.pregnant>0||a.sick)return;
+        if(a.age<20||a.age>42||a.children.length>=5)return;
+        const husband=byId[a.spouseId];
+        if(!husband||!husband.alive||husband.sick)return;
+        const rate=.5*capFactor*(a.children.length>=3?.45:1);
+        if(chance(1-Math.exp(-rate*(step/YEAR_SEC)))){
+          a.pregnant=.02;
+          remember(a,"I am expecting a baby with "+husband.name+".");
+          if(!catchingUp)logEvent(a.name+" and "+husband.name+" are expecting a baby.","love");
+        }
+      });
+    }
+    // a traveller joins a small village, so life never fully stops
+    const joinRate=pop<12?.9:pop<30?.07:0;
+    if(joinRate&&chance(1-Math.exp(-joinRate*(step/YEAR_SEC))))newcomer();
+    ensureRoles();
+    socialScan(step);
+    thoughtScan(step);
+    educationScan(step);
+    argumentScan(step);
+    crimeScan(step);
+    progressCases(step);
+    protestScan(step);
+    disasterScan(step);
+    economyScan(step);
+    utilityScan(step);
+    ecoScan(step);
+    // yearly village election for leader
+    if(chance(1-Math.exp(-1*(step/YEAR_SEC)))){
+      const candidates=alive.filter(a=>isAdult(a)&&a.age<70&&!isJailed(a))
+        .sort((x,y)=>(y.reputation+y.traits.kindness+y.traits.intelligence)-
+                     (x.reputation+x.traits.kindness+x.traits.intelligence));
+      if(candidates.length){
+        const leader=candidates[0];S.leaderId=leader.id;
+        if(leader.job!=="Leader"&&chance(.6))leader.job="Leader";
+        remember(leader,"The village elected me as leader this year.");
+        if(!catchingUp)logEvent("Village election: "+leader.name+
+          " was elected leader for this year. People hope for fair and kind decisions.","big");
+      }
+    }
+    // seasonal festival
+    if(chance(1-Math.exp(-1.4*(step/YEAR_SEC)))&&!catchingUp)
+      startFestival(pick(["Harvest festival in the square.",
+        "Spring festival with music and food stalls.",
+        "Village fair day with games for children.",
+        "Festival of lights in the evening."]),0,2);
+    applyUnlocks(!catchingUp);
+  }
+}
+
+/* ============================ UI ============================ */
+function renderFeed(){
+  $("feed").innerHTML=S.feed.map(f=>
+    '<div class="ev'+(f.big?" big":f.love?" love":f.crime?" crime":
+      f.justice?" justice":f.sad?" sad":"")+'"><time>'+
+    esc(f.stamp||new Date(f.t).toLocaleTimeString())+'</time>'+esc(f.msg)+'</div>').join("");
+}
+let recFilterType="all";
+function renderRecords(){
+  const box=$("records");if(!box)return;
+  const q=($("recSearch").value||"").toLowerCase();
+  const list=(S.records||[]).filter(r=>
+    (recFilterType==="all"||r.type===recFilterType)&&
+    (!q||r.detail.toLowerCase().indexOf(q)>=0));
+  box.innerHTML=list.length?list.slice(0,140).map(r=>
+    '<div class="ev"><time>'+esc(r.stamp)+' · '+esc(r.type)+'</time>'+
+    esc(r.detail)+'</div>').join(""):
+    '<div class="ev">No records found for this search yet.</div>';
+}
+function renderStats(){
+  const alive=aliveAgents();
+  $("sPop").textContent=alive.length;
+  $("sEra").textContent=eraNow();
+  $("sBirth").textContent=S.stats.births;
+  $("sMarry").textContent=S.stats.marriages;
+  $("sDeath").textContent=S.stats.deaths;
+  $("sSick").textContent=alive.filter(a=>a.sick).length;
+  $("sGen").textContent=alive.reduce((m,a)=>Math.max(m,a.gen),1);
+  $("sHomes").textContent=lastHomes;
+  $("sDivorce").textContent=S.stats.divorces||0;
+  $("sCrime").textContent=S.stats.crimes||0;
+  $("sSolved").textContent=S.stats.solved||0;
+  const adults=alive.filter(a=>a.age>=18);
+  $("sJobs").textContent=adults.filter(a=>a.employed).length+"/"+adults.length;
+  $("sBiz").textContent=(S.businesses||[]).length+(S.shops||[]).filter(x=>x.open).length;
+  $("sVehicles").textContent=alive.filter(a=>a.vehicle).length+3;
+  $("sFund").textContent=Math.round(S.villageFund||0);
+  $("sPower").textContent=(S.power?S.power.level:100)+"%";
+  $("sWater").textContent=(S.water?S.water.level:100)+"%";
+  $("sOutage").textContent=S.stats.blackouts||0;
+  $("sWeather").textContent=S.weather?S.weather.type:"Sunny";
+  $("sTemp").textContent=(S.weather?S.weather.temp:28)+"°C";
+  $("sForest").textContent=Math.round(S.eco?S.eco.forest:78)+"%";
+  $("sAir").textContent=Math.round(S.eco?S.eco.air:82)+"%";
+  $("sAnimals").textContent=S.eco?Object.values(S.eco.animals).reduce((t,n)=>t+n,0):0;
+  $("sFoodSupply").textContent=Math.round(S.eco?S.eco.food:65);
+  $("sStudents").textContent=alive.filter(a=>(a.age>=6&&a.age<18)||a.enrolledCollege).length;
+  $("sGraduates").textContent=S.stats.graduates||0;
+  $("sLiteracy").textContent=(adults.length?
+    Math.round(adults.filter(a=>(a.education||0)>=1).length/adults.length*100):0)+"%";
+  $("clock").textContent="Year "+yearNow()+" · Day "+dayNow()+" · "+clockText()+
+    " · "+seasonNow()+" · "+(S.weather?S.weather.type:"Sunny");
+  const mc=$("movieClock");
+  if(mc)mc.textContent="Year "+yearNow()+" · Day "+dayNow()+" · "+clockText()+
+    " · "+seasonNow()+" · "+(S.weather?S.weather.type:"");
+  const followed=followId?byId[followId]:null;
+  $("hud").innerHTML="<b>Year "+yearNow()+"</b> · Day "+dayNow()+" · "+clockText()+
+    " · "+seasonNow()+" · "+timeLabel()+
+    "<br><span class='small'>"+alive.length+" people · "+eraNow()+
+    (followed&&followed.alive?" · Following "+esc(followed.name):" · Drag to rotate the world")+"</span>";
+}
+function tagsFor(a){
+  let t="";
+  if(a.sick)t+='<span class="tag sick">Sick</span>';
+  if(a.pregnant>0)t+='<span class="tag love">Expecting a baby</span>';
+  if(a.spouseId)t+='<span class="tag love">Married</span>';
+  if(a.age<6)t+='<span class="tag baby">'+stageOf(a.age)+'</span>';
+  if(a.age>=60)t+='<span class="tag elder">Elder</span>';
+  if(a.sleeping)t+='<span class="tag elder">Sleeping</span>';
+  if(a.datingId)t+='<span class="tag dating">Dating</span>';
+  if(a.inJail)t+='<span class="tag jail">In jail</span>';
+  if(a.record&&a.record.length)t+='<span class="tag record">Criminal record</span>';
+  if(a.injuredUntil>simNow)t+='<span class="tag sick">Injured</span>';
+  if(["Police Officer","Soldier","Judge"].indexOf(a.job)>=0)
+    t+='<span class="tag uniform">'+esc(a.job)+'</span>';
+  if(S.leaderId===a.id)t+='<span class="tag love">Village Leader</span>';
+  return t;
+}
+function renderAgents(){
+  const alive=aliveAgents().slice().sort((x,y)=>x.gen-y.gen||y.age-x.age);
+  $("agents").innerHTML=alive.map(a=>
+    '<button type="button" class="agent'+(a.id===selectedId?" sel":"")+'" data-id="'+a.id+'">'+
+    '<span class="top"><img alt="" src="'+portraitURL(a)+'"><span><h3>'+esc(a.name)+'</h3>'+
+    '<span class="role">'+stageOf(a.age)+' · age '+Math.floor(a.age)+' · '+
+    (a.age<16?"growing up":esc(a.job))+'</span></span></span>'+
+    '<span class="doing">'+esc(a.name)+" "+esc(a.doing)+'.</span>'+tagsFor(a)+'</button>').join("");
+}
+function bestFriendName(a){
+  let best=null,bestScore=24;
+  Object.keys(a.friends||{}).forEach(id=>{
+    const f=byId[Number(id)];
+    if(f&&f.alive&&a.friends[id]>bestScore){bestScore=a.friends[id];best=f.name;}
+  });
+  return best;
+}
+function renderCard(){
+  const a=selectedId?byId[selectedId]:null;
+  if(!a||!a.alive){
+    $("agentBody").innerHTML='<p class="role">Tap any person in the 3D world, or choose someone from the list below, to see their portrait, family and life story.</p>';
+    return;
+  }
+  const spouse=familyName(a.spouseId);
+  const parents=a.parents.map(familyName).filter(Boolean);
+  const children=a.children.map(familyName).filter(Boolean);
+  const friend=bestFriendName(a);
+  ensurePersonality(a);updateThought(a,false);
+  const biz=businessOf(a);
+  const traitNames=["kindness","anger","honesty","intelligence","courage","jealousy","ambition","patience"];
+  const opinionPerson=byId[a.spouseId]||byId[a.datingId]||
+    aliveAgents().find(x=>x.name===friend);
+  $("agentBody").innerHTML=
+    '<div class="top"><img alt="Portrait of '+esc(a.name)+'" src="'+portraitURL(a)+'">'+
+    '<div><h3>'+esc(a.name)+'</h3><div class="role">'+stageOf(a.age)+' · age '+Math.floor(a.age)+
+    ' · generation '+a.gen+'<br>'+(a.age<16?"Growing up in the village":esc(a.job))+
+    (a.sick?" · sick, resting":"")+(a.pregnant>0?" · expecting a baby":"")+'</div>'+tagsFor(a)+'</div></div>'+
+    '<p class="doing">'+esc(a.name)+" "+esc(a.doing)+'.</p>'+
+    '<div class="mini"><span>Health</span><span>'+Math.round(a.health)+'%</span></div>'+
+    '<div class="bar"><i style="width:'+clamp(a.health,0,100)+'%;background:var(--green)"></i></div>'+
+    '<div class="mini"><span>Happiness</span><span>'+Math.round(a.mood)+'%</span></div>'+
+    '<div class="bar"><i style="width:'+clamp(a.mood,0,100)+'%;background:var(--gold)"></i></div>'+
+    '<div class="thought"><b>'+esc(a.name)+' is thinking:</b> "'+esc(a.thought)+'"</div>'+
+    '<div class="family">'+
+    '<b>Life story:</b> '+esc(a.bornInfo||("One of the people of this civilization, now age "+
+      Math.floor(a.age)+"."))+'<br>'+
+    '<b>Relationship:</b> '+esc(relationshipStatus(a))+
+    (a.affairId&&byId[a.affairId]?' · secret affair with '+esc(byId[a.affairId].name):"")+'<br>'+
+    '<b>Routine now:</b> '+esc(routineStatus(a))+' · '+clockText()+'<br>'+
+    '<b>Education:</b> '+esc(educationName(a))+'<br>'+
+    (a.age>=16?'<b>Job:</b> '+esc(a.job)+' (level '+a.jobLevel+') · '+
+      (a.employed?"salary "+salaryFor(a)+" coins/year":"unemployed, looking for work")+'<br>':"")+
+    '<b>Coins:</b> '+Math.round(a.coins)+(a.debt>1?' · loan debt '+Math.round(a.debt):"")+
+    (biz?' · owns '+esc(biz.name):"")+(a.vehicle?' · vehicle: '+esc(a.vehicle):"")+'<br>'+
+    '<b>Trust:</b> '+Math.round(a.trust)+'% · <b>Reputation:</b> '+Math.round(a.reputation)+'%<br>'+
+    '<b>Goal:</b> '+esc(a.goal)+'<br><b>Belief:</b> '+esc(a.belief)+'<br>'+
+    '<b>Likes:</b> '+esc(a.likes)+' · <b>Dislikes:</b> '+esc(a.dislikes)+'<br>'+
+    (opinionPerson?'<b>Opinion:</b> '+esc(opinionText(a,opinionPerson))+'<br>':"")+
+    (spouse?'<b>Spouse:</b> '+esc(spouse)+'<br>':"")+
+    (parents.length?'<b>Parents:</b> '+esc(parents.join(" and "))+'<br>':"")+
+    (children.length?'<b>Children:</b> '+esc(children.join(", "))+'<br>':"")+
+    (friend?'<b>Best friend:</b> '+esc(friend)+'<br>':"")+
+    (a.record&&a.record.length?'<b>Criminal record:</b> '+esc(a.record.join("; "))+'<br>':"")+
+    (a.inJail?'<b>Jail:</b> serving punishment after court verdict<br>':"")+
+    '</div>'+
+    '<div class="traits">'+traitNames.map(t=>
+      '<div><div class="mini"><span>'+t+'</span><span>'+Math.round(a.traits[t])+'</span></div>'+
+      '<div class="bar"><i style="width:'+a.traits[t]+'%;background:var(--cyan)"></i></div></div>'
+    ).join("")+'</div>'+
+    '<div class="mini"><span>Energy</span><span>'+Math.round(a.energy)+'%</span></div>'+
+    '<div class="bar"><i style="width:'+clamp(a.energy,0,100)+'%;background:var(--pink)"></i></div>'+
+    (a.memories.length?'<div class="mem"><b>Life memories</b><br>'+
+      a.memories.slice(0,6).map(m=>"• "+esc(m)).join("<br>")+'</div>':"")+
+    '<div style="margin-top:12px"><button type="button" class="btn gold" id="btnFollowCard">'+
+    (followId===a.id?"Following "+esc(a.name):"Follow "+esc(a.name)+" in 3D")+'</button></div>';
+  const btn=$("btnFollowCard");
+  if(btn)btn.onclick=()=>selectAgent(a.id,true);
+}
+function selectAgent(id,follow){
+  const a=byId[id];
+  if(!a||!a.alive)return;
+  selectedId=id;
+  if(follow){
+    followId=id;
+    $("btnRelease").style.display="";
+    if(camRadius>34)camRadius=26;
+  }
+  renderCard();renderAgents();renderStats();
+}
+
+/* ============================ camera ============================ */
+let camTheta=.55,camPhi=.82,camRadius=64;
+let camTarget=null;
+function updateCamera(dt){
+  if(!camTarget)camTarget=new THREE.Vector3(0,2,0);
+  const followed=followId?byId[followId]:null;
+  const goal=followed&&followed.alive?
+    new THREE.Vector3(followed.x,1.7*scaleOf(followed.age),followed.z):
+    new THREE.Vector3(0,2,0);
+  camTarget.lerp(goal,Math.min(1,dt*3.2));
+  camera.position.set(
+    camTarget.x+camRadius*Math.cos(camPhi)*Math.sin(camTheta),
+    camTarget.y+camRadius*Math.sin(camPhi),
+    camTarget.z+camRadius*Math.cos(camPhi)*Math.cos(camTheta));
+  camera.lookAt(camTarget);
+}
+function setupControls(){
+  const canvas=$("world");
+  const pointers=new Map();
+  let lastPinch=0,downAt=0,downX=0,downY=0,moved=0;
+  canvas.addEventListener("pointerdown",e=>{
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===1){downAt=Date.now();downX=e.clientX;downY=e.clientY;moved=0;}
+    if(pointers.size===2){
+      const p=[...pointers.values()];
+      lastPinch=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+    }
+  });
+  canvas.addEventListener("pointermove",e=>{
+    if(!pointers.has(e.pointerId))return;
+    const prev=pointers.get(e.pointerId);
+    const dx=e.clientX-prev.x,dy=e.clientY-prev.y;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    moved+=Math.abs(dx)+Math.abs(dy);
+    if(pointers.size===1){
+      camTheta-=dx*.0052;
+      camPhi=clamp(camPhi+dy*.0042,.16,1.38);
+    }else if(pointers.size===2){
+      const p=[...pointers.values()];
+      const d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+      if(lastPinch>0)camRadius=clamp(camRadius*lastPinch/Math.max(d,1),11,115);
+      lastPinch=d;
+    }
+  });
+  function endPointer(e){
+    const wasTap=pointers.size===1&&Date.now()-downAt<380&&moved<9;
+    pointers.delete(e.pointerId);
+    if(wasTap)tapSelect(e);
+  }
+  canvas.addEventListener("pointerup",endPointer);
+  canvas.addEventListener("pointercancel",e=>pointers.delete(e.pointerId));
+  canvas.addEventListener("wheel",e=>{
+    e.preventDefault();
+    camRadius=clamp(camRadius*(e.deltaY>0?1.1:.9),11,115);
+  },{passive:false});
+  function tapSelect(e){
+    const rect=canvas.getBoundingClientRect();
+    const mouse=new THREE.Vector2(
+      ((e.clientX-rect.left)/rect.width)*2-1,
+      -((e.clientY-rect.top)/rect.height)*2+1);
+    const ray=new THREE.Raycaster();
+    ray.setFromCamera(mouse,camera);
+    const hits=ray.intersectObjects(peopleGroup.children,true);
+    for(const hit of hits){
+      let o=hit.object;
+      while(o&&!o.userData.agentId)o=o.parent;
+      if(o&&o.userData.agentId){selectAgent(o.userData.agentId,true);return;}
+    }
+  }
+}
+
+/* ============================ start ============================ */
+function init(){
+  if(typeof THREE==="undefined"){
+    $("fallback").style.display="block";
+    $("world").style.display="none";
+    return;
+  }
+  S=loadState();
+  if(!S.deadNames)S.deadNames={};
+  S.stats=Object.assign({births:0,deaths:0,marriages:0,divorces:0,crimes:0,
+    solved:0,privateMoments:0,accidents:0,blackouts:0,graduates:0},S.stats||{});
+  if(!S.cases)S.cases=[];
+  if(!S.records)S.records=[];
+  if(!S.shops)S.shops=[];
+  if(!S.businesses)S.businesses=[];
+  if(S.villageFund==null)S.villageFund=400;
+  if(S.fear==null)S.fear=0;
+  if(!S.power)S.power={level:100,outageUntil:0};
+  if(!S.water)S.water={level:100,shortageUntil:0,quality:92};
+  if(!S.weather)S.weather={type:"Sunny",until:0,temp:28};
+  if(!S.eco)S.eco={forest:78,air:82,food:65,cropStage:.4,pollution:18,
+    animals:{cow:8,goat:12,chicken:24,dog:6,deer:9,fox:3,bird:30,fish:60}};
+  simNow=S.simTime||0;
+  agents=S.agents.map(raw=>Object.assign(makeAgent(),raw));
+  agents.forEach(a=>{byId[a.id]=a;a.alive=true;ensurePersonality(a);
+    if(a.education==null||a.education===0)
+      a.education=a.age>=18?2:a.age>=12?1:0;
+    if(!a.bornInfo)a.bornInfo=a.gen===1?
+      "One of the 25 founders who started this civilization.":
+      "Born in this village to "+(a.parents.map(familyName).filter(Boolean).join(" and ")||"a village family")+".";
+    updateThought(a,false);});
+  ensureRoles();
+  ensureEconomy();
+  buildWorld();
+  rebuildGraves();
+  agents.forEach(a=>{buildPerson(a);a.wait=rand(.2,3);chooseTarget(a);});
+  lastHomes=applyUnlocks(false);
+  // catch-up: life continued while the page was closed (capped, so
+  // the whole village does not die while you are away for days)
+  const awaySec=(Date.now()-(S.lastSaved||Date.now()))/1000;
+  const catchSim=Math.min(awaySec,210);
+  if(catchSim>25){
+    const birthsBefore=S.stats.births,deathsBefore=S.stats.deaths;
+    catchingUp=true;
+    let left=catchSim;
+    while(left>0){const step=Math.min(2,left);simNow+=step;tickSim(step);left-=step;}
+    catchingUp=false;
+    const born=S.stats.births-birthsBefore,died=S.stats.deaths-deathsBefore;
+    logEvent("Welcome back. While you were away, about "+(catchSim/YEAR_SEC).toFixed(1)+
+      " years passed in the civilization"+(born?", "+born+" babies were born":"")+
+      (died?", and "+died+" elders passed away":"")+".","big");
+    agents.forEach(a=>{if(a.alive){a.wait=rand(.2,2);chooseTarget(a);}});
+  }
+  lastHomes=applyUnlocks(false);
+  S.started=true;
+  renderFeed();renderStats();renderAgents();renderCard();renderRecords();
+  if(agents.length)selectAgent(agents[0].id,false);
+  setupControls();
+  window.addEventListener("resize",resizeWorld);
+  setTimeout(resizeWorld,60);
+
+  $("btnPause").onclick=()=>{
+    paused=!paused;
+    $("btnPause").textContent=paused?"Resume":"Pause";
+  };
+  $("btnSpeed").onclick=()=>{
+    speed=speed>=8?1:speed*2;
+    $("btnSpeed").textContent="Speed x"+speed;
+  };
+  $("btnNames").onclick=()=>{
+    showNames=!showNames;
+    $("btnNames").textContent="Names: "+(showNames?"On":"Off");
+  };
+  $("btnRelease").onclick=()=>{
+    followId=null;$("btnRelease").style.display="none";renderStats();renderCard();
+  };
+  $("agents").addEventListener("click",e=>{
+    const btn=e.target.closest("[data-id]");
+    if(btn){
+      selectAgent(Number(btn.dataset.id),true);
+      document.querySelector(".worldbox").scrollIntoView({behavior:"smooth",block:"center"});
+    }
+  });
+  $("recFilter").addEventListener("click",e=>{
+    const btn=e.target.closest("[data-rec]");
+    if(!btn)return;
+    recFilterType=btn.dataset.rec;
+    document.querySelectorAll("#recFilter [data-rec]").forEach(b=>
+      b.classList.toggle("on",b===btn));
+    renderRecords();
+  });
+  $("recSearch").addEventListener("input",renderRecords);
+  $("btnMovie").onclick=async()=>{
+    const box=document.querySelector(".worldbox");
+    movieMode=!movieMode;
+    $("btnMovie").textContent=movieMode?"Exit Movie":"Watch Movie";
+    $("movieSub").style.display=movieMode?"block":"none";
+    document.querySelector(".hud").style.display=movieMode?"none":"";
+    document.querySelector(".hint").style.display=movieMode?"none":"";
+    if(movieMode){
+      if(!movieFocus||simNow>movieFocus.until)setMovieFocus(0,2,"AI Civilization — a living world");
+      try{
+        if(box.requestFullscreen)await box.requestFullscreen();
+        else box.classList.add("theatre");
+      }catch(e){box.classList.add("theatre");}
+    }else{
+      box.classList.remove("theatre");
+      if(document.fullscreenElement&&document.exitFullscreen)
+        try{await document.exitFullscreen();}catch(e){}
+    }
+    setTimeout(resizeWorld,120);
+  };
+  document.addEventListener("fullscreenchange",()=>{
+    if(!document.fullscreenElement&&movieMode){
+      const box=document.querySelector(".worldbox");
+      if(!box.classList.contains("theatre")){
+        movieMode=false;$("btnMovie").textContent="Watch Movie";
+        $("movieSub").style.display="none";
+        document.querySelector(".hud").style.display="";
+        document.querySelector(".hint").style.display="";
+      }
+    }
+    setTimeout(resizeWorld,120);
+  });
+  $("btnShare").onclick=async()=>{
+    const data={title:"AI Civilization",
+      text:"Watch a living 3D civilization — friendship, love, marriage, children and a growing village, live.",
+      url:location.href};
+    if(navigator.share){try{await navigator.share(data);}catch(e){}}
+    else{
+      try{await navigator.clipboard.writeText(data.text+" "+data.url);
+        $("btnShare").textContent="Link copied — share it!";
+        setTimeout(()=>$("btnShare").textContent="Share this world",2600);
+      }catch(e){prompt("Copy this link:",data.url);}
+    }
+  };
+  $("btnNew").onclick=()=>{
+    if(confirm("Start a brand new civilization? The current village and its families will be removed from this device.")){
+      try{localStorage.removeItem(SAVE_KEY);}catch(e){}
+      location.reload();
+    }
+  };
+  window.addEventListener("beforeunload",serialize);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)serialize();});
+
+  let last=performance.now(),uiAcc=0,listAcc=0,saveAcc=0,cardAcc=0;
+  function frame(now){
+    requestAnimationFrame(frame);
+    const dt=clamp((now-last)/1000,.001,.06);last=now;
+    if(!paused){
+      const simDt=dt*speed;
+      simNow+=simDt;
+      tickSim(simDt);
+      updatePeople(dt);
+      updateVehicles(dt);
+      updateAnimals(dt);
+    }
+    if(movieMode){
+      const t=now/1000;
+      camTheta+=dt*.045;
+      camPhi=.78+Math.sin(t*.11)*.16;
+      const targetRadius=movieFocus&&simNow<movieFocus.until?27:52+Math.sin(t*.07)*13;
+      camRadius+=(targetRadius-camRadius)*Math.min(1,dt*.7);
+      if(movieFocus&&simNow<movieFocus.until){
+        followId=null;
+        camTarget.lerp(new THREE.Vector3(movieFocus.x,1.8,movieFocus.z),
+          Math.min(1,dt*1.4));
+      }
+    }
+    updateSky(dt);
+    updateCamera(dt);
+    renderer.render(scene,camera);
+    uiAcc+=dt;listAcc+=dt;saveAcc+=dt;cardAcc+=dt;
+    if(uiAcc>1){uiAcc=0;lastHomes=applyUnlocks(false);renderStats();}
+    if(cardAcc>2.5){cardAcc=0;renderCard();}
+    if(listAcc>4){listAcc=0;renderAgents();}
+    if(saveAcc>8){saveAcc=0;serialize();}
+  }
+  requestAnimationFrame(frame);
+}
+init();
 </script>
 </body>
 </html>
