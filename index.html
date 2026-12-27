@@ -24,6 +24,12 @@ h1 .ai{color:var(--cyan)}h1 .civ{color:var(--gold)}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:9px 6px;text-align:center}
 .stat b{font-size:19px;display:block}
 .stat span{color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.5px}
+.stagepanel{background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:11px 14px;margin:0 0 10px}
+.stagepanel .row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px}
+.stagepanel b{color:var(--gold)}
+.stagebar{height:11px;background:#0a1024;border-radius:99px;overflow:hidden;margin-top:8px}
+.stagebar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--gold));border-radius:99px;transition:width .6s}
+.stagepanel .next{color:var(--muted);font-size:12.5px}
 .worldbox{position:relative;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#87bfe8}
 #world{display:block;width:100%;height:min(66vh,640px);min-height:380px;touch-action:none;cursor:grab}
 #world:active{cursor:grabbing}
@@ -112,6 +118,7 @@ a{color:var(--cyan)}
   <div class="stats">
     <div class="stat"><b id="sPop">25</b><span>Population</span></div>
     <div class="stat"><b id="sEra">Settlement</b><span>Era</span></div>
+    <div class="stat"><b id="sStage">Stage 1</b><span>Map stage</span></div>
     <div class="stat"><b id="sBirth">0</b><span>Babies born</span></div>
     <div class="stat"><b id="sMarry">0</b><span>Marriages</span></div>
     <div class="stat"><b id="sDeath">0</b><span>Deaths</span></div>
@@ -139,6 +146,11 @@ a{color:var(--cyan)}
     <div class="stat"><b id="sLiteracy">0%</b><span>Literacy</span></div>
   </div>
 
+  <div class="stagepanel" id="stagePanel">
+    <div class="row"><span>Map growth: <b id="stageName">Stage 1 - Settlement</b></span><span class="next" id="stageNext">Next: Stage 2 Town at population 38</span></div>
+    <div class="stagebar"><i id="stageFill" style="width:10%"></i></div>
+  </div>
+
   <div class="worldbox">
     <canvas id="world"></canvas>
     <div id="fallback">The 3D world needs internet once to load its 3D engine (Three.js).<br>Please check your connection and reload the page.</div>
@@ -149,7 +161,9 @@ a{color:var(--cyan)}
       <button id="btnNames" type="button">Names: On</button>
       <button id="btnRelease" type="button" style="display:none">Stop following</button>
       <button id="btnMovie" type="button">Watch Movie</button>
+      <button id="btnFullscreen" type="button">Fullscreen</button>
       <button id="btnWhole" type="button">Whole World</button>
+      <button id="btnQuality" type="button">Quality: Auto</button>
       <div class="soundrow"><button id="btnSound" type="button" style="border:none;background:none;padding:2px 2px">Sound: Off</button><input id="volSound" type="range" min="0" max="100" value="75" aria-label="Sound volume"></div>
     </div>
     <canvas id="minimap" width="296" height="232" title="World map - tap a place to go there"></canvas>
@@ -223,8 +237,9 @@ const $=id=>document.getElementById(id);
 const DAY_SEC=210;          // one 24-hour day = 3.5 minutes at speed x1 (1 world hour = 8.75s)
 const YEAR_SEC=630;         // 1 life-year = 3 world days = 10.5 minutes at x1, 39s at x16
 const POP_CAP=80;           // browser performance cap
-const SAVE_KEY="aiciv3d_v2";
-const OLD_SAVE_KEY="aiciv3d_v1";
+const SAVE_KEY="aiciv3d_v3";
+const OLD_SAVE_KEY="aiciv3d_v2";
+const OLDEST_SAVE_KEY="aiciv3d_v1";
 /* Movement is matched to the clock: an adult walks 5.4 units/second, so
    in one world hour (8.75 real seconds) they cover about 47 units -
    right across the village. Home to market is about 10 real seconds.
@@ -268,9 +283,14 @@ const ZONES={
   power:{x:36,z:-22,label:"Power Plant"}, watertower:{x:-24,z:25,label:"Water Tower"},
   college:{x:-42,z:-54,label:"College Campus"}, playground:{x:-1,z:-19,label:"Playground"},
   lake:{x:-58,z:58,label:"Lake"}, newtown:{x:68,z:-46,label:"Riverside Town"},
-  pasture:{x:40,z:66,label:"Pasture"}, campus:{x:-42,z:-54,label:"College Campus"}
+  pasture:{x:40,z:66,label:"Pasture"}, campus:{x:-42,z:-54,label:"College Campus"},
+  city:{x:155,z:-35,label:"City District"}, cityschool:{x:140,z:-58,label:"City School"},
+  cityhospital:{x:172,z:-54,label:"City Hospital"}, cityshops:{x:155,z:-12,label:"City Shops"},
+  citypark:{x:138,z:-28,label:"City Park"}, twincity:{x:-155,z:55,label:"Twin City"},
+  twinshops:{x:-155,z:76,label:"Twin City Shops"}, twinpark:{x:-138,z:42,label:"Twin City Park"},
+  twinschool:{x:-172,z:38,label:"Twin City School"}
 };
-const ANIMAL_DEFAULTS={cow:10,goat:12,sheep:8,chicken:18,dog:8,horse:4,duck:10,rabbit:10,deer:8,fox:3,bird:36,fish:14};
+const ANIMAL_DEFAULTS={cow:14,goat:18,sheep:8,chicken:18,dog:12,horse:4,duck:10,rabbit:14,deer:8,fox:3,bird:46,fish:14};
 const JOB_ZONE={Farmer:"farm",Gardener:"farm",Teacher:"school",Doctor:"clinic",Healer:"clinic",
  Trader:"market",Baker:"market",Cook:"market",Tailor:"market",Blacksmith:"market",
  Fisher:"river",Explorer:"forest",Miner:"mountain",Scientist:"library",Storyteller:"library",
@@ -326,7 +346,7 @@ function makeAgent(o){
   },o||{});
 }
 function freshState(){
-  const st={version:2,createdAt:Date.now(),lastSaved:Date.now(),simTime:0,nextId:1,
+  const st={version:3,mapStage:1,expansion:{building:0,progress:0,costPaid:0},createdAt:Date.now(),lastSaved:Date.now(),simTime:0,nextId:1,
     stats:{births:0,deaths:0,marriages:0,divorces:0,crimes:0,solved:0,privateMoments:0,accidents:0,blackouts:0,graduates:0},
     unlocked:[],graves:[],feed:[],agents:[],cases:[],disaster:null,
     shops:[],businesses:[],villageFund:400,fear:0,
@@ -353,7 +373,7 @@ function freshState(){
   return st;
 }
 function serialize(){
-  S.version=2;S.simTime=simNow; S.lastSaved=Date.now();
+  S.version=3;S.simTime=simNow; S.lastSaved=Date.now();
   S.agents=agents.filter(a=>a.alive).map(a=>{
     const o={};for(const k in a){if(k[0]!=="_")o[k]=a[k];}return o;
   });
@@ -364,10 +384,20 @@ function loadState(){
   try{
     const raw=localStorage.getItem(SAVE_KEY);
     if(raw){const st=JSON.parse(raw);
-      if(st&&st.version===2&&Array.isArray(st.agents)&&st.agents.length>=3)return st;}
+      if(st&&st.version===3&&Array.isArray(st.agents)&&st.agents.length>=3)return st;}
   }catch(e){}
   try{
-    const rawOld=localStorage.getItem(OLD_SAVE_KEY);
+    const rawV2=localStorage.getItem(OLD_SAVE_KEY);
+    if(rawV2){const st=JSON.parse(rawV2);
+      if(st&&st.version===2&&Array.isArray(st.agents)&&st.agents.length>=3){
+        st.version=3;
+        if(!st.feed)st.feed=[];
+        st.feed.unshift({t:Date.now(),big:1,msg:"Map growth is here: as population grows, the map itself will expand - Town, then a City District, then a Twin City connected by highway. Your families and history came with you."});
+        return st;
+      }}
+  }catch(e){}
+  try{
+    const rawOld=localStorage.getItem(OLDEST_SAVE_KEY);
     if(rawOld){const st=JSON.parse(rawOld);
       if(st&&Array.isArray(st.agents)&&st.agents.length>=3){
         /* Migrate the old small world into the big open world: families,
@@ -375,7 +405,7 @@ function loadState(){
            (old year 90s -> new year 630s), positions spread out, and
            about a third of households move to the new Riverside Town. */
         const K=7;
-        st.version=2;st.simTime=(st.simTime||0)*K;
+        st.version=3;st.simTime=(st.simTime||0)*K;
         const scaleUntil=o=>{if(!o)return;
           ["jailUntil","communityUntil","supportUntil","injuredUntil","talkUntil"].forEach(k=>{
             if(o[k])o[k]*=K;});
@@ -563,6 +593,8 @@ function faceTexture(a){
 let scene,camera,renderer,sunLight,hemiLight,sunMesh,moonMesh,stars,riverMat,riverMesh,windowMat,lampMat;
 let clouds=[],foamStrips=[],housePlots=[],specials={},graveGroup,peopleGroup;
 let vehicles=[],animals3d=[],birds3d=[],bugs3d=[],fish3d=[],roadMat,cropMesh,rainPoints,leafMats=[];
+let groundMesh=null,stageGroups={},lockedGroups={},constructionGroups={},decorGroups=[];
+let qualityMode="auto",qualityLevel=2,fpsNow=60,fpsAcc=0,fpsFrames=0,fpsTimer=0,frameCount=0;
 let plazaMat,pathMats=[];
 const matCache={};
 function mat(color,opts){
@@ -677,7 +709,11 @@ function ball(parent,r,color,x,y,z){
 const HOUSE_PLOTS=[[-13,-6],[-15,3],[-11,-13],[-4,-15],[4,-15],[12,-12],[15,-4],[16,5],
  [-19,-9],[-20,1],[-16,-17],[-7,-20],[2,-21],[10,-19],[19,-11],[21,-1],[-24,-3],[13,14],[-13,15],[20,15],
  [60,-40],[66,-52],[74,-40],[76,-52],[62,-58],[72,-60],[56,-50],[80,-46],
- [-48,30],[-64,28],[34,56],[48,56]];
+ [-48,30],[-64,28],[34,56],[48,56],
+ [138,-44],[146,-48],[164,-46],[172,-38],[140,-22],[148,-18],[164,-20],[174,-24],
+ [136,-34],[176,-14],[150,-64],[166,-64],
+ [-138,64],[-146,70],[-164,68],[-172,60],[-140,44],[-148,40],[-164,42],[-174,48],
+ [-136,54],[-176,72],[-150,84],[-166,84]];
 const WALLS=[0xc9a06c,0xf3e2c2,0xf7d9c4],ROOFS=[0x9a7b3f,0xc65a3a,0x4a6fa5];
 
 function buildHouse(level,seed){
@@ -915,13 +951,400 @@ function buildExpansion(){
     dummy.rotation.set(rand(-.12,.12),rand(0,3),rand(-.12,.12));
     dummy.updateMatrix();tufts.setMatrixAt(ti++,dummy.matrix);
   }
-  scene.add(tufts);
+  scene.add(tufts);decorGroups.push(tufts);
   /* rocks */
   for(let i=0;i<36;i++){
     const a=rand(0,6.28),r=rand(40,112);
     const rock=ball(scene,rand(.5,1.5),texMat("stone",0xb9c4d6,1,1),
       Math.cos(a)*r,.3,Math.sin(a)*r*.9);
     rock.scale.y=.62;rock.rotation.y=rand(0,3);
+  }
+}
+
+/* ================= map expansion stages =================
+   Stage 1 Settlement -> Stage 2 Town (pop 40) -> Stage 3 City
+   District (pop 62) -> Stage 4 Twin City (pop 72, or pop 66 in
+   year 16+). The map physically grows: new land, roads, buildings,
+   homes, shops, jobs and animals unlock with a construction phase. */
+const MAP_STAGES=[
+ {stage:1,name:"Settlement",pop:0,x:0,z:2,zoom:190,fog:500,ground:1},
+ {stage:2,name:"Town",pop:38,x:68,z:-46,zoom:230,fog:560,ground:1.18},
+ {stage:3,name:"City District",pop:52,x:155,z:-35,zoom:315,fog:680,ground:1.58},
+ {stage:4,name:"Twin City",pop:64,x:-155,z:55,zoom:395,fog:800,ground:1.98}];
+function mapStageNow(){return clamp((S&&S.mapStage)||1,1,4);}
+function stageDef(n){return MAP_STAGES[clamp(n,1,4)-1];}
+function maxCamRadius(){return stageDef(mapStageNow()).zoom;}
+function mapBounds(){
+  const s=mapStageNow();
+  return {hw:[135,155,215,245][s-1],hh:[112,122,140,155][s-1]};
+}
+function stageRequirementMet(next){
+  const pop=aliveAgents().length;
+  if(next===2)return pop>=38||(pop>=32&&yearNow()>=8);
+  if(next===3)return pop>=52||(pop>=46&&yearNow()>=12)||
+    (pop>=38&&yearNow()>=16&&(S.villageFund||0)>=1500);
+  if(next===4)return pop>=64||(pop>=58&&yearNow()>=16)||
+    (pop>=42&&yearNow()>=26&&(S.villageFund||0)>=2600);
+  return false;
+}
+function stageProgressInfo(){
+  const stage=mapStageNow(),pop=aliveAgents().length;
+  const building=S&&S.expansion?S.expansion.building:0;
+  if(building){
+    const pct=Math.round(clamp(S.expansion.progress,0,1)*100);
+    return {stage:stage,next:building,pct:pct,
+      label:"Stage "+stage+" - "+stageDef(stage).name,
+      nextLabel:"Building Stage "+building+" "+stageDef(building).name+
+        ": "+pct+"% built"+((S.villageFund||0)<200?" (slow - village fund is low)":"")};
+  }
+  if(stage>=4)return {stage:4,next:0,pct:100,
+    label:"Stage 4 - Twin City",
+    nextLabel:"Full map open: village, town, City District and Twin City"};
+  const next=stage+1,need=stageDef(next).pop;
+  const yearNeed=next===2?8:next===3?16:26;
+  const pct=clamp(Math.round(Math.max(pop/need,yearNow()/yearNeed)*100),2,100);
+  return {stage:stage,next:next,pct:pct,
+    label:"Stage "+stage+" - "+stageDef(stage).name,
+    nextLabel:"Next: Stage "+next+" "+stageDef(next).name+
+      " at population "+need+" (now "+pop+") or by Year "+yearNeed};
+}
+function ensureExpansion(){
+  if(!S.expansion)S.expansion={building:0,progress:0,costPaid:0};
+  if(!S.mapStage){
+    /* migrated world lands on the stage its population has earned */
+    const pop=S.agents?S.agents.length:25;
+    S.mapStage=pop>=64?4:pop>=52?3:pop>=38?2:1;
+    S.expansion={building:0,progress:0,costPaid:0};
+  }
+  S.mapStage=clamp(S.mapStage,1,4);
+}
+function districtOf(a){
+  if(a.homePlot>=44)return "Twin City";
+  if(a.homePlot>=32)return "City District";
+  if(a.homePlot>=20)return "Riverside Town";
+  return "Village";
+}
+function tallBuilding(parent,x,z,ry,w,h,d,wall,roofColor){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry||0;parent.add(g);
+  box(g,w,h,d,texMat("plaster",wall,3,Math.max(2,Math.round(h/3))),0,h/2,0);
+  box(g,w+.5,.45,d+.5,roofColor,0,h+.22,0);
+  const rows=Math.max(2,Math.floor(h/2.1)),cols=Math.max(2,Math.floor(w/1.7));
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    box(g,.78,.95,.09,windowMat,-w/2+1+c*(w-2)/Math.max(1,cols-1),
+      1.5+r*2.05,d/2+.05);
+  }
+  box(g,1.2,2.1,.14,0x33415c,0,1.05,d/2+.06);
+  return g;
+}
+function lampRow(parent,pts){
+  pts.forEach(pt=>{
+    cyl(parent,.08,.1,3.4,0x3a4356,pt[0],1.7,pt[1],7);
+    const bulb=ball(parent,.3,lampMat,pt[0],3.6,pt[1]);bulb.castShadow=false;
+    cyl(parent,.08,.11,5.8,0x6b5a44,pt[0]+2.2,2.9,pt[1]-1.4,7);
+  });
+}
+function parkTrees(parent,cx,cz,n,spread){
+  for(let i=0;i<n;i++){
+    const x=cx+rand(-spread,spread),z=cz+rand(-spread*.7,spread*.7),s=rand(.9,1.6);
+    cyl(parent,.17*s,.27*s,1.8*s,0x6b4423,x,.9*s,z,7);
+    ball(parent,1.35*s,pick([0x2f7d3c,0x3e9e4f,0x57ab63]),x,2.9*s,z);
+  }
+}
+function lockedForest(cx,cz,label){
+  const g=new THREE.Group();scene.add(g);
+  const land=new THREE.Mesh(new THREE.CircleGeometry(54,40),
+    texMat("grass",0xb7d69a,26,26));
+  land.rotation.x=-Math.PI/2;land.position.set(cx,-.04,cz);
+  land.receiveShadow=true;g.add(land);
+  for(let i=0;i<46;i++){
+    const a=rand(0,6.28),r=rand(6,48),x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r*.82,s=rand(1,2);
+    cyl(g,.18*s,.3*s,2*s,0x6b4423,x,s,z,7);
+    if(i%3===0)cone(g,1.3*s,3.2*s,0x1f5c33,x,3.4*s,z,9);
+    else ball(g,1.55*s,pick([0x2f7d3c,0x256b34,0x3e9e4f]),x,3.3*s,z);
+  }
+  const sign=textSprite(512,96,17,3.2);
+  const c=sign.userData.canvas,ctx=c.getContext("2d");
+  ctx.fillStyle="rgba(10,16,36,.85)";ctx.beginPath();ctx.roundRect(36,14,440,68,34);ctx.fill();
+  ctx.strokeStyle="rgba(255,201,60,.9)";ctx.lineWidth=4;ctx.stroke();
+  ctx.fillStyle="#ffd98a";ctx.font="bold 36px system-ui,sans-serif";
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(label,256,50);
+  sign.userData.tex.needsUpdate=true;
+  sign.position.set(cx,10,cz);g.add(sign);
+  cyl(g,.1,.12,8,0x6b4423,cx,4,cz,7);
+  return g;
+}
+function constructionSite(cx,cz,label){
+  const g=new THREE.Group();scene.add(g);
+  /* crane */
+  const crane=new THREE.Group();crane.position.set(cx-12,0,cz-8);g.add(crane);
+  box(crane,.7,17,.7,0xf2b134,0,8.5,0);
+  box(crane,15,.55,.55,0xf2b134,5.5,16.8,0);
+  box(crane,4,.55,.55,0xf2b134,-3.4,16.8,0);
+  cyl(crane,.035,.035,8,0x33415c,11.5,12.6,0,5);
+  box(crane,1.7,1.1,1.7,0xb9c4d6,11.5,8.2,0);
+  g.userData.crane=crane;
+  /* scaffolding frames + barriers + cones */
+  [[-6,-4],[4,-6],[10,3],[-10,6],[0,9]].forEach(pt=>{
+    const sc=new THREE.Group();sc.position.set(cx+pt[0],0,cz+pt[1]);g.add(sc);
+    [[-1.6,-1.2],[1.6,-1.2],[-1.6,1.2],[1.6,1.2]].forEach(p=>
+      cyl(sc,.07,.07,6.4,0x94a3b8,p[0],3.2,p[1],6));
+    [2,4,6.2].forEach(y=>{box(sc,3.4,.1,.1,0x94a3b8,0,y,-1.2);
+      box(sc,3.4,.1,.1,0x94a3b8,0,y,1.2);});
+    box(sc,3.5,.16,2.7,texMat("wood",0xffffff,2,2),0,6.35,0);
+  });
+  for(let i=0;i<14;i++){
+    const a=i/14*Math.PI*2;
+    cone(g,.42,.95,0xe4572e,cx+Math.cos(a)*24,.48,cz+Math.sin(a)*19,9);
+  }
+  const sign=textSprite(512,96,15,2.8);
+  const c=sign.userData.canvas,ctx=c.getContext("2d");
+  ctx.fillStyle="rgba(60,32,4,.9)";ctx.beginPath();ctx.roundRect(36,14,440,68,34);ctx.fill();
+  ctx.strokeStyle="#ffc93c";ctx.lineWidth=4;ctx.stroke();
+  ctx.fillStyle="#fff";ctx.font="bold 34px system-ui,sans-serif";
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(label,256,50);
+  sign.userData.tex.needsUpdate=true;
+  sign.position.set(cx,8.6,cz+16);g.add(sign);
+  g.visible=false;
+  return g;
+}
+function buildStageDistricts(){
+  const avenueMat=texMat("asphalt",0xffffff,2,30);
+  /* ---- Stage 2: Town build-up in Riverside Town + Market Street ---- */
+  const town=new THREE.Group();scene.add(town);stageGroups[2]=town;
+  [[58,-58],[78,-58],[84,-38]].forEach((pt,i)=>{
+    const b=bigBuilding(pt[0],pt[1],rand(-.4,.4),7,4.4+i*.5,5.4,
+      [0xffe3ec,0xdff2e2,0xe2ecff][i],[0x4361ee,0x2a9d8f,0x9d4edd][i]);
+    town.add(b);
+  });
+  [[46,2],[64,2],[70,20]].forEach((pt,i)=>{
+    const s=stall(pt[0],pt[1],rand(-.6,.6),[0x06d6a0,0xef476f,0xf2b134][i]);town.add(s);
+  });
+  lampRow(town,[[62,-40],[74,-40],[62,-52],[74,-52],[50,8],[62,18]]);
+  parkTrees(town,84,-52,8,7);
+  districtSign(68,-30,"Riverside Town");
+  constructionGroups[2]=constructionSite(68,-46,"Building Town");
+
+  /* ---- Stage 3: City District (east, beyond old map edge) ---- */
+  lockedGroups[3]=lockedForest(155,-35,"Future City District");
+  const city=new THREE.Group();scene.add(city);stageGroups[3]=city;
+  const cityLand=new THREE.Mesh(new THREE.CircleGeometry(56,44),
+    texMat("grass",0xffffff,30,30));
+  cityLand.rotation.x=-Math.PI/2;cityLand.position.set(155,-.03,-35);
+  cityLand.receiveShadow=true;city.add(cityLand);
+  const plaza=new THREE.Mesh(new THREE.CircleGeometry(11,34),texMat("stone",0xffffff,7,7));
+  plaza.rotation.x=-Math.PI/2;plaza.position.set(155,.03,-35);
+  plaza.receiveShadow=true;city.add(plaza);
+  /* highway from old world to the city, with bridge over the river */
+  const hw=new THREE.Group();city.add(hw);
+  const seg1=roadStrip(78,14,132,-14,5.6,avenueMat,.034);hw.add(seg1);
+  const seg2=roadStrip(132,-14,155,-30,5.6,avenueMat,.034);hw.add(seg2);
+  for(let i=0;i<12;i++){
+    const t=i/11,x=82+(150-82)*t,z=12+(-28-12)*t;
+    const dash=new THREE.Mesh(new THREE.PlaneGeometry(.26,1.7),
+      new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85}));
+    dash.rotation.x=-Math.PI/2;dash.rotation.z=Math.atan2(68,-40)+Math.PI;
+    dash.position.set(x,.055,z);hw.add(dash);
+  }
+  const br=bridgeAt(104,0,.95);hw.add(br);
+  /* city street grid */
+  [[128,-35,182,-35],[155,-70,155,-4],[136,-58,174,-58],[136,-14,174,-14]].forEach(r=>{
+    const s=roadStrip(r[0],r[1],r[2],r[3],4.6,avenueMat,.033);city.add(s);
+  });
+  tallBuilding(city,146,-42,.1,8,15,7,0xe2ecff,0x3730a3);
+  tallBuilding(city,164,-42,-.1,8,18,7,0xffe3ec,0x9d4edd);
+  tallBuilding(city,146,-26,-.05,7,11,6,0xdff2e2,0x2a9d8f);
+  tallBuilding(city,165,-25,.08,7,13,6,0xfff3c4,0xe4572e);
+  tallBuilding(city,155,-52,0,9,9,6,0xe0e7ff,0x4361ee);
+  const hosp=bigBuilding(172,-54,-.2,10,6,7,0xffffff,0xd90429);city.add(hosp);
+  const cross=new THREE.Group();cross.position.set(170,5.2,-50.2);city.add(cross);
+  box(cross,.5,1.7,.14,0xd90429,0,0,0);box(cross,1.7,.5,.14,0xd90429,0,0,0);
+  const cschool=bigBuilding(140,-58,.15,10,5,6.4,0xffe9a8,0x2e86ab);city.add(cschool);
+  [[148,-10],[156,-9],[164,-10]].forEach((pt,i)=>{
+    const s=stall(pt[0],pt[1],Math.PI+rand(-.3,.3),[0xe4572e,0x06d6a0,0xef476f][i]);city.add(s);
+  });
+  const cshop=bigBuilding(155,-16,Math.PI,11,4.6,6,0xfff6e5,0x118ab2);city.add(cshop);
+  const policePost=bigBuilding(136,-44,.5,6,3.8,5,0xdbeafe,0x1d4ed8);city.add(policePost);
+  cyl(city,2.2,2.2,3,0x2e86ab,178,7.5,-32,16);
+  [[176,-34],[180,-34],[176,-30],[180,-30]].forEach(pt=>
+    cyl(city,.14,.18,6.2,0x64748b,pt[0],3.1,pt[1],7));
+  parkTrees(city,138,-28,12,8);parkTrees(city,172,-18,8,7);
+  lampRow(city,[[140,-35],[155,-48],[170,-35],[155,-20],[146,-58],[164,-58]]);
+  districtSign(155,-24,"City District");
+  constructionGroups[3]=constructionSite(155,-35,"Building City District");
+
+  /* ---- Stage 4: Twin City (west, highway + bridge) ---- */
+  lockedGroups[4]=lockedForest(-155,55,"Future Twin City");
+  const twin=new THREE.Group();scene.add(twin);stageGroups[4]=twin;
+  const twinLand=new THREE.Mesh(new THREE.CircleGeometry(56,44),
+    texMat("grass",0xffffff,30,30));
+  twinLand.rotation.x=-Math.PI/2;twinLand.position.set(-155,-.03,55);
+  twinLand.receiveShadow=true;twin.add(twinLand);
+  const tplaza=new THREE.Mesh(new THREE.CircleGeometry(10,34),texMat("stone",0xffffff,7,7));
+  tplaza.rotation.x=-Math.PI/2;tplaza.position.set(-155,.03,55);
+  tplaza.receiveShadow=true;twin.add(tplaza);
+  const thw=new THREE.Group();twin.add(thw);
+  const tseg1=roadStrip(-78,14,-128,38,5.6,avenueMat,.034);thw.add(tseg1);
+  const tseg2=roadStrip(-128,38,-152,52,5.6,avenueMat,.034);thw.add(tseg2);
+  for(let i=0;i<12;i++){
+    const t=i/11,x=-82+(-148+82)*t,z=16+(50-16)*t;
+    const dash=new THREE.Mesh(new THREE.PlaneGeometry(.26,1.7),
+      new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85}));
+    dash.rotation.x=-Math.PI/2;dash.rotation.z=Math.atan2(-66,34)+Math.PI;
+    dash.position.set(x,.055,z);thw.add(dash);
+  }
+  const tbr=bridgeAt(-104,27,-.85);thw.add(tbr);
+  [[-182,55,-128,55],[-155,28,-155,84],[-176,76,-134,76]].forEach(r=>{
+    const s=roadStrip(r[0],r[1],r[2],r[3],4.6,avenueMat,.033);twin.add(s);
+  });
+  tallBuilding(twin,-146,48,.08,7.5,10,6.5,0xdff2e2,0x2a9d8f);
+  tallBuilding(twin,-165,48,-.08,7.5,12,6.5,0xe2ecff,0x4361ee);
+  tallBuilding(twin,-155,64,0,8.5,8,6,0xffe3ec,0xef476f);
+  const tschool=bigBuilding(-172,38,.2,9,4.6,6,0xffe9a8,0x2e86ab);twin.add(tschool);
+  [[-162,78],[-154,79],[-146,78]].forEach((pt,i)=>{
+    const s=stall(pt[0],pt[1],Math.PI+rand(-.3,.3),[0xf2b134,0x2e86ab,0x06d6a0][i]);twin.add(s);
+  });
+  const tshop=bigBuilding(-155,72,Math.PI,10,4.4,6,0xfff6e5,0xe4572e);twin.add(tshop);
+  const tpolice=bigBuilding(-136,62,-.5,6,3.8,5,0xdbeafe,0x1d4ed8);twin.add(tpolice);
+  cyl(twin,2.1,2.1,2.9,0x2e86ab,-178,7.2,66,16);
+  [[-180,64],[-176,64],[-180,68],[-176,68]].forEach(pt=>
+    cyl(twin,.14,.18,6,0x64748b,pt[0],3,pt[1],7));
+  fenceRun(-176,84,-134,84);
+  parkTrees(twin,-138,42,12,8);parkTrees(twin,-170,80,8,7);
+  lampRow(twin,[[ -140,55],[-155,42],[-170,55],[-155,68],[-146,76],[-164,76]]);
+  districtSign(-155,44,"Twin City");
+  constructionGroups[4]=constructionSite(-155,55,"Building Twin City");
+}
+function applyStageVisuals(){
+  if(!scene)return;
+  const stage=mapStageNow();
+  const building=S&&S.expansion?S.expansion.building:0;
+  const prog=S&&S.expansion?clamp(S.expansion.progress,0,1):0;
+  [2,3,4].forEach(n=>{
+    const g=stageGroups[n];
+    if(g){
+      g.visible=stage>=n||building===n;
+      g.scale.y=stage>=n?1:(.12+.88*prog);
+    }
+    if(lockedGroups[n])lockedGroups[n].visible=stage<n&&building!==n;
+    if(constructionGroups[n])constructionGroups[n].visible=building===n;
+  });
+  if(groundMesh){
+    const f=stageDef(stage).ground;
+    groundMesh.scale.set(f,f,1);
+  }
+  if(sunLight){
+    const ext=[125,140,185,225][stage-1];
+    sunLight.shadow.camera.left=-ext;sunLight.shadow.camera.right=ext;
+    sunLight.shadow.camera.top=ext;sunLight.shadow.camera.bottom=-ext;
+    sunLight.shadow.camera.updateProjectionMatrix();
+  }
+  camRadius=clamp(camRadius,7,maxCamRadius());
+}
+function migrateFamiliesTo(stage){
+  const range=stage===3?[32,44]:stage===4?[44,56]:null;
+  if(!range)return 0;
+  const alive=aliveAgents();
+  const used=new Set(alive.filter(a=>a.homePlot>=range[0]&&a.homePlot<range[1])
+    .map(a=>a.homePlot));
+  let plot=range[0],moved=0;
+  const heads=alive.filter(a=>a.age>=22&&a.homePlot<range[0]&&
+    (!a.spouseId||a.id<a.spouseId))
+    .sort((x,y)=>y.traits.ambition-x.traits.ambition);
+  const target=stage===3?6:5;
+  for(const head of heads){
+    if(moved>=target)break;
+    while(plot<range[1]&&used.has(plot))plot++;
+    if(plot>=range[1])break;
+    const family=[head];
+    const spouse=head.spouseId?byId[head.spouseId]:null;
+    if(spouse&&spouse.alive)family.push(spouse);
+    alive.forEach(a=>{
+      if(a.age<18&&(a.parents.indexOf(head.id)>=0||
+        (spouse&&a.parents.indexOf(spouse.id)>=0)))family.push(a);
+    });
+    family.forEach(a=>{a.homePlot=plot;
+      remember(a,"Our family moved to a new home in "+districtOf(a)+".");});
+    used.add(plot);plot++;moved++;
+    if(!catchingUp)logEvent(head.name+(spouse?" and "+spouse.name:"")+
+      " moved with family to a new home in "+stageDef(stage).name+
+      ". A new life begins there.","love");
+  }
+  return moved;
+}
+function completeStage(stage){
+  S.mapStage=stage;
+  S.expansion={building:0,progress:0,costPaid:0};
+  const def=stageDef(stage);
+  const moved=migrateFamiliesTo(stage);
+  if(stage===3&&S.shops&&!S.shops.some(s=>s.name==="City District Store")){
+    S.shops.push({id:101,type:"general store",name:"City District Store",
+      x:155,z:-12,price:14,basePrice:14,stock:90,ownerId:null,workerId:null,
+      profit:0,open:true});
+  }
+  if(stage===4&&S.shops&&!S.shops.some(s=>s.name==="Twin City Store")){
+    S.shops.push({id:102,type:"general store",name:"Twin City Store",
+      x:-155,z:76,price:14,basePrice:14,stock:90,ownerId:null,workerId:null,
+      profit:0,open:true});
+  }
+  applyStageVisuals();
+  setMovieFocus(def.x,def.z,"Stage "+stage+" opens: "+def.name);
+  if(catchingUp)addRecord("Map expansion complete: Stage "+stage+" "+def.name+
+    " opens! New land, roads, homes, shops and jobs are now part of the world.","big");
+  if(!catchingUp){
+    logEvent("Map expansion complete: Stage "+stage+" "+def.name+
+      " opens! New land, roads, homes, shops and jobs are now part of the world."+
+      (moved?" "+moved+" families moved there.":""),"big");
+    startFestival(def.name+" opening festival with lights and music.",def.x,def.z);
+    if(typeof playEventSound==="function")playEventSound("celebration");
+  }
+}
+function expansionScan(step){
+  ensureExpansion();
+  const stage=mapStageNow();
+  if(S.expansion.building){
+    const target=S.expansion.building;
+    const fund=S.villageFund||0;
+    const fundFactor=fund<200?.42:fund<700?.72:1.12;
+    const popFactor=aliveAgents().length>=stageDef(target).pop-8?1:.55;
+    const rate=step/680*fundFactor*popFactor;
+    S.expansion.progress=clamp(S.expansion.progress+rate,0,1);
+    const costTotal=target===2?700:target===3?1500:2200;
+    const costNow=costTotal*rate;
+    S.villageFund=Math.max(0,fund-costNow);
+    S.expansion.costPaid=(S.expansion.costPaid||0)+costNow;
+    if(chance(1-Math.exp(-2.2*(step/YEAR_SEC)))){
+      const builder=rolePerson("Builder");
+      const def=stageDef(target);
+      if(builder)setDuty(builder,def.x+rand(-9,9),def.z+rand(-7,7),
+        "is building the new "+def.name+" with the construction team",42);
+    }
+    applyStageVisuals();
+    if(S.expansion.progress>=1)completeStage(target);
+    return;
+  }
+  if(stage>=4){
+    /* gentle ongoing migration between districts */
+    if(chance(1-Math.exp(-.12*(step/YEAR_SEC)))){
+      const cityCount=aliveAgents().filter(a=>a.homePlot>=32&&a.homePlot<44).length;
+      const twinCount=aliveAgents().filter(a=>a.homePlot>=44).length;
+      if(cityCount<aliveAgents().length*.28)migrateFamiliesTo(3);
+      else if(twinCount<aliveAgents().length*.22)migrateFamiliesTo(4);
+    }
+    return;
+  }
+  const next=stage+1;
+  if(stageRequirementMet(next)){
+    S.expansion={building:next,progress:0,costPaid:0};
+    const def=stageDef(next);
+    applyStageVisuals();
+    setMovieFocus(def.x,def.z,"Construction begins: "+def.name);
+    if(catchingUp)addRecord("Map expansion begins: builders started Stage "+next+
+      " "+def.name+".","big");
+    if(!catchingUp){
+      logEvent("Map expansion begins: builders started Stage "+next+" "+
+        def.name+". Cranes and scaffolding are up - watch the new land grow.","big");
+      if(typeof playEventSound==="function")playEventSound("celebration");
+    }
   }
 }
 
@@ -954,6 +1377,7 @@ function buildWorld(){
   // ground, plaza, paths
   const ground=new THREE.Mesh(new THREE.CircleGeometry(128,56),texMat("grass",0xffffff,46,46));
   ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+  groundMesh=ground;
   const outer=new THREE.Mesh(new THREE.CircleGeometry(520,40),texMat("grass",0x9fc48a,90,90));
   outer.rotation.x=-Math.PI/2;outer.position.y=-.12;scene.add(outer);
   plazaMat=texMat("stone",0xffffff,4,4).clone();
@@ -1035,7 +1459,7 @@ function buildWorld(){
       if(dummy.position.z>26&&dummy.position.z<38)dummy.position.z=24;
       dummy.scale.setScalar(rand(.7,1.5));dummy.rotation.set(0,0,0);
       dummy.updateMatrix();fl.setMatrixAt(i,dummy.matrix);}
-    scene.add(fl);
+    scene.add(fl);decorGroups.push(fl);
   });
 
   // mountains with snow
@@ -1320,6 +1744,8 @@ function buildWorld(){
   }
   festG.visible=false;specials.festival=festG;
   buildExpansion();
+  buildStageDistricts();
+  applyStageVisuals();
   buildVehicles();
   buildAnimals();
 
@@ -1357,7 +1783,7 @@ function buildWorld(){
     ball(cl,rand(1.3,2),cm,2.1,-.25,.4).castShadow=false;
     ball(cl,rand(1.2,1.9),cm,-2.1,-.3,-.3).castShadow=false;
     cl.position.set(rand(-170,170),rand(34,52),rand(-140,90));cl.scale.setScalar(rand(1.6,2.6));
-    scene.add(cl);clouds.push(cl);
+    scene.add(cl);clouds.push(cl);decorGroups.push(cl);
   }
   resizeWorld();
 }
@@ -1420,10 +1846,35 @@ function buildVehicles(){
     return {mesh:mesh,type:d[0],angle:i/defs.length*Math.PI*2+rand(-.06,.06),
       lane:i%2?1.35:-1.35,speed:SPEED[d[0]],baseSpeed:SPEED[d[0]],ownerId:null};
   });
+  /* highway vehicles to City District (stage 3) and Twin City (stage 4) */
+  [["car",0x4361ee,3],["bus",0xf59e0b,3],["truck",0x2a9d8f,3],
+   ["car",0xef476f,4],["bus",0x118ab2,4],["bike",0x222831,4]].forEach((d,i)=>{
+    const mesh=buildVehicleMesh(d[0],d[1]);scene.add(mesh);
+    const city=d[2]===3;
+    vehicles.push({mesh:mesh,type:d[0],route:d[2],t:rand(0,1),dir:i%2?1:-1,
+      from:city?{x:78,z:14}:{x:-78,z:14},
+      to:city?{x:152,z:-28}:{x:-150,z:50},
+      speed:SPEED[d[0]],baseSpeed:SPEED[d[0]],ownerId:null,angle:0,lane:0});
+  });
 }
 function updateVehicles(dt){
   const moveDt=dt*moveScale();
   vehicles.forEach((v,i)=>{
+    if(v.route){
+      const open=mapStageNow()>=v.route;
+      v.mesh.visible=open;
+      if(!open)return;
+      const len=Math.hypot(v.to.x-v.from.x,v.to.z-v.from.z);
+      v.t+=v.dir*v.baseSpeed*moveDt/len;
+      if(v.t>1){v.t=1;v.dir=-1;} if(v.t<0){v.t=0;v.dir=1;}
+      const x=v.from.x+(v.to.x-v.from.x)*v.t;
+      const z=v.from.z+(v.to.z-v.from.z)*v.t;
+      v.mesh.position.set(x,0,z);
+      const want=Math.atan2((v.to.x-v.from.x)*v.dir,(v.to.z-v.from.z)*v.dir);
+      v.mesh.rotation.y+=angDiff(want,v.mesh.rotation.y)*Math.min(1,dt*7);
+      v.mesh.userData.wheels.forEach(w=>{w.rotation.x+=v.dir*v.baseSpeed*moveDt/.42;});
+      return;
+    }
     let sp=v.baseSpeed;
     vehicles.forEach((o,j)=>{
       if(i===j||o.lane!==v.lane)return;
@@ -1448,7 +1899,8 @@ const ANIMAL_DEFS=[
   ["cow",-48,26,7],["cow",38,68,3],["goat",-42,30,12],["sheep",44,70,8],
   ["chicken",-36,20,12],["chicken",8,16,6],["dog",0,6,5],["dog",66,-42,3],
   ["horse",48,64,4],["duck",-58,64,10],["rabbit",-66,-26,6],["rabbit",18,58,4],
-  ["deer",-74,-38,8],["fox",-66,-46,3]
+  ["deer",-74,-38,8],["fox",-66,-46,3],
+  ["dog",138,-28,4],["rabbit",140,-24,4],["cow",-168,82,4],["goat",-140,82,6]
 ];
 const ANIMAL_SPEED={cow:1.7,goat:2.2,sheep:1.9,chicken:3,dog:5,horse:5.6,
   duck:2,rabbit:4.2,deer:4.6,fox:5};
@@ -1533,11 +1985,11 @@ function buildAnimals(){
   });
   /* bird flocks: forest, lake, square, farm - flying, landing, perching */
   birds3d=[];
-  const flockHomes=[[-70,-36],[-58,64],[0,2],[-52,16],[62,-44]];
+  const flockHomes=[[-70,-36],[-58,64],[0,2],[-52,16],[62,-44],[150,-30],[-150,50]];
   const birdCols=[[0x33415c,0xf8fafc],[0x118ab2,0xffffff],[0xef476f,0xffe3ec],
     [0xf2b134,0xfff3c4],[0x2a9d8f,0xdff2e2]];
   flockHomes.forEach((home,fi)=>{
-    const per=fi<2?8:fi<4?7:6;
+    const per=[8,8,7,7,6,5,5][fi]||5;
     for(let i=0;i<per;i++){
       const b=new THREE.Group();
       const cc=birdCols[(fi+i)%birdCols.length];
@@ -1579,8 +2031,15 @@ function updateAnimals(dt){
   const moveDt=dt*moveScale();
   animals3d.forEach(a=>{
     if(!a.mesh.visible)return;
+    if(qualityLevel===0&&camTarget&&
+       Math.hypot(a.x-camTarget.x,a.z-camTarget.z)>95){
+      a._acc=(a._acc||0)+dt;
+      if((frameCount+a.phase*10|0)%3!==0)return;
+    }
+    const adt=dt+(a._acc||0);a._acc=0;
+    const aMoveDt=adt*moveScale();
     let moving=0;
-    if(a.wait>0){a.wait-=moveDt;
+    if(a.wait>0){a.wait-=aMoveDt;
       if(a.mesh.userData.head)a.mesh.userData.head.position.y=
         a.mesh.userData.headY-(a.species==="chicken"?.22:.3)+
         Math.sin(simNow*2.2+a.phase)*.13;
@@ -1597,7 +2056,7 @@ function updateAnimals(dt){
       if(d<.45)a.wait=rand(2,6.5);
       else{
         const sp=ANIMAL_SPEED[a.species]||2;
-        const step=Math.min(d,sp*moveDt);
+        const step=Math.min(d,sp*aMoveDt);
         a.x+=dx/d*step;a.z+=dz/d*step;moving=1;
         const want=Math.atan2(dx,dz);
         a.mesh.rotation.y+=angDiff(want,a.mesh.rotation.y)*Math.min(1,dt*6);
@@ -1704,6 +2163,8 @@ const UNLOCKS=[
  ["college","A college opens with professors, a library hall and big classrooms.",()=>agents.length>=44]
 ];
 function applyUnlocks(announce){
+  if(!scene||!specials.market2Stalls)
+    return clamp(Math.ceil(agents.filter(a=>a.alive).length/2.6),10,32);
   UNLOCKS.forEach(u=>{
     const key=u[0],on=S.unlocked.indexOf(key)>=0;
     if(key==="market2")specials.market2Stalls.forEach(s=>s.visible=on);
@@ -1728,8 +2189,12 @@ function applyUnlocks(announce){
   // homes: number + style level
   const pop=agents.filter(a=>a.alive).length;
   const homes=clamp(Math.ceil(pop/2.6),10,32),lvl=houseLevelNow();
+  const stage=mapStageNow();
+  const occupied=new Set(agents.filter(a=>a.alive).map(a=>a.homePlot));
   housePlots.forEach((p,i)=>{
-    const visible=i<Math.min(homes,20)||(i>=20&&i<20+Math.ceil(homes/2.4));
+    const visible=i<Math.min(homes,20)||(i>=20&&i<32&&i<20+Math.ceil(homes/2.4))||
+      (i>=32&&i<44&&stage>=3&&occupied.has(i))||
+      (i>=44&&stage>=4&&occupied.has(i));
     p.holder.visible=visible;
     if(visible&&p.level!==lvl){
       while(p.holder.children.length){
@@ -1746,7 +2211,8 @@ function applyUnlocks(announce){
   if(roadMat)roadMat.color.set(paved?0xffffff:0xd8c39a);
   plazaMat.color.set(paved?0xffffff:0xe8dcc0);
   pathMats.forEach(m=>m.color.set(paved?0xd6dde8:0xffffff));
-  return homes;
+  applyStageVisuals();
+  return homes+occupied.size;
 }
 function addGrave(name){
   const i=S.graves.length;
@@ -1884,7 +2350,7 @@ function timeLabel(){
 }
 function isNight(){const h=hourNow();return h>=19.5||h<5.5;}
 function homePos(a){
-  const p=a.homePlot>=20?HOUSE_PLOTS[a.homePlot%HOUSE_PLOTS.length]:
+  const p=a.homePlot>=20&&a.homePlot<HOUSE_PLOTS.length?HOUSE_PLOTS[a.homePlot]:
     HOUSE_PLOTS[a.homePlot%Math.min(Math.max(lastHomes,6),20)];
   return {x:p[0]+rand(-1.6,1.6),z:p[1]+rand(1.8,3)};
 }
@@ -1921,14 +2387,19 @@ function chooseTarget(a){
   else if(h>=6&&h<7.5){zone="homes";doing="is washing and having breakfast";}
   else if(h>=13&&h<14){zone=chance(.5)?"homes":"shops";doing="is having lunch";}
   else if(h>=17&&h<20){
-    zone=pick(["square","square","market","shops","river","playground","lake","newtown"]);
+    zone=a.homePlot>=44?pick(["twinpark","twinshops","twincity","square"]):
+      a.homePlot>=32?pick(["citypark","cityshops","city","square"]):
+      pick(["square","square","market","shops","river","playground","lake","newtown"]);
     doing=zone==="shops"||zone==="market"?"is shopping with family":
       zone==="lake"?"is walking by the lake with family":
       zone==="newtown"?"is visiting friends in Riverside Town":
+      zone==="city"||zone==="citypark"||zone==="cityshops"?"is enjoying the evening in City District":
+      zone==="twincity"||zone==="twinpark"||zone==="twinshops"?"is enjoying the evening in Twin City":
       zone==="square"?"is meeting neighbours in the square":"is enjoying the evening with family";}
   else if(h>=20&&h<22.5){zone="homes";doing="is having dinner with family";}
   else if(age<6){zone=chance(.55)?"playground":"homes";doing="is playing with other children";}
-  else if(age<18){zone="school";doing="is studying at school";}
+  else if(age<18){zone=a.homePlot>=44?"twinschool":a.homePlot>=32?"cityschool":"school";
+    doing="is studying at school in "+districtOf(a);}
   else if(a.enrolledCollege){zone="college";doing="is studying at college";}
   else if(age>=62){zone=pick(["square","library","homes","river","lake"]);
     doing=zone==="library"?"is reading and sharing old stories":"is enjoying a peaceful day";}
@@ -1936,6 +2407,10 @@ function chooseTarget(a){
     doing="is looking for a job";}
   else{
     zone=JOB_ZONE[a.job]||"square";
+    if(a.homePlot>=44&&chance(.55)&&["Shopkeeper","Trader","Teacher","Doctor","Nurse","Office Worker","Coder","Builder"].indexOf(a.job)>=0)
+      zone=a.job==="Teacher"?"twinschool":a.job==="Doctor"||a.job==="Nurse"?"twincity":"twinshops";
+    else if(a.homePlot>=32&&chance(.55)&&["Shopkeeper","Trader","Teacher","Doctor","Nurse","Office Worker","Coder","Builder"].indexOf(a.job)>=0)
+      zone=a.job==="Teacher"?"cityschool":a.job==="Doctor"||a.job==="Nurse"?"cityhospital":"cityshops";
     if(a.job==="Police Officer")zone=pick(["police","square","market","police"]);
     if(a.job==="Soldier")zone=pick(["army","army","square","river"]);
     if(a.job==="Judge")zone=pick(["court","court","hall"]);
@@ -1951,7 +2426,7 @@ function chooseTarget(a){
   const z=ZONES[zone]||ZONES.square;
   a.tx=z.x+rand(-4.5,4.5);a.tz=z.z+rand(-3.5,3.5);
   if(a.job==="Fisher"&&zone==="river")a.tz=26.2;
-  a.tz=clamp(a.tz,-78,78);a.tx=clamp(a.tx,-98,98);
+  a.tz=clamp(a.tz,-95,105);a.tx=clamp(a.tx,-205,205);
   a.doing=doing;
 }
 function updatePeople(dt){
@@ -2000,6 +2475,8 @@ function updatePeople(dt){
       }
     }
     // gentle separation so people do not stand inside each other
+    // (skipped for far-away people on low quality: no lag, same movement)
+    if(qualityLevel>0||!camTarget||Math.hypot(a.x-camTarget.x,a.z-camTarget.z)<95)
     agents.forEach(b=>{
       if(b===a||!b.alive)return;
       const dx=a.x-b.x,dz=a.z-b.z,d2=dx*dx+dz*dz;
@@ -2046,7 +2523,7 @@ function updateSky(dt){
   scene.background=sky;
   scene.fog.color.copy(sky);
   scene.fog.near=weather==="Fog"?30:150;
-  scene.fog.far=weather==="Fog"?170:460;
+  scene.fog.far=weather==="Fog"?220:stageDef(mapStageNow()).fog;
   const sunX=Math.cos(sunA)*300,sunY=Math.sin(sunA)*240-8;
   sunMesh.position.set(sunX,Math.max(sunY,-30),-190);
   sunMesh.visible=h>5.6&&h<19;
@@ -2915,7 +3392,7 @@ function ensureEconomy(){
       if(worker){shop.workerId=worker.id;worker.employed=true;worker.job="Shopkeeper";}
     }
     const def=SHOP_DEFS.find(d=>d.type===shop.type);
-    shop.open=(!def.unlock||S.unlocked.indexOf(def.unlock)>=0)&&
+    shop.open=(!def||!def.unlock||S.unlocked.indexOf(def.unlock)>=0)&&
       hourNow()>=7&&hourNow()<21&&(!S.power||S.power.level>22||shop.type==="grocery");
   });
   if(!S.businesses.length&&adults.length>4){
@@ -3111,6 +3588,7 @@ function utilityScan(step){
   let supply=34+(S.unlocked.indexOf("solar")>=0?34:0)+
     (S.unlocked.indexOf("windmill")>=0?26:0)+
     (S.unlocked.indexOf("powerplant")>=0?55:0)+
+    (mapStageNow()>=3?22:0)+(mapStageNow()>=4?26:0)+
     Math.min(24,(S.villageFund||0)/90);
   if(S.weather&&S.weather.type==="Cloudy")supply-=S.unlocked.indexOf("solar")>=0?9:0;
   if(S.weather&&(S.weather.type==="Storm"))supply-=14;
@@ -3118,7 +3596,8 @@ function utilityScan(step){
   S.villageFund=Math.max(0,(S.villageFund||0)-pop*yearFrac*20); // schools, hospital, roads, utilities
   S.power.level=clamp(Math.round(supply/demand*100),8,100);
   if(simNow<S.power.outageUntil)S.power.level=Math.min(S.power.level,12);
-  let waterSupply=38+(S.unlocked.indexOf("watertower")>=0?34:0)+
+  let waterSupply=38+(mapStageNow()>=3?14:0)+(mapStageNow()>=4?16:0)+
+    (S.unlocked.indexOf("watertower")>=0?34:0)+
     (S.unlocked.indexOf("cleanwater")>=0?28:0)+
     (S.weather&&S.weather.type==="Rain"?18:0)-
     (S.weather&&S.weather.type==="Drought"?24:0);
@@ -3218,7 +3697,7 @@ function ecoScan(step){
     const n=eco.animals[sp];
     const birthRate={cow:.16,goat:.3,sheep:.3,chicken:.75,dog:.25,horse:.12,duck:.5,rabbit:.7,deer:.22,fox:.18,bird:.4,fish:.55}[sp]||.2;
     const deathRate={cow:.07,goat:.1,sheep:.1,chicken:.32,dog:.09,horse:.05,duck:.2,rabbit:.28,deer:.1,fox:.12,bird:.18,fish:.24}[sp]||.1;
-    const cap={cow:12,goat:14,sheep:10,chicken:21,dog:10,horse:6,duck:12,rabbit:12,deer:10,fox:5,bird:38,fish:16}[sp]||20;
+    const cap={cow:16,goat:20,sheep:10,chicken:21,dog:14,horse:6,duck:12,rabbit:16,deer:10,fox:5,bird:48,fish:16}[sp]||20;
     if(n<cap&&chance(1-Math.exp(-birthRate*Math.min(1.6,Math.max(.4,n/22))*yearFrac))){
       eco.animals[sp]=Math.min(cap,n+1);
       if(!catchingUp&&chance(.35)&&["cow","goat","sheep","chicken","dog","duck","rabbit"].indexOf(sp)>=0)
@@ -3425,6 +3904,7 @@ function tickSim(dt){
     protestScan(step);
     disasterScan(step);
     economyScan(step);
+    expansionScan(step);
     utilityScan(step);
     ecoScan(step);
     // yearly village election for leader
@@ -3473,6 +3953,11 @@ function renderStats(){
   const alive=aliveAgents();
   $("sPop").textContent=alive.length;
   $("sEra").textContent=eraNow();
+  const stageInfo=stageProgressInfo();
+  $("sStage").textContent="Stage "+stageInfo.stage;
+  $("stageName").textContent=stageInfo.label;
+  $("stageNext").textContent=stageInfo.nextLabel;
+  $("stageFill").style.width=stageInfo.pct+"%";
   $("sBirth").textContent=S.stats.births;
   $("sMarry").textContent=S.stats.marriages;
   $("sDeath").textContent=S.stats.deaths;
@@ -3509,7 +3994,8 @@ function renderStats(){
   $("hud").innerHTML="<b>Year "+yearNow()+"</b> · Day "+dayNow()+" · "+clockText()+
     " · "+seasonNow()+" · "+timeLabel()+
     "<br><span class='small'>"+alive.length+" people · "+eraNow()+
-    (followed&&followed.alive?" · Following "+esc(followed.name):" · Drag to rotate the world")+"</span>";
+    (followed&&followed.alive?" · Following "+esc(followed.name):" · Drag to rotate the world")+
+    " · "+Math.round(fpsNow)+" FPS · Quality "+qualityMode+"</span>";
 }
 function tagsFor(a){
   let t="";
@@ -3814,6 +4300,47 @@ function updateSound(dt){
   }
 }
 
+
+/* ================= auto quality (no lag) =================
+   Level 2 High: pixel ratio up to 1.6, 1536 shadows, all decoration.
+   Level 1 Medium: pixel ratio 1.25, 1024 shadows, half the clouds.
+   Level 0 Low: pixel ratio 1, shadows off, grass/flowers/clouds hidden,
+   far people/animals update less often. People, animals and buildings
+   always stay - only decoration and sharpness change. */
+function applyQuality(level){
+  qualityLevel=clamp(level,0,2);
+  if(!renderer)return;
+  const dpr=window.devicePixelRatio||1;
+  renderer.setPixelRatio(qualityLevel===2?Math.min(dpr,1.6):
+    qualityLevel===1?Math.min(dpr,1.25):1);
+  if(sunLight){
+    sunLight.castShadow=qualityLevel>0;
+    const size=qualityLevel===2?1536:1024;
+    if(sunLight.shadow.mapSize.x!==size){
+      sunLight.shadow.mapSize.set(size,size);
+      if(sunLight.shadow.map){sunLight.shadow.map.dispose();
+        sunLight.shadow.map=null;}
+    }
+  }
+  decorGroups.forEach((g,i)=>{
+    if(clouds.indexOf(g)>=0)g.visible=qualityLevel===2||(qualityLevel===1&&i%2===0);
+    else g.visible=qualityLevel>0;
+  });
+  resizeWorld();
+}
+let qualityCooldown=0;
+function fpsTick(dt){
+  fpsAcc+=dt;fpsFrames++;fpsTimer+=dt;qualityCooldown-=dt;
+  if(fpsTimer>=1){
+    fpsNow=fpsFrames/Math.max(fpsTimer,.001);
+    fpsAcc=0;fpsFrames=0;fpsTimer=0;
+    if(qualityMode==="auto"&&qualityCooldown<=0){
+      if(fpsNow<24&&qualityLevel>0){applyQuality(qualityLevel-1);qualityCooldown=4;}
+      else if(fpsNow>52&&qualityLevel<2){applyQuality(qualityLevel+1);qualityCooldown=6;}
+    }
+  }
+}
+
 /* ============================ camera ============================ */
 let camTheta=.55,camPhi=.86,camRadius=104;
 let camTarget=null,freeTarget=null;
@@ -3856,7 +4383,7 @@ function setupControls(){
     }else if(pointers.size===2){
       const p=[...pointers.values()];
       const d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
-      if(lastPinch>0)camRadius=clamp(camRadius*lastPinch/Math.max(d,1),7,245);
+      if(lastPinch>0)camRadius=clamp(camRadius*lastPinch/Math.max(d,1),7,maxCamRadius());
       lastPinch=d;
     }
   });
@@ -3869,7 +4396,7 @@ function setupControls(){
   canvas.addEventListener("pointercancel",e=>pointers.delete(e.pointerId));
   canvas.addEventListener("wheel",e=>{
     e.preventDefault();
-    camRadius=clamp(camRadius*(e.deltaY>0?1.1:.9),7,245);
+    camRadius=clamp(camRadius*(e.deltaY>0?1.1:.9),7,maxCamRadius());
   },{passive:false});
   function tapSelect(e){
     const rect=canvas.getBoundingClientRect();
@@ -3891,7 +4418,8 @@ function setupControls(){
 function drawMinimap(){
   const cv=$("minimap");if(!cv||!cv.getContext)return;
   const g=cv.getContext("2d"),W=cv.width,H=cv.height;
-  const mx=x=>(x/235+.5)*W,mz=z=>(z/205+.5)*H;
+  const bounds=mapBounds();
+  const mx=x=>(x/(bounds.hw*2)+.5)*W,mz=z=>(z/(bounds.hh*2)+.5)*H;
   g.fillStyle="#4c8a44";g.fillRect(0,0,W,H);
   g.fillStyle="#2f6b35";g.beginPath();g.ellipse(mx(-72),mz(-38),34,26,0,0,6.29);g.fill();
   g.strokeStyle="#53b7e8";g.lineWidth=7;g.beginPath();
@@ -3899,11 +4427,17 @@ function drawMinimap(){
   g.fillStyle="#53b7e8";g.beginPath();
   g.ellipse(mx(-58),mz(64),24,19,0,0,6.29);g.fill();
   g.strokeStyle="#596273";g.lineWidth=5;g.beginPath();
-  g.ellipse(mx(0),mz(0),82/235*W,62/205*H,0,0,6.29);g.stroke();
+  g.ellipse(mx(0),mz(0),82/(bounds.hw*2)*W,62/(bounds.hh*2)*H,0,0,6.29);g.stroke();
   g.lineWidth=3.4;g.beginPath();g.moveTo(mx(-78),mz(14));g.lineTo(mx(80),mz(14));g.stroke();
   g.beginPath();g.moveTo(mx(48),mz(-62));g.lineTo(mx(48),mz(74));g.stroke();
+  const stage=mapStageNow();
+  g.strokeStyle="#596273";g.lineWidth=3.4;
+  if(stage>=3){g.beginPath();g.moveTo(mx(78),mz(14));g.lineTo(mx(152),mz(-28));g.stroke();}
+  if(stage>=4){g.beginPath();g.moveTo(mx(-78),mz(14));g.lineTo(mx(-150),mz(50));g.stroke();}
   const places=[[0,2,"Village"],[54,10,"Market"],[68,-46,"Riverside Town"],
-    [-42,-54,"Campus"],[-56,16,"Farm"],[-58,64,"Lake"],[40,66,"Pasture"]];
+    [-42,-54,"Campus"],[-56,16,"Farm"],[-58,64,"Lake"],[40,66,"Pasture"],
+    [155,-35,stage>=3?"City District":"Future City"],
+    [-155,55,stage>=4?"Twin City":"Future Twin City"]];
   g.font="600 15px system-ui,sans-serif";g.textAlign="center";
   places.forEach(pl=>{
     g.fillStyle="#ffd98a";g.beginPath();g.arc(mx(pl[0]),mz(pl[1]),4,0,6.29);g.fill();
@@ -3925,10 +4459,11 @@ function setupMinimap(){
   const cv=$("minimap");if(!cv)return;
   cv.addEventListener("pointerdown",e=>{
     const r=cv.getBoundingClientRect();
-    const x=((e.clientX-r.left)/r.width-.5)*235;
-    const z=((e.clientY-r.top)/r.height-.5)*205;
+    const bounds=mapBounds();
+    const x=((e.clientX-r.left)/r.width-.5)*bounds.hw*2;
+    const z=((e.clientY-r.top)/r.height-.5)*bounds.hh*2;
     followId=null;$("btnRelease").style.display="none";
-    freeTarget={x:clamp(x,-105,105),z:clamp(z,-88,88)};
+    freeTarget={x:clamp(x,-bounds.hw,bounds.hw),z:clamp(z,-bounds.hh,bounds.hh)};
     if(camRadius>78)camRadius=64;
   });
 }
@@ -3955,6 +4490,7 @@ function init(){
   if(!S.weather)S.weather={type:"Sunny",until:0,temp:28};
   if(!S.eco)S.eco={forest:78,air:82,food:65,cropStage:.4,pollution:18,
     animals:Object.assign({},ANIMAL_DEFAULTS)};
+  ensureExpansion();
   simNow=S.simTime||0;
   agents=S.agents.map(raw=>Object.assign(makeAgent(),raw));
   agents.forEach(a=>{byId[a.id]=a;a.alive=true;ensurePersonality(a);
@@ -3991,6 +4527,7 @@ function init(){
   renderFeed();renderStats();renderAgents();renderCard();renderRecords();
   if(agents.length)selectAgent(agents[0].id,false);
   setupControls();
+  applyQuality(2);
   window.addEventListener("resize",resizeWorld);
   setTimeout(resizeWorld,60);
 
@@ -4010,7 +4547,14 @@ function init(){
   };
   $("btnWhole").onclick=()=>{
     followId=null;$("btnRelease").style.display="none";
-    freeTarget={x:0,z:2};camRadius=178;camPhi=.98;
+    const stage=mapStageNow();
+    freeTarget={x:stage>=4?0:stage>=3?45:0,z:stage>=3?0:2};
+    camRadius=[178,205,285,360][stage-1];camPhi=.98;
+  };
+  $("btnQuality").onclick=()=>{
+    qualityMode=qualityMode==="auto"?"low":qualityMode==="low"?"high":"auto";
+    $("btnQuality").textContent="Quality: "+qualityMode[0].toUpperCase()+qualityMode.slice(1);
+    applyQuality(qualityMode==="low"?0:qualityMode==="high"?2:qualityLevel);
   };
   setupMinimap();drawMinimap();
   $("btnNames").onclick=()=>{
@@ -4056,7 +4600,34 @@ function init(){
     }
     setTimeout(resizeWorld,120);
   };
+  let plainFullscreen=false;
+  $("btnFullscreen").onclick=async()=>{
+    const box=document.querySelector(".worldbox");
+    if(!plainFullscreen){
+      plainFullscreen=true;
+      $("btnFullscreen").textContent="Exit Fullscreen";
+      try{
+        if(box.requestFullscreen)await box.requestFullscreen();
+        else{box.classList.add("theatre");
+          $("btnFullscreen").textContent="Exit Fullscreen (full view)";}
+      }catch(e){box.classList.add("theatre");
+        $("btnFullscreen").textContent="Exit Fullscreen (full view)";}
+    }else{
+      plainFullscreen=false;
+      $("btnFullscreen").textContent="Fullscreen";
+      box.classList.remove("theatre");
+      if(document.fullscreenElement&&document.exitFullscreen)
+        try{await document.exitFullscreen();}catch(e){}
+    }
+    setTimeout(resizeWorld,120);
+  };
   document.addEventListener("fullscreenchange",()=>{
+    if(!document.fullscreenElement&&plainFullscreen){
+      const box=document.querySelector(".worldbox");
+      if(!box.classList.contains("theatre")){
+        plainFullscreen=false;$("btnFullscreen").textContent="Fullscreen";
+      }
+    }
     if(!document.fullscreenElement&&movieMode){
       const box=document.querySelector(".worldbox");
       if(!box.classList.contains("theatre")){
@@ -4082,7 +4653,7 @@ function init(){
   };
   $("btnNew").onclick=()=>{
     if(confirm("Start a brand new civilization? The current village and its families will be removed from this device.")){
-      try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem(OLD_SAVE_KEY);}catch(e){}
+      try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem(OLD_SAVE_KEY);localStorage.removeItem(OLDEST_SAVE_KEY);}catch(e){}
       location.reload();
     }
   };
@@ -4092,7 +4663,9 @@ function init(){
   let last=performance.now(),uiAcc=0,listAcc=0,saveAcc=0,cardAcc=0;
   function frame(now){
     requestAnimationFrame(frame);
+    if(document.hidden){last=now;return;} // no work while tab is hidden
     const dt=clamp((now-last)/1000,.001,.06);last=now;
+    frameCount++;fpsTick(dt);
     if(!paused){
       const simDt=dt*speed;
       simNow+=simDt;
@@ -4113,6 +4686,11 @@ function init(){
           Math.min(1,dt*1.4));
       }
     }
+    [2,3,4].forEach(n=>{
+      const cg=constructionGroups[n];
+      if(cg&&cg.visible&&cg.userData.crane)
+        cg.userData.crane.rotation.y=Math.sin(now/2400+n)*.7;
+    });
     updateSky(dt);
     updateCamera(dt);
     updateSound(dt);
