@@ -3,10 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>AI Civilization — A Living 3D World</title>
-<meta name="description" content="Watch a living 3D civilization: agents talk, make friends, fall in love, marry, raise children, grow old, and their village grows with them.">
-<meta property="og:title" content="AI Civilization — A Living 3D World">
-<meta property="og:description" content="A full 3D world you can rotate and explore. Friendship, love, marriage, children, sickness, old age — a whole life, live.">
+<title>AI Civilization — A Living 3D World, Live Always</title>
+<meta name="description" content="Watch a living 3D civilization grow: people work, marry, raise children and grow old while their village becomes a town and city. Free, live all day.">
 <style>
 :root{--bg:#0b1020;--panel:#121a33;--panel2:#182243;--line:#2a3866;--text:#eef2ff;--muted:#9aa8d0;--gold:#ffc93c;--green:#3ddc84;--cyan:#38e1ff;--pink:#ff8fb5;--red:#ff6b6b}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -121,6 +119,29 @@ h1 .ai{color:var(--cyan)}h1 .civ{color:var(--gold)}
 footer{text-align:center;color:var(--muted);font-size:12.5px;padding:20px 14px 34px;line-height:1.65;max-width:900px;margin:0 auto}
 a{color:var(--cyan)}
 </style>
+<meta name="keywords" content="AI civilization, living 3D world, life simulation, village simulation, AI agents world">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://desihasidaily.github.io/ai-civilization/">
+<link rel="alternate" hreflang="en" href="https://desihasidaily.github.io/ai-civilization/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AI Civilization">
+<meta property="og:title" content="AI Civilization — A Living 3D World, Live Always">
+<meta property="og:description" content="Watch a living 3D civilization grow: people work, marry, raise children and grow old while their village becomes a town and city. Free, live all day.">
+<meta property="og:url" content="https://desihasidaily.github.io/ai-civilization/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="AI Civilization — A Living 3D World, Live Always">
+<meta name="twitter:description" content="Watch a living 3D civilization grow: people work, marry, raise children and grow old while their village becomes a town and city. Free, live all day.">
+<script type="application/ld+json" data-seo="1">{"@context": "https://schema.org", "@type": "WebApplication", "name": "AI Civilization", "url": "https://desihasidaily.github.io/ai-civilization/", "description": "Watch a living 3D civilization grow: people work, marry, raise children and grow old while their village becomes a town and city. Free, live all day.", "applicationCategory": "GameApplication", "operatingSystem": "Web browser", "inLanguage": ["en"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"}}</script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6674108051456605" crossorigin="anonymous"></script>
+<script>
+/* GROWTH-SEO-v1 analytics (GA4) */
+window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
+(function(){
+ var cfg=window.GROWTH_CONFIG;
+ if(cfg.ga4MeasurementId){var g=document.createElement('script');g.async=true;g.src='https://www.googletagmanager.com/gtag/js?id='+cfg.ga4MeasurementId;document.head.appendChild(g);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config',cfg.ga4MeasurementId);}
+ window.growthTrack=function(action,label){try{if(window.gtag)gtag('event',action,{event_label:label||''});}catch(e){}};
+})();
+</script>
 </head>
 <body>
 <header>
@@ -217,9 +238,12 @@ a{color:var(--cyan)}
       <button type="button" data-rec="birth">Births</button>
       <button type="button" data-rec="death">Deaths</button>
       <button type="button" data-rec="marriage">Marriages</button>
+      <button type="button" data-rec="divorce">Divorces</button>
       <button type="button" data-rec="crime">Crime and Court</button>
       <button type="button" data-rec="education">Education</button>
       <button type="button" data-rec="business">Business and Jobs</button>
+      <button type="button" data-rec="disaster">Disasters</button>
+      <button type="button" data-rec="election">Elections</button>
       <button type="button" data-rec="village">Village</button>
       <input id="recSearch" type="search" placeholder="Search a name...">
     </div>
@@ -411,6 +435,10 @@ function freshState(){
     f.memories.push("I married "+m.name+" before our journey began.");
   });
   st.stats.marriages=couples.length;
+  st.records=couples.map(([mi,fi])=>({type:"marriage",
+    detail:st.agents[mi].name+" and "+st.agents[fi].name+
+      " are married. They were already husband and wife when the civilization began.",
+    stamp:"Before Year 1"}));
   st.feed.push({t:Date.now(),big:1,msg:"The civilization begins. 25 founders wake up in a green valley and start building their world."});
   return st;
 }
@@ -487,33 +515,112 @@ function stampNow(){
   return "Year "+yearNow()+", Day "+dayNow()+", "+
     String(hh).padStart(2,"0")+":"+String(mm).padStart(2,"0");
 }
+const RECORD_TYPES=["birth","death","marriage","divorce","crime","education",
+  "business","disaster","election","village"];
 function recordType(msg,kind){
-  const m=msg.toLowerCase();
-  if(m.indexOf("baby is born")>=0||m.indexOf("babies were born")>=0)return "birth";
-  if(m.indexOf("passed away")>=0||m.indexOf("has died")>=0)return "death";
-  if(m.indexOf("married")>=0||m.indexOf("divorced")>=0||m.indexOf("dating")>=0||
-     m.indexOf("affair")>=0||m.indexOf("broken up")>=0)return "marriage";
-  if(kind==="crime"||kind==="justice"||m.indexOf("court")>=0||m.indexOf("police")>=0||
-     m.indexOf("jail")>=0||m.indexOf("protest")>=0)return "crime";
-  if(m.indexOf("school")>=0||m.indexOf("college")>=0||m.indexOf("graduat")>=0||
-     m.indexOf("exam")>=0||m.indexOf("scholarship")>=0)return "education";
-  if(m.indexOf("bank")>=0||m.indexOf("loan")>=0||m.indexOf("pet")>=0||
-     m.indexOf("moved house")>=0||m.indexOf("birthday")>=0||m.indexOf("election")>=0)
-    return "business";
-  if(m.indexOf("business")>=0||m.indexOf("shop")>=0||m.indexOf("job")>=0||
-     m.indexOf("promoted")>=0||m.indexOf("bought a")>=0)return "business";
+  const k=String(kind||"").toLowerCase();
+  // Disaster/election events were logged with kind "crime"/"justice"/
+  // "big", so a clear event in the text must win over a generic kind.
+  if(RECORD_TYPES.indexOf(k)>=0&&k!=="crime")return k;
+  const m=String(msg||"").toLowerCase();
+  if(/divorc|broken up|broke up|marriage .* ended|live separately/.test(m))return "divorce";
+  if(/earthquake|cyclone|flood|lightning|tsunami|disaster|big wave|storm has hit|fire has hit|danger is over|repair complete.*(earthquake|cyclone|flood|lightning|tsunami|storm|fire)/.test(m))return "disaster";
+  if(/election|elected leader|voting|every adult vote/.test(m))return "election";
+  if(!/animal news/.test(m)&&(/baby is born|babies were born|was born|newborn|welcome their (son|daughter)/.test(m)))return "birth";
+  if(/passed away|has died|died on|death of/.test(m))return "death";
+  if(/wedding|are now married|are married|got married|married .* before|dating|affair/.test(m))return "marriage";
+  if(k==="crime"||k==="justice"||k==="court"||/court|police|jail|arrest|stolen|theft|fraud|protest|verdict|case .* solved/.test(m))return "crime";
+  if(/school|college|graduat|exam|scholarship|student/.test(m))return "education";
+  if(/business|shop|job|promoted|bought a|bank|loan|pet|moved house|birthday|started .* trading|closed .* shop/.test(m))return "business";
   return "village";
+}
+function normaliseRecordType(r){
+  if(!r||typeof r!=="object")return "village";
+  const alias={births:"birth",deaths:"death",marriages:"marriage",wedding:"marriage",
+    divorces:"divorce",crimes:"crime",court:"crime",justice:"crime",
+    school:"education",jobs:"business",disasters:"disaster",elections:"election"};
+  let t=String(r.type||r.kind||r.category||"").toLowerCase().trim();
+  t=alias[t]||t;
+  const byText=recordType(r.detail||r.msg||r.text||"","");
+  // Old saves bucketed divorces/disasters/elections under marriage/business/
+  // village (and some records have plural/unknown types). Trust the written
+  // detail when it clearly names a specific event; otherwise keep a valid
+  // stored type.
+  if(byText!=="village"&&byText!=="business")return byText;
+  if(RECORD_TYPES.indexOf(t)>=0)return t;
+  return byText;
+}
+function normaliseRecords(){
+  if(!S)return;
+  if(!Array.isArray(S.records))S.records=[];
+  S.records=S.records.filter(r=>r&&typeof r==="object").map(r=>({
+    type:normaliseRecordType(r),
+    detail:String(r.detail||r.msg||r.text||""),
+    stamp:String(r.stamp||r.time||"Earlier")
+  })).filter(r=>r.detail);
+}
+function backfillRecordsFromStats(){
+  // Header stats counted founder marriages and events during catch-up,
+  // but those paths never wrote Record Book entries, so filters could
+  // show "No records" while the header showed e.g. 4 marriages.
+  // Restore named entries where the people are known, then honest
+  // summary entries for the rest, so filter counts match the header.
+  if(!S||!S.stats)return;
+  normaliseRecords();
+  const count=t=>S.records.filter(r=>r.type===t).length;
+  const has=(t,names)=>S.records.some(r=>r.type===t&&
+    names.every(n=>r.detail.indexOf(n)>=0));
+  const push=(type,detail,stamp)=>S.records.push({type:type,detail:detail,
+    stamp:stamp||"Earlier (record restored)"});
+  const alive=(typeof agents!=="undefined"?agents:[]).filter(a=>a&&a.alive);
+  // Marriages: current couples first (covers the 4 founder couples).
+  const seenCouple={};
+  alive.forEach(a=>{
+    if(!a.spouseId||seenCouple[a.id])return;
+    const b=alive.find(x=>x.id===a.spouseId);if(!b)return;
+    seenCouple[a.id]=seenCouple[b.id]=1;
+    if(count("marriage")<(S.stats.marriages||0)&&!has("marriage",[a.name,b.name]))
+      push("marriage",a.name+" and "+b.name+" are married. "+
+        "(Record restored from the saved world.)");
+  });
+  // Births: living children born in the village.
+  alive.filter(a=>a.gen>1).forEach(a=>{
+    if(count("birth")<(S.stats.births||0)&&!has("birth",[a.name]))
+      push("birth","A baby is born! "+a.name+" was born in the village. "+
+        "(Record restored from the saved world.)");
+  });
+  // Deaths: grave names.
+  (S.graves||[]).forEach(name=>{
+    if(count("death")<(S.stats.deaths||0)&&!has("death",[name]))
+      push("death",name+" has passed away. The village mourns. "+
+        "(Record restored from the saved world.)");
+  });
+  const generic={
+    birth:"A baby is born in the village. (Record restored from the saved world.)",
+    death:"A villager has passed away. The village mourns. (Record restored from the saved world.)",
+    marriage:"A wedding took place: two villagers are now married. (Record restored from the saved world.)",
+    divorce:"A couple are divorced and now live separately. (Record restored from the saved world.)",
+    crime:"A crime case was reported and handled by police and court. (Record restored from the saved world.)",
+    education:"A student has graduated. (Record restored from the saved world.)"};
+  [["birth",S.stats.births],["death",S.stats.deaths],
+   ["marriage",S.stats.marriages],["divorce",S.stats.divorces],
+   ["crime",S.stats.crimes],["education",S.stats.graduates]
+  ].forEach(([t,target])=>{
+    let guard=0;
+    while(count(t)<(target||0)&&guard++<3000)push(t,generic[t]);
+  });
+  if(S.records.length>3000)S.records.length=3000;
 }
 function addRecord(msg,kind){
   if(!S.records)S.records=[];
   const type=recordType(msg,kind);
-  if(type==="village"&&!/built|opens|festival|election|harvest|upgrade|arrives|adoption|disaster|warning|repair|earthquake|cyclone|flood|lightning|tsunami|shelter/i.test(msg)
+  if(type==="village"&&!/built|opens|festival|harvest|upgrade|arrives|adoption|shelter/i.test(msg)
      &&Math.random()<.72)return;
   if(type==="business"&&!/started|closed|growing/i.test(msg)&&Math.random()<.62)return;
   if(type==="education"&&/exam results/i.test(msg)&&Math.random()<.5)return;
   S.records.unshift({type:type,detail:msg,stamp:stampNow()});
-  if(S.records.length>650)S.records.length=650;
-  if(typeof renderRecords==="function"&&document.getElementById("records"))renderRecords();
+  if(S.records.length>3000)S.records.length=3000;
+  if(!catchingUp&&typeof renderRecords==="function"&&document.getElementById("records"))renderRecords();
 }
 let movieMode=false,movieFocus=null;
 function safeMoviePoint(x,z){
@@ -535,7 +642,7 @@ function logEvent(msg,kind){
     love:kind==="love"?1:0,sad:kind==="sad"?1:0,
     crime:kind==="crime"?1:0,justice:kind==="justice"?1:0});
   if(S.feed.length>45)S.feed.length=45;
-  if(kind||/born|passed away|married|divorced|graduat|business|harvest|festival|election/i.test(msg))
+  if(kind||/born|passed away|married|wedding|divorced|broken up|graduat|business|harvest|festival|election|earthquake|cyclone|flood|lightning|tsunami|disaster/i.test(msg))
     addRecord(msg,kind);
   const sub=document.getElementById("movieText");
   if(sub)sub.textContent=msg;
@@ -3291,7 +3398,8 @@ function marry(a,b){
   setMovieFocus(a.x,a.z,"Wedding: "+a.name+" and "+b.name);
   if(typeof crowdReact==="function")crowdReact(a.x,a.z,"celebrate",
     ["Congratulations!","What a beautiful couple!","Long life and happiness!"],30,9);
-  if(!catchingUp)logEvent("Wedding bells! "+a.name+" and "+b.name+" are now married. The whole village celebrates.","love");
+  {const m="Wedding bells! "+a.name+" and "+b.name+" are now married. The whole village celebrates.";
+   if(catchingUp)addRecord(m,"marriage");else logEvent(m,"love");}
   if(!catchingUp)startFestival("Wedding celebration for "+a.name+" and "+b.name+".",a.x,a.z);
 }
 function birth(mother){
@@ -3323,8 +3431,9 @@ function birth(mother){
   remember(mother,"My baby "+name+" was born.");
   if(father)remember(father,"My baby "+name+" was born.");
   if(peopleGroup)buildPerson(baby);
-  if(!catchingUp)logEvent("A baby is born! "+mother.name+(father?" and "+father.name:"")+
-    " welcome their "+(sex==="m"?"son":"daughter")+" "+name+" (generation "+baby.gen+").","love");
+  {const m="A baby is born! "+mother.name+(father?" and "+father.name:"")+
+    " welcome their "+(sex==="m"?"son":"daughter")+" "+name+" (generation "+baby.gen+").";
+   if(catchingUp)addRecord(m,"birth");else logEvent(m,"love");}
   return baby;
 }
 function die(a,cause){
@@ -3351,8 +3460,9 @@ function die(a,cause){
     (a.children.length?a.children.length+" children":"")+".";
   if(typeof crowdReact==="function")crowdReact(36,20,"mourn",
     ["We will remember you.","Rest in peace."],30,7);
-  if(!catchingUp)logEvent(a.name+" ("+a.job+", age "+Math.floor(a.age)+") has passed away "+cause+
-    ". The village mourns, and flowers are placed on the grave.","sad");
+  {const m=a.name+" ("+a.job+", age "+Math.floor(a.age)+") has passed away "+cause+
+    ". The village mourns, and flowers are placed on the grave.";
+   if(catchingUp)addRecord(m,"death");else logEvent(m,"sad");}
 }
 function chooseJob(a){
   const alive=aliveAgents();
@@ -3555,8 +3665,9 @@ function divorce(a,b,reason){
   remember(b,"My marriage with "+a.name+" ended in divorce. "+reason);
   a.children.forEach(id=>{const c=byId[id];
     if(c&&c.alive)remember(c,"My parents decided to live separately. Both still love me.");});
-  if(!catchingUp)logEvent("After a painful time, "+a.name+" and "+b.name+
-    " are divorced. "+reason+" The village supports their children.","sad");
+  {const m="After a painful time, "+a.name+" and "+b.name+
+    " are divorced. "+reason+" The village supports their children.";
+   if(catchingUp)addRecord(m,"divorce");else logEvent(m,"sad");}
 }
 function privateTime(a,b){
   // Adults only, both willing, always private and non-explicit.
@@ -3723,8 +3834,9 @@ function educationScan(step){
         a.jobLevel=Math.min(5,a.jobLevel+1);
         S.stats.graduates=(S.stats.graduates||0)+1;
         remember(a,"I graduated from college. My family is very proud.");
-        if(!catchingUp)logEvent(a.name+" has graduated from college with good marks. "+
-          "Education will help their job and income.","big");
+        {const m=a.name+" has graduated from college with good marks. "+
+          "Education will help their job and income.";
+         if(catchingUp)addRecord(m,"education");else logEvent(m,"big");}
       }
     }
   });
@@ -4551,8 +4663,9 @@ function tickSim(dt){
         const leader=candidates[0];S.leaderId=leader.id;
         if(leader.job!=="Leader"&&chance(.6))leader.job="Leader";
         remember(leader,"The village elected me as leader this year.");
-        if(!catchingUp)logEvent("Village election: "+leader.name+
-          " was elected leader for this year. People hope for fair and kind decisions.","big");
+        {const m="Village election: "+leader.name+
+          " was elected leader for this year. People hope for fair and kind decisions.";
+         if(catchingUp)addRecord(m,"election");else logEvent(m,"big");}
       }
     }
     // seasonal festival
@@ -5307,14 +5420,14 @@ function cropWorkNow(){
     c<.68?"weeding and caring for growing crops":c<.9?
     "crops are tall; farmers are checking them":"harvesting ripe crops";
 }
-function placeStatus(key,people){
+function placeStatus(key,people,inside){
   const h=hourNow(),n=people.length;
   const names=people.slice(0,3).map(a=>a.name).join(", ");
   const activeCase=(S.cases||[]).find(c=>c.stage!=="done");
   const shops=(S.shops||[]).filter(s=>s.open);
   const stock=(S.shops||[]).reduce((t,s)=>t+(s.stock||0),0);
   const patients=people.filter(a=>a.sick||a.injuredUntil>simNow);
-  const students=people.filter(a=>a.age>=6&&a.age<18);
+  const students=(inside||people).filter(a=>a.age>=6&&a.age<18);
   const officers=people.filter(a=>a.job==="Police Officer");
   switch(key){
     case "school":case "cityschool":case "twinschool":
@@ -5388,10 +5501,15 @@ function placeDetails(key){
     const ids=new Set(res.map(a=>a.id));
     people=res.concat(people.filter(a=>!ids.has(a.id)));
   }
-  const inside=people.filter(a=>a.inside===key||a.inside==="home"&&key==="homes");
+  const INDOOR={school:1,cityschool:1,twinschool:1,college:1,clinic:1,
+    cityhospital:1,police:1,court:1,hall:1,bank:1,library:1,temple:1,
+    postoffice:1,salon:1,tailor:1,shops:1,cityshops:1,twinshops:1,garage:1};
+  const inside=people.filter(a=>a.inside===key||
+    (key==="homes"&&a.inside==="home")||
+    (INDOOR[key]&&a.placeKey===key&&!a.sleeping));
   const outside=people.filter(a=>inside.indexOf(a)<0);
   return {key:key,label:p.label,x:p.x,z:p.z,people:people,inside:inside,
-    outside:outside,status:placeStatus(key,people)};
+    outside:outside,status:placeStatus(key,people,inside)};
 }
 function placeSummary(key){
   const d=placeDetails(key);if(!d)return "";
@@ -6276,10 +6394,10 @@ function renderRecords(){
   const box=$("records");if(!box)return;
   const q=($("recSearch").value||"").toLowerCase();
   const list=(S.records||[]).filter(r=>
-    (recFilterType==="all"||r.type===recFilterType)&&
-    (!q||r.detail.toLowerCase().indexOf(q)>=0));
+    (recFilterType==="all"||normaliseRecordType(r)===recFilterType)&&
+    (!q||String(r.detail||"").toLowerCase().indexOf(q)>=0));
   box.innerHTML=list.length?list.slice(0,140).map(r=>
-    '<div class="ev"><time>'+esc(r.stamp)+' · '+esc(r.type)+'</time>'+
+    '<div class="ev"><time>'+esc(r.stamp)+' · '+esc(normaliseRecordType(r))+'</time>'+
     esc(r.detail)+'</div>').join(""):
     '<div class="ev">No records found for this search yet.</div>';
 }
@@ -6985,6 +7103,8 @@ function init(){
       "One of the 25 founders who started this civilization.":
       "Born in this village to "+(a.parents.map(familyName).filter(Boolean).join(" and ")||"a village family")+".";
     updateThought(a,false);});
+  normaliseRecords();
+  backfillRecordsFromStats();
   ensureRoles();
   ensureEconomy();
   ensureHouseholdBankPets(true);
@@ -7010,6 +7130,7 @@ function init(){
     agents.forEach(a=>{if(a.alive){a.wait=rand(.2,2);chooseTarget(a);}});
   }
   lastHomes=applyUnlocks(false);
+  backfillRecordsFromStats();
   S.started=true;
   safeStep("renderFeed",renderFeed);safeStep("renderStats",renderStats);
   safeStep("renderAgents",renderAgents);safeStep("renderCard",renderCard);
@@ -7412,5 +7533,6 @@ async function bootWorld(){
 }
 bootWorld();
 </script>
+<nav id="seo-crosslinks" aria-label="More free tools and games" style="max-width:1120px;margin:24px auto;padding:14px 16px;text-align:center;font:14px system-ui,sans-serif;opacity:.92">More free: <a href="https://desihasidaily.github.io/">GOD AI</a> · <a href="https://desihasidaily.github.io/jyotirai/">JyotirAI</a> · <a href="https://desihasidaily.github.io/apk-test/">APK Test Lab</a> · <a href="https://desihasidaily.github.io/ai-civilization/">AI Civilization</a> · <a href="https://desihasidaily.github.io/mew-live/">MEW LIVE</a> · <a href="https://desihasidaily.github.io/auto-race-3d/">Auto Rickshaw Race 3D</a> · <a href="https://desihasidaily.github.io/hole-city/">City Gobble 3D</a></nav>
 </body>
 </html>
