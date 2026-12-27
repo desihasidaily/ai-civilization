@@ -129,6 +129,43 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:20px 14px 3
 a{color:var(--cyan)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:rgba(10,16,36,.94);color:#fff;border:1px solid var(--gold);border-radius:999px;padding:10px 16px;font-size:13.5px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:999;max-width:92vw;text-align:center}#toast.show{opacity:1;transform:translate(-50%,0)}
 
+
+/* AI Civilization LIVE presentation overlay (no buttons) */
+body.live-mode .controls,body.live-mode .hud,body.live-mode .hint,
+body.live-mode #minimap,body.live-mode .roadlegend,body.live-mode #movieSub,
+body.live-mode #placeLabels{display:none!important}
+#liveOverlay{position:absolute;inset:0;z-index:20;pointer-events:none;display:none;
+ font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff}
+#liveTop{position:absolute;top:0;left:0;right:0;padding:14px 22px;
+ background:linear-gradient(180deg,rgba(4,8,20,.88),rgba(4,8,20,0));
+ font-size:clamp(17px,2.6vw,30px);font-weight:700;text-shadow:0 2px 6px #000}
+.live-badge{background:#e11;color:#fff;border-radius:8px;padding:3px 12px;
+ font-weight:900;letter-spacing:1px;animation:livePulse 1.6s infinite}
+@keyframes livePulse{0%,100%{opacity:1}50%{opacity:.55}}
+.live-lang{color:#ffd98a}
+#liveCard{position:absolute;top:86px;right:18px;width:min(430px,44vw);
+ background:rgba(5,10,26,.82);border:2px solid rgba(255,217,138,.75);
+ border-radius:18px;padding:16px 20px;font-size:clamp(16px,2.2vw,25px);
+ line-height:1.45;text-shadow:0 1px 3px #000}
+.live-card-title{color:#ffd98a;font-weight:900;margin-bottom:8px;
+ font-size:clamp(17px,2.4vw,27px)}
+#liveCaption{position:absolute;left:50%;transform:translateX(-50%);bottom:64px;
+ width:min(1180px,94%);background:rgba(4,8,20,.86);border-radius:18px;
+ padding:16px 26px;text-align:center;font-size:clamp(22px,3.6vw,42px);
+ font-weight:800;line-height:1.3;text-shadow:0 2px 8px #000}
+#liveCaption small{display:block;color:#7fe3ff;font-size:clamp(13px,1.7vw,19px);
+ letter-spacing:2px;text-transform:uppercase;margin-bottom:5px}
+#liveTicker{position:absolute;left:0;right:0;bottom:0;padding:11px 22px;
+ background:rgba(120,10,20,.9);font-size:clamp(15px,2.1vw,24px);
+ font-weight:800;text-align:center;text-shadow:0 1px 4px #000}
+#liveRest{position:absolute;inset:0;display:none;align-items:center;
+ justify-content:center;background:rgba(4,8,20,.72)}
+.live-rest-box{text-align:center;max-width:min(820px,92vw);
+ background:rgba(5,10,26,.92);border:3px solid #ffd98a;border-radius:26px;
+ padding:38px 44px;font-size:clamp(19px,2.8vw,31px);line-height:1.5}
+.live-rest-title{font-size:clamp(30px,4.6vw,54px);font-weight:900;color:#ffd98a}
+.live-rest-count{margin-top:16px;font-size:clamp(24px,3.6vw,42px);font-weight:900;color:#7fe3ff}
+@media(max-width:640px){#liveCard{top:74px;width:62vw}#liveCaption{bottom:56px}}
 </style>
 <meta name="keywords" content="AI civilization, living 3D world, life simulation, village simulation, AI agents world">
 <meta name="robots" content="index,follow,max-image-preview:large">
@@ -221,6 +258,7 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
       <button id="btnNames" type="button">Names: On</button>
       <button id="btnRelease" type="button" style="display:none">Stop following</button>
       <button id="btnMovie" type="button">Watch Movie</button>
+      <button id="btnLive" type="button">🔴 Live Show</button>
       <button id="btnNextScene" type="button" style="display:none">Next Scene</button>
       <button id="btnFullscreen" type="button">Fullscreen</button>
       <button id="btnWhole" type="button">Whole World</button>
@@ -228,9 +266,10 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
       <button id="btnQuality" type="button">Quality: Auto</button>
     </div>
     <canvas id="minimap" width="296" height="232" title="World map - tap a place to go there"></canvas>
-    <div class="roadlegend" aria-label="Road and water legend"><b>Roads · Water v7</b><br><i class="lg-highway"></i>Highway<br><i class="lg-main"></i>Main road<br><i class="lg-street"></i>Small street<br><i class="lg-dirt"></i>Dirt road<br><i class="lg-foot"></i>Footpath<br>💧 River · Lake · Dam<br>🚰 Water Tower · Well · Taps<br>🐄🐐 Pasture · 🐶🐱 Village · 🐦🐟</div>
+    <div class="roadlegend" aria-label="Road and water legend"><b>Roads · Water v8</b><br><i class="lg-highway"></i>Highway<br><i class="lg-main"></i>Main road<br><i class="lg-street"></i>Small street<br><i class="lg-dirt"></i>Dirt road<br><i class="lg-foot"></i>Footpath<br>💧 River · Lake · Dam<br>🚰 Water Tower · Well · Taps<br>🐄🐐 Pasture · 🐶🐱 Village · 🐦🐟</div>
     <div class="hint">Drag = rotate · Pinch / scroll = zoom (sound gets louder when you zoom in) · Tap a person = follow · Tap a building/place = live details · Tap the map = go there</div>
     <div class="placepanel" id="placePanel"><button class="close" id="placeClose" type="button" aria-label="Close place details">×</button><div id="placeBody"></div></div>
+    <div id="liveOverlay" aria-hidden="true"><div id="liveTop"></div><div id="liveCard"></div><div id="liveCaption"></div><div id="liveTicker"></div><div id="liveRest"></div></div>
     <div class="subtitle" id="movieSub"><small id="movieClock"></small><span id="movieText"></span></div>
   </div>
 
@@ -505,8 +544,8 @@ function stageOf(age){
   if(age<18)return "Teenager"; if(age<60)return "Adult"; return "Elder";
 }
 function scaleOf(age){
-  if(age<2)return .42; if(age<6)return .63; if(age<13)return .82;
-  if(age<18)return .99; if(age<60)return 1.15; return 1.09;
+  if(age<2)return .5; if(age<6)return .74; if(age<13)return .96;
+  if(age<18)return 1.14; if(age<60)return 1.34; return 1.26;
 }
 function makeAgent(o){
   return Object.assign({
@@ -1137,9 +1176,9 @@ function buildHouse(level,seed){
     box(g,3.9,.18,3.5,0xffffff,0,2.28,0);
   }
   const roofY=level===2?4.55:2.95;
-  const roof=cone(g,3.05,1.65,level===0?texMat("wood",0x9a7b3f,3,2):
+  const roof=cone(g,2.08,1.65,level===0?texMat("wood",0x9a7b3f,3,2):
     new THREE.MeshLambertMaterial({color:ROOFS[level],emissive:ROOFS[level],emissiveIntensity:.16}),0,roofY,0,4);
-  roof.rotation.y=Math.PI/4;roof.scale.set(1,1,.88);roof.userData.isRoof=true;
+  roof.rotation.y=Math.PI/4;roof.scale.set(1,1,.92);roof.userData.isRoof=true;
   box(g,.42,1.1,.42,0x9b8b7a,1.15,roofY+.25,-.6); // chimney, smoke at cooking time
   if(level>=1){ // flower boxes under windows
     [-1.05,1.05].forEach(x=>{box(g,.8,.2,.3,0x7a4a26,x,.95,1.66);
@@ -1167,8 +1206,8 @@ function bigBuilding(x,z,ry,w,h,d,wall,roofColor){
   box(g,2.2,.07,2.6,texMat("stone",0xe8e2d2,1,2),0,.04,d/2+1.35);
   box(g,Math.min(w-.5,6.4),.9,.16,new THREE.MeshLambertMaterial({color:roofColor,emissive:roofColor,emissiveIntensity:.28}),0,h-.55,d/2+.08);
   box(g,Math.min(w-1.1,5.7),.16,.18,0xffffff,0,h-.55,d/2+.18);
-  const roof=cone(g,Math.max(w,d)*.82,h*.52,new THREE.MeshLambertMaterial({color:roofColor,emissive:roofColor,emissiveIntensity:.22}),0,h+h*.26,0,4);
-  roof.rotation.y=Math.PI/4;roof.scale.set(w/Math.max(w,d),1,d/Math.max(w,d));
+  const roof=cone(g,1,h*.52,new THREE.MeshLambertMaterial({color:roofColor,emissive:roofColor,emissiveIntensity:.22}),0,h+h*.26,0,4);
+  roof.rotation.y=Math.PI/4;roof.scale.set((w/2+.35)/.7071,1,(d/2+.35)/.7071); /* eave only, never over road/neighbour */
   roof.userData.isRoof=true;g.userData.buildingRoof=roof;
   box(g,1,1.9,.12,0x5d3a1e,0,.95,d/2+.03);
   const n=Math.max(2,Math.floor(w/1.7));
@@ -1273,20 +1312,31 @@ function zebraCrossing(x,z,roadAngle,roadWidth){
   }
   return g;
 }
-function bridgeAt(x,z,ry){
-  BRIDGE_DECKS.push({x:x,z:z,ry:ry||0});
+function bridgeAt(x,z,ry,width){
+  const bw=width||6.6;
+  BRIDGE_DECKS.push({x:x,z:z,ry:ry||0,halfW:bw/2});
   const b=new THREE.Group();b.position.set(x,0,z);b.rotation.y=ry||0;scene.add(b);
-  for(let i=0;i<11;i++){
-    const t=i/10,zz=-6.8+t*13.6,y=.65+Math.sin(t*Math.PI)*1.25;
-    const deck=box(b,6.6,.28,1.18,roadSurfaceMat("main",12),0,y,zz);
+  let prevY=null;
+  for(let i=0;i<15;i++){
+    const t=i/14,zz=-7+t*14,y=.62+Math.sin(t*Math.PI)*1.28;
+    const deck=box(b,bw,.3,1.18,roadSurfaceMat("main",12),0,y,zz);
     deck.castShadow=false;
-    box(b,.34,.1,1.05,0xffffff,-2.95,y+.18,zz).castShadow=false;
-    box(b,.34,.1,1.05,0xffffff,2.95,y+.18,zz).castShadow=false;
-    if(i%2===0){box(b,.18,1.25,.18,0xd90429,-3.25,y+.7,zz);
-      box(b,.18,1.25,.18,0xd90429,3.25,y+.7,zz);}
+    box(b,.34,.1,1.1,0xffffff,-bw/2+.32,y+.19,zz).castShadow=false;
+    box(b,.34,.1,1.1,0xffffff,bw/2-.32,y+.19,zz).castShadow=false;
+    if(i%2===0){box(b,.18,1.2,.18,0xd90429,-bw/2+.12,y+.68,zz);
+      box(b,.18,1.2,.18,0xd90429,bw/2-.12,y+.68,zz);}
+    if(prevY!==null){ /* rail follows the arch, no floating straight bar */
+      [-1,1].forEach(side=>{
+        const rail=box(b,.16,.16,1.12,0xffffff,side*(bw/2-.12),(y+prevY)/2+1.24,zz-.5);
+        rail.rotation.x=Math.atan2(prevY-y,1);rail.castShadow=false;});
+    }
+    prevY=y;
   }
-  box(b,.18,.18,14.2,0xffffff,-3.25,2.35,0);
-  box(b,.18,.18,14.2,0xffffff,3.25,2.35,0);
+  /* piers stand in the water, approach slabs meet the road */
+  [-3.6,3.6].forEach(pz=>{box(b,bw-.8,1.5,.7,0x8b93a1,0,.05,pz).castShadow=false;});
+  [-8.15,8.15].forEach(pz=>{
+    const ramp=box(b,bw,.22,2.5,roadSurfaceMat("main",8),0,.42,pz);
+    ramp.rotation.x=pz<0?.13:-.13;ramp.castShadow=false;});
   return b;
 }
 /* Height of the driving surface at (x,z): flat road everywhere,
@@ -1298,13 +1348,13 @@ function vehicleGroundY(x,z){
   for(const b of BRIDGE_DECKS){
     const dx=x-b.x,dz=z-b.z,c=Math.cos(b.ry),sn=Math.sin(b.ry);
     const lx=c*dx-sn*dz,lz=sn*dx+c*dz;
-    if(Math.abs(lx)>3.4||Math.abs(lz)>10)continue;
+    if(Math.abs(lx)>(b.halfW||3.3)+.15||Math.abs(lz)>10)continue;
     const az=Math.abs(lz);
     let deckY;
-    if(az<=6.8){const t=(lz+6.8)/13.6;
-      deckY=.65+Math.sin(t*Math.PI)*1.25+.14+.01;}
-    else{const k=(az-6.8)/3.2; /* approach ramp down to road */
-      deckY=(.65+.14+.01)*(1-k)+(ROAD_SURFACE_Y+.01)*k;}
+    if(az<=7){const t=(lz+7)/14;
+      deckY=.62+Math.sin(t*Math.PI)*1.28+.15+.01;}
+    else{const k=(az-7)/3.2; /* approach ramp down to road */
+      deckY=(.62+.15+.01)*(1-k)+(ROAD_SURFACE_Y+.01)*k;}
     if(deckY>y)y=deckY;
   }
   return y;
@@ -1362,7 +1412,7 @@ function isClearGround(x,z,margin){
      so a tree canopy / grass tuft of that radius cannot cover it */
   const m=(margin==null?4.4:margin);
   if(z>25.2-m&&z<38.8+m)return false;                   // river + banks
-  if(Math.hypot(x+58,z-64)<20.5+m)return false;         // lake + shore
+  if(Math.hypot(x+58,z-64)<19.5+m)return false;         // lake + shore
   if(x>22-m&&x<60+m&&z>54-m&&z<82+m)return false;       // pasture
   if(x>-82-m&&x<-46+m&&z>-18-m&&z<24+m)return false;    // west farm fields
   if(x>-46-m&&x<-22+m&&z>40-m&&z<56+m)return false;     // south farm field
@@ -1392,6 +1442,38 @@ function isClearGround(x,z,margin){
       if(layoutPointBoxDist(x,z,o)<m)return false;
   }
   return true;
+}
+/* Animals/pets: targets and steps stay off roads, river, lake and
+   building footprints (ducks belong on the lake). */
+function animalPointClear(x,z,species){
+  if(species==="duck")return Math.hypot(x+58,z-64)<14.5;
+  if(z>24.4&&z<39.6)return false;                    // river + banks
+  if(Math.hypot(x+58,z-64)<20.5)return false;        // lake + shore
+  if(x>-56.5&&x<-49.5&&z>35&&z<55)return false;      // stream channel
+  for(const r of VISUAL_ROADS)
+    if(layoutSegDist(x,z,r[0],r[1],r[2],r[3])<r[4]+.7)return false;
+  const ringQ=Math.hypot(x/82,z/62);
+  if(Math.abs(ringQ-1)*62<6.4)return false;           // ring road
+  if(HOUSE_PLOTS.some(hp=>Math.hypot(x-hp[0],z-hp[1])<3.4))return false;
+  if(typeof LAYOUT_OBJECTS!=="undefined"){
+    for(const o of LAYOUT_OBJECTS){
+      if(o[0].indexOf("Sign:")===0)continue;
+      if(layoutPointBoxDist(x,z,o)<1.05)return false;
+    }
+  }
+  return true;
+}
+function safeAnimalPoint(x,z,species,hx,hz){
+  if(animalPointClear(x,z,species))return [x,z];
+  const cx=hx==null?x:hx,cz=hz==null?z:hz;
+  for(let r=1.5;r<=13;r+=1.5){
+    for(let i=0;i<12;i++){
+      const a=i/12*Math.PI*2+r;
+      const px=cx+Math.cos(a)*r,pz=cz+Math.sin(a)*r*.85;
+      if(animalPointClear(px,pz,species))return [px,pz];
+    }
+  }
+  return animalPointClear(cx,cz,species)?[cx,cz]:[x,z];
 }
 /* ===== Reel techniques (techniques only, no copied content) =====
    1 Perlin-noise terrain  2 Spline roads  3 Two-bone IK rider
@@ -1687,7 +1769,7 @@ function buildExpansion(){
   splineRoadRibbon(scene,[[-78,14],[-42,14],[0,14],[40,14],[80,14]],7.2,0x000000,.305);
   roadStrip(48,-62,48,-33,4.6,avenueMat,.032,"main"); // NS road ends at Riverside; market reached via avenue
   roadStrip(-42,-54,-42,14,4.05,avenueMat,.032,"main");
-  bridgeAt(48,32,0);bridgeAt(-71,32,.5);bridgeAt(72.5,32,0);bridgeAt(75.8,32,.33);
+  bridgeAt(48,32,0);bridgeAt(74.7,32,.16,9.2); /* one wide deck for utility+industry crossings, no twin slabs */
   zebraCrossing(55,14,Math.PI/2,6.9); /* Market Street crossing */
   zebraCrossing(-6,14,Math.PI/2,6.9); /* school route crossing */
   zebraCrossing(-42,-41,0,6.2); /* college/school road crossing */
@@ -1765,9 +1847,9 @@ function buildExpansion(){
   footpath(-49,21,-64,20,1.8);footpath(-24,40,-34,42,1.8);
   /* Lake (south-west) with boats and reeds */
   districtSign(-38,56,"Lake");
-  const lakeSand=new THREE.Mesh(new THREE.CircleGeometry(21.5,40),texMat("sand",0xffffff,10,10));
+  const lakeSand=new THREE.Mesh(new THREE.CircleGeometry(20.5,40),texMat("sand",0xffffff,10,10));
   lakeSand.rotation.x=-Math.PI/2;lakeSand.position.set(-58,.06,64);lakeSand.renderOrder=3;lakeSand.receiveShadow=true;scene.add(lakeSand);
-  const lake=new THREE.Mesh(new THREE.CylinderGeometry(20,20,.65,44),
+  const lake=new THREE.Mesh(new THREE.CylinderGeometry(19,19,.65,44),
     new THREE.MeshBasicMaterial({color:0x0099ff,fog:false})); // thick raised blue disc
   lake.position.set(-58,.42,64);lake.renderOrder=18;lake.frustumCulled=false;scene.add(lake);
   specials.lake=lake;
@@ -1780,7 +1862,7 @@ function buildExpansion(){
   [[-1,0],[1,0],[-1,6],[1,6]].forEach(p=>cyl(dock,.09,.11,1,0x6b4423,p[0],.2,p[1],7));
   benchAt(scene,-44,50,2.4);
   for(let i=0;i<42;i++){
-    const a=rand(0,6.28),r=rand(18.8,20.4);
+    const a=rand(0,6.28),r=rand(17.8,19.4);
     const reed=cyl(scene,.035,.06,rand(.7,1.2),0x4c8a3a,
       -58+Math.cos(a)*r,.7,64+Math.sin(a)*r,5);
     reed.castShadow=false;
@@ -2048,7 +2130,7 @@ function buildStageDistricts(){
   const seg1=roadStrip(78,14,132,-14,5.6,avenueMat,.034,"highway");hw.add(seg1);
   splineRoadRibbon(hw,[[78,14],[104,0],[132,-14]],10.3,0x000000,.305);
   const seg2=roadStrip(132,-14,155,-14,4.6,avenueMat,.034,"main");hw.add(seg2); // joins City street, clear of shops
-  const br=bridgeAt(104,0,2.06) /* deck aligned with highway direction */;hw.add(br);
+  /* East highway never crosses the river: no bridge deck on grass */
   /* city street grid */
   [[128,-35,182,-35],[155,-70,155,-4],[136,-58,174,-58],[136,-14,174,-14],[128,0,182,0]].forEach(r=>{
     const s=roadStrip(r[0],r[1],r[2],r[3],4.6,avenueMat,.033,"street");city.add(s);
@@ -2093,7 +2175,7 @@ function buildStageDistricts(){
   const tseg1=roadStrip(-78,14,-128,38,5.6,avenueMat,.034,"highway");thw.add(tseg1);
   splineRoadRibbon(thw,[[-78,14],[-104,27],[-128,38]],10.3,0x000000,.305);
   const tseg2=roadStrip(-128,38,-134,55,4.6,avenueMat,.034,"main");thw.add(tseg2); // joins Twin street, clear of towers
-  const tbr=bridgeAt(-104,27,-.85);thw.add(tbr);
+  const tbr=bridgeAt(-115.5,32,-1.12);thw.add(tbr); /* exact river crossing of West highway */
   [[-182,55,-128,55],[-155,28,-155,84],[-176,76,-134,76]].forEach(r=>{
     const s=roadStrip(r[0],r[1],r[2],r[3],4.6,avenueMat,.033,"street");twin.add(s);
   });
@@ -2380,7 +2462,7 @@ function buildWorld(){
     sf.rotation.x=-Math.PI/2;sf.position.set(-53,.26,39.5+i*2.2);
     sf.renderOrder=13;scene.add(sf);}
   districtSign(-20,24,"River");districtSign(-56,40,"Stream");
-  districtSign(-42,26,"Waterfall");districtSign(14,26.4,"Bridge");
+  districtSign(-42,26,"Waterfall");districtSign(9,40.5,"Bridge");
   for(let i=0;i<46;i++){
     const sx=rand(-190,190),sz=32+(i%2?5.4:-5.4)+rand(-.5,.5);
     const st=ball(scene,rand(.28,.7),texMat("rock",0xffffff,1,1),sx,.16,sz);
@@ -2898,8 +2980,8 @@ function routePoint(route,dist,lane){
 function buildVehicleMesh(type,color){
   const g=new THREE.Group();g.rotation.order="YXZ";const wheels=[];
   function wheel(x,z,r){
-    const w=cyl(g,r,r,.24,0x1f2430,x,r,z,13);w.rotation.z=Math.PI/2;
-    const hub=cyl(g,r*.45,r*.45,.27,0xcbd5e1,x,r,z,10);hub.rotation.z=Math.PI/2;
+    const w=cyl(g,r,r,.36,0x11151d,x,r,z,14);w.rotation.z=Math.PI/2;
+    const hub=cyl(g,r*.48,r*.48,.4,0xe2e8f0,x,r,z,10);hub.rotation.z=Math.PI/2;
     wheels.push(w);return w;
   }
   if(type==="bicycle"||type==="bike"){
@@ -2925,28 +3007,30 @@ function buildVehicleMesh(type,color){
   }else{
     const dims={car:[1.8,.62,3.9],truck:[2.1,.8,5.6],bus:[2.2,1.5,6.4],
       tractor:[1.9,.85,3.4],ambulance:[1.95,.95,4.4],police:[1.85,.62,4]}[type]||[1.8,.62,3.9];
-    box(g,dims[0],dims[1],dims[2],color,0,.62,0);
-    if(type==="truck")box(g,2.05,1.7,3.4,0xf1f5f9,0,1.55,-1);
-    else if(type==="bus"){box(g,2.15,1.25,6.2,color,0,1.65,0);
-      for(let i=0;i<5;i++)box(g,2.2,.62,.85,windowMat,0,1.9,-2.4+i*1.2);}
-    else if(type==="ambulance"){box(g,1.9,1.35,3.1,0xffffff,0,1.55,-.5);
+    box(g,dims[0]-.34,.3,dims[2]-.5,0x222831,0,.42,0); /* dark chassis between wheels */
+    box(g,dims[0],dims[1],dims[2],color,0,.82,0);
+    if(type==="truck")box(g,2.05,1.7,3.4,0xf1f5f9,0,1.72,-1);
+    else if(type==="bus"){box(g,2.15,1.25,6.2,color,0,1.82,0);
+      for(let i=0;i<5;i++)box(g,2.2,.62,.85,windowMat,0,2.07,-2.4+i*1.2);}
+    else if(type==="ambulance"){box(g,1.9,1.35,3.1,0xffffff,0,1.72,-.5);
       box(g,.2,.78,.08,0xd90429,.99,1.6,-.5);box(g,.2,.26,.66,0xd90429,.99,1.6,-.5);
-      box(g,.55,.18,.3,0x38bdf8,0,2.42,.75);}
-    else if(type==="tractor"){box(g,1.5,1.35,1.5,0x2f5233,0,1.6,-.7);
-      box(g,1.45,.75,1.6,color,0,1.05,.85);}
-    else{box(g,dims[0]*.86,.62,dims[2]*.48,windowMat,0,1.22,-.12);
-      box(g,dims[0]*.9,.16,dims[2]*.52,color,0,1.56,-.12);}
-    if(type==="police"){box(g,1.86,.3,4.02,0x1e3a8a,0,.48,0);
-      box(g,.5,.18,.34,0xd90429,-.32,1.78,-.12);
-      box(g,.5,.18,.34,0x2563eb,.32,1.78,-.12);}
-    const wr=type==="tractor"?.62:.42,wz=dims[2]/2-.75,wx=dims[0]/2-.08;
-    wheel(-wx,wz,wr*.82);wheel(wx,wz,wr*.82);
-    wheel(-wx,-wz,type==="tractor"?.68:wr);wheel(wx,-wz,type==="tractor"?.68:wr);
-    ball(g,.13,lampMat,-dims[0]/2+.28,.68,dims[2]/2+.02).castShadow=false;
-    ball(g,.13,lampMat,dims[0]/2-.28,.68,dims[2]/2+.02).castShadow=false;
+      box(g,.55,.18,.3,0x38bdf8,0,2.59,.75);}
+    else if(type==="tractor"){box(g,1.5,1.35,1.5,0x2f5233,0,1.77,-.7);
+      box(g,1.45,.75,1.6,color,0,1.22,.85);}
+    else{box(g,dims[0]*.86,.62,dims[2]*.48,windowMat,0,1.42,-.12);
+      box(g,dims[0]*.9,.16,dims[2]*.52,color,0,1.76,-.12);}
+    if(type==="police"){box(g,1.86,.3,4.02,0x1e3a8a,0,.66,0);
+      box(g,.5,.18,.34,0xd90429,-.32,1.98,-.12);
+      box(g,.5,.18,.34,0x2563eb,.32,1.98,-.12);}
+    const wr=type==="tractor"?.62:.5,wz=dims[2]/2-.75,wx=dims[0]/2+.1;
+    wheel(-wx,wz,wr*.86);wheel(wx,wz,wr*.86);
+    wheel(-wx,-wz,type==="tractor"?.7:wr);wheel(wx,-wz,type==="tractor"?.7:wr);
+    g.userData.wheelBase=dims[2]-1.5;
+    ball(g,.13,lampMat,-dims[0]/2+.28,.88,dims[2]/2+.02).castShadow=false;
+    ball(g,.13,lampMat,dims[0]/2-.28,.88,dims[2]/2+.02).castShadow=false;
   }
   g.userData.wheels=wheels;g.userData.type=type;
-  g.userData.wheelBase=(type==="bicycle"||type==="bike")?1.44:2.6;
+  if(!g.userData.wheelBase)g.userData.wheelBase=1.44;
   return g;
 }
 function updateRiderIK(g,pedalAngle){
@@ -3020,20 +3104,20 @@ function updateVehicles(dt){
 }
 const ANIMAL_DEFS=[
   ["cow",38,68,7],["cow",44,72,3],["goat",46,70,8],["sheep",44,66,7],
-  ["chicken",-52,16,7],["chicken",40,62,6],["dog",-12,4,5],["dog",68,-42,4],
-  ["horse",36,72,4],["duck",-58,64,10],["rabbit",-66,-26,6],["rabbit",-34,52,5],
-  ["deer",-74,-38,8],["fox",-66,-46,3],
-  ["cat",-16,10,3],["cat",2,16,3],["cat",-48,20,2],
-  ["dog",138,-28,4],["rabbit",140,-24,4],["cow",-162,86,4],["goat",-140,86,5]
+  ["chicken",-56,8,7],["chicken",40,62,6],["dog",-9,-6,5],["dog",76,-52,4],
+  ["horse",36,72,4],["duck",-58,64,10],["rabbit",-62,-20,6],["rabbit",-22,50,5],
+  ["deer",-80,-44,8],["fox",-72,-52,3],
+  ["cat",-18,4,3],["cat",-8,4,3],["cat",-44,20,2],
+  ["dog",140,-30,4],["rabbit",132,-24,4],["cow",-158,90,4],["goat",-140,86,5]
 ];
 const ANIMAL_SPEED={cow:1.7,goat:2.2,sheep:1.9,chicken:3,dog:5,cat:4.4,horse:5.6,
   duck:2,rabbit:4.2,deer:4.6,fox:5};
 function animalMesh(species){
   const g=new THREE.Group();
-  const conf={cow:[0xf5f0e6,1.8],goat:[0xd9c7a7,1.3],sheep:[0xf2ede2,1.35],
-    chicken:[0xffffff,.78],dog:[0xb08954,1.05],cat:[0xf2a65a,.92],horse:[0x8a5a33,1.95],
-    duck:[0xf8fafc,.9],rabbit:[0xcbb8a6,.8],deer:[0xa9743f,1.6],
-    fox:[0xe07b39,1.05]}[species];
+  const conf={cow:[0xf5f0e6,1.55],goat:[0xd9c7a7,1.02],sheep:[0xf2ede2,1.08],
+    chicken:[0xffffff,.55],dog:[0xb08954,.72],cat:[0xf2a65a,.52],horse:[0x8a5a33,1.7],
+    duck:[0xf8fafc,.62],rabbit:[0xcbb8a6,.55],deer:[0xa9743f,1.35],
+    fox:[0xe07b39,.72]}[species];
   const col=conf[0],sc=conf[1];
   const body=ball(g,.62*sc,col,0,.78*sc,0);body.scale.set(.84,.8,1.3);
   if(species==="cow"){ball(g,.36,0x8a5a33,.32,.9,.28);ball(g,.28,0x8a5a33,-.34,.74,-.32);
@@ -3101,8 +3185,9 @@ function buildAnimals(){
   ANIMAL_DEFS.forEach(d=>{
     for(let i=0;i<d[3];i++){
       const mesh=animalMesh(d[0]);scene.add(mesh);
+      const sp0=safeAnimalPoint(d[1]+rand(-4,4),d[2]+rand(-3.5,3.5),d[0],d[1],d[2]);
       const a={mesh:mesh,species:d[0],hx:d[1],hz:d[2],
-        x:d[1]+rand(-4,4),z:d[2]+rand(-3.5,3.5),tx:0,tz:0,
+        x:sp0[0],z:sp0[1],tx:0,tz:0,
         wait:rand(0,4),phase:rand(0,6),homeR:d[0]==="duck"?13:9};
       a.tx=a.x;a.tz=a.z;mesh.position.set(a.x,0,a.z);
       mesh.rotation.y=rand(0,6.28);animals3d.push(a);
@@ -3201,14 +3286,8 @@ function updateAnimals(dt){
         }else if(a.hx>24&&a.hx<58&&a.hz>56&&a.hz<80){
           a.tx=clamp(a.tx,27,55);a.tz=clamp(a.tz,59,77);
         }else{
-          let guard=0;
-          while(guard++<12&&typeof LAYOUT_OBJECTS!=="undefined"&&
-            LAYOUT_OBJECTS.some(o=>o[0].indexOf("Sign:")!==0&&
-              layoutPointBoxDist(a.tx,a.tz,o)<1)){
-            const a2=rand(0,6.28),r2=rand(1.5,a.homeR);
-            a.tx=a.hx+Math.cos(a2)*r2;a.tz=a.hz+Math.sin(a2)*r2*.8;
-          }
-          if(a.tz>25&&a.tz<39)a.tz=a.hz; // never into the river
+          const sp=safeAnimalPoint(a.tx,a.tz,a.species,a.hx,a.hz);
+          a.tx=sp[0];a.tz=sp[1];
         }
       }
     }else{
@@ -3217,7 +3296,15 @@ function updateAnimals(dt){
       else{
         const sp=ANIMAL_SPEED[a.species]||2;
         const step=Math.min(d,sp*aMoveDt);
-        a.x+=dx/d*step;a.z+=dz/d*step;moving=1;
+        let nx=a.x+dx/d*step,nz=a.z+dz/d*step;
+        if(!animalPointClear(nx,nz,a.species)){
+          /* slide along the edge, never walk onto road/water/building */
+          const px=-dz/d,pz=dx/d;
+          if(animalPointClear(a.x+px*step,a.z+pz*step,a.species)){nx=a.x+px*step;nz=a.z+pz*step;}
+          else if(animalPointClear(a.x-px*step,a.z-pz*step,a.species)){nx=a.x-px*step;nz=a.z-pz*step;}
+          else{nx=a.x;nz=a.z;a.wait=rand(1.5,4);}
+        }
+        moving=(nx!==a.x||nz!==a.z)?1:0;a.x=nx;a.z=nz;
         const want=Math.atan2(dx,dz);
         a.mesh.rotation.y+=angDiff(want,a.mesh.rotation.y)*Math.min(1,dt*6);
         a.phase+=step*2.4;
@@ -3813,8 +3900,8 @@ const PATH_EDGES=[[2,3],[2,4],[4,5],[3,6],[6,7],[7,8],[8,9],
  [1,49],[1,50],[15,27],[26,15],[28,15],
  [0,55],[0,56],[55,54],[56,53],[10,57],[57,12],[57,13],[0,58],[58,1],[51,52],[51,59],[59,6],[59,7]];
 function pointBlocked(x,z){
-  if(z>26.2&&z<37.8&&Math.abs(x-48)>3.4&&Math.abs(x-71)>3.4&&
-     Math.abs(x+71)>3.4&&Math.abs(x-104)>4&&Math.abs(x+104)>4)return true;
+  if(z>26.2&&z<37.8&&Math.abs(x-6)>2.6&&Math.abs(x-48)>3.6&&
+     Math.abs(x-74.7)>5&&!(x>-126&&x<-105))return true; /* bridges only: wooden x6, dirt x48, utility x74.7, West highway diagonal */
   if(Math.hypot(x+58,z-64)<18.2)return true;
   if(typeof LAYOUT_OBJECTS!=="undefined"){
     for(const o of LAYOUT_OBJECTS){
@@ -7529,7 +7616,7 @@ function buildPets(){
   (S.pets||[]).filter(p=>p.alive).slice(0,14).forEach(p=>{
     const mesh=p.species==="cat"?catMesh(p.id%2?0x9aa5b1:0xf2a65a):
       animalMesh(p.species==="goat"?"goat":"dog");
-    mesh.scale.setScalar(p.species==="dog"?1.15:p.species==="goat"?1.1:1.75);
+    mesh.scale.setScalar(p.species==="dog"?1:p.species==="goat"?.85:1); /* cat was 1.75 = giant on road */
     mesh.position.set(p.x||0,0,p.z||0);scene.add(mesh);
     petMeshes.push({pet:p,mesh:mesh,phase:rand(0,6)});
   });
@@ -7569,12 +7656,25 @@ function updatePets(dt){
   petMeshes.forEach(pm=>{
     const p=pm.pet;if(!p.alive){pm.mesh.visible=false;return;}
     pm.mesh.visible=true; /* pets always visible, even on low quality */
-    if(p.wait>0){p.wait-=moveDt;if(p.wait<=0)petTarget(p);}
+    if(p.wait>0){p.wait-=moveDt;if(p.wait<=0){petTarget(p);
+      if(!/sleeping|eating|vet care/.test(p.doing||"")){
+        const hp=HOUSE_PLOTS[p.homePlot%HOUSE_PLOTS.length];
+        const sp=safeAnimalPoint(p.tx,p.tz,p.species,hp[0]+4,hp[1]+4);
+        p.tx=sp[0];p.tz=sp[1];}}}
     else{
       const dx=p.tx-p.x,dz=p.tz-p.z,d=Math.hypot(dx,dz);
       if(d<.45)p.wait=rand(2.5,7);
       else{const sp=p.species==="cat"?4.2:p.species==="dog"?5:2.4;
-        const step=Math.min(d,sp*moveDt);p.x+=dx/d*step;p.z+=dz/d*step;
+        const step=Math.min(d,sp*moveDt);
+        let nx=p.x+dx/d*step,nz=p.z+dz/d*step;
+        if(!/sleeping|eating|vet care/.test(p.doing||"")&&
+           !animalPointClear(nx,nz,p.species)){
+          const px=-dz/d,pz=dx/d;
+          if(animalPointClear(p.x+px*step,p.z+pz*step,p.species)){nx=p.x+px*step;nz=p.z+pz*step;}
+          else if(animalPointClear(p.x-px*step,p.z-pz*step,p.species)){nx=p.x-px*step;nz=p.z-pz*step;}
+          else{nx=p.x;nz=p.z;p.wait=rand(1.5,4);}
+        }
+        p.x=nx;p.z=nz;
         pm.phase+=step*2.6;
         pm.mesh.rotation.y+=angDiff(Math.atan2(dx,dz),pm.mesh.rotation.y)*Math.min(1,dt*7);}
     }
@@ -8717,7 +8817,7 @@ function animatePerson(a,dt,moving,talking){
     a._head.rotation.z=headZ+(a.sick?.16:0);}
   const lying=a.sleeping&&a.inside==="home"&&!moving;
   if(!lying){
-    a._mesh.position.y=Math.max(0,a._mesh.position.y+bob); /* feet never below ground */
+    a._mesh.position.y=Math.max(state==="swim"?-.55:0,bob); /* absolute bob: feet on ground, never sunk/floating */
     a._mesh.rotation.x=lean;
   }
   const base=scaleOf(a.age);
@@ -8898,7 +8998,7 @@ const LAYOUT_OBJECTS=[
  ["Sign: Dam",88,22,.5,.5],["Sign: Waste",71,64,.5,.5],
  ["Sign: Recycling",104,57.5,.5,.5],["Sign: East Town",131,-27,.5,.5],["Sign: River",-20,24,.5,.5],
  ["Sign: Water Tower",-16,18,.5,.5],["Sign: Well",12,4,.5,.5],
- ["Sign: Bridge",14,26.4,.5,.5],["Sign: Waterfall",-42,26,.5,.5],
+ ["Sign: Bridge",9,40.5,.5,.5],["Sign: Waterfall",-42,26,.5,.5],
  ["Sign: Stream",-56,40,.5,.5],
  ["Sign: West Town",-140,47,.5,.5],
  ["Sign: Collector",228,-112,.5,.5],["Sign: District Hospital",246,-100,.5,.5],
@@ -8964,7 +9064,7 @@ function layoutAudit(){
   if(layoutAuditCache&&layoutAuditCache.stageKey===stageKey&&
      Date.now()-layoutAuditAt<300000)return layoutAuditCache.result;
   const issues=[];
-  const houses=HOUSE_PLOTS.map((p,i)=>["House "+(i+1),p[0],p[1],4.2,4.0]);
+  const houses=HOUSE_PLOTS.map((p,i)=>["House "+(i+1),p[0],p[1],4.2,4.0]); /* porch faces centre; roof eave inside this */
   const all=LAYOUT_OBJECTS.concat(houses);
   const excepted=(a,b)=>LAYOUT_EXCEPTIONS.some(e=>
     (e[0]===a&&e[1]===b)||(e[0]===b&&e[1]===a));
@@ -8987,7 +9087,7 @@ function layoutAudit(){
     const isSign=o[0].indexOf("Sign:")===0;
     LAYOUT_ROADS.forEach(r=>{
       const d=segBoxDist(r[1],r[2],r[3],r[4],o);
-      const need=r[5]/2; /* widened road surface must not overlap any footprint; pale shoulder is sidewalk */
+      const need=r[5]/2; /* footprint clear of road surface; pale shoulder is sidewalk */
       if(d<need)issues.push(o[0]+" on/too close to "+r[0]);
     });
     /* ring road ellipse */
@@ -8995,7 +9095,7 @@ function layoutAudit(){
        o[0]!=="Dam wall"&&o[0]!=="Reservoir"&&o[0]!=="Dam powerhouse")
       issues.push(o[0]+" on river/bank");
     const lakeD=Math.hypot(o[1]+58,o[2]-64);
-    if(lakeD<17.5+LAYOUT_CLEARANCE+Math.max(o[3],o[4])/2)
+    if(lakeD<19+LAYOUT_CLEARANCE+Math.max(o[3],o[4])/2) /* lake disc radius is 19 */
       issues.push(o[0]+" in/too close to lake");
     LAYOUT_FIELDS.forEach(f=>{
       if(o[0]==="Farm barn")return;
@@ -9547,17 +9647,45 @@ let coreLabelEls=null;
 function updateCoreLabels(){
   const host=$("placeLabels"),canvas=$("world");
   if(!host||!canvas||!camera||typeof THREE==="undefined")return;
+  if(document.body.classList.contains("live-mode"))return; /* live overlay has its own text */
   if(!coreLabelEls){coreLabelEls=CORE_LABELS.map(L=>{const d=document.createElement("div");d.className="place-label";d.textContent=L[0];host.appendChild(d);return d;});}
   const w=canvas.clientWidth,h=canvas.clientHeight,placed=[];
+  const cr=canvas.getBoundingClientRect();
+  /* UI safe zones: labels never sit under HUD/buttons/legend/minimap/hint/panel */
+  const safe=[];
+  [document.getElementById("hud"),document.querySelector(".controls"),
+   document.getElementById("minimap"),document.querySelector(".roadlegend"),
+   document.querySelector(".hint"),document.getElementById("placePanel"),
+   document.getElementById("movieSub")].forEach(el=>{
+    if(!el)return;
+    const st=getComputedStyle(el);
+    if(st.display==="none"||st.visibility==="hidden")return;
+    const r=el.getBoundingClientRect();
+    if(r.width<2||r.height<2)return;
+    safe.push([r.left-cr.left-6,r.top-cr.top-6,r.right-cr.left+6,r.bottom-cr.top+6]);
+  });
+  const hits=(rect,list)=>list.some(q=>rect[0]<q[2]&&rect[2]>q[0]&&rect[1]<q[3]&&rect[3]>q[1]);
+  const offsets=[[0,0],[0,-30],[0,36],[-76,-14],[76,-14],[-76,22],[76,22],[0,-58],[0,64]];
   CORE_LABELS.forEach((L,i)=>{
     const el=coreLabelEls[i];
     const stage=mapStageNow();
     if((L[0]==="East Town"&&stage<3)||(L[0]==="West Town"&&stage<4)){el.style.display="none";return;}
     const v=new THREE.Vector3(L[1],L[3],L[2]).project(camera);
-    if(v.z>1||v.x<-1.02||v.x>1.02||v.y<-1.02||v.y>1.02){el.style.display="none";return;}
+    if(v.z>1||v.x<-1.05||v.x>1.05||v.y<-1.05||v.y>1.05){el.style.display="none";return;}
     const x=(v.x*.5+.5)*w,y=(-v.y*.5+.5)*h;
-    if(placed.some(q=>Math.abs(q[0]-x)<118&&Math.abs(q[1]-y)<26)){el.style.display="none";return;}
-    placed.push([x,y]);el.style.display="block";el.style.left=x+"px";el.style.top=y+"px";
+    el.style.display="block";el.style.visibility="hidden";
+    const lw=el.offsetWidth||110,lh=el.offsetHeight||24;
+    let done=false;
+    for(const off of offsets){
+      const cx=x+off[0],cy=y+off[1];
+      const rect=[cx-lw/2,cy-lh,cx+lw/2,cy];
+      if(rect[0]<3||rect[2]>w-3||rect[1]<3||rect[3]>h-3)continue;
+      if(hits(rect,safe)||hits(rect,placed))continue;
+      placed.push(rect);
+      el.style.left=cx+"px";el.style.top=cy+"px";
+      el.style.visibility="visible";done=true;break;
+    }
+    if(!done)el.style.display="none";
   });
 }
 /* ============================ camera ============================ */
@@ -13033,6 +13161,276 @@ window.__civAudit={worldCounters:worldCounters,placeMembership:placeMembership,
   nightFactorAt:nightFactorAt,labelScaleForRadius:labelScaleForRadius};
 
 bootWorld();
+/*LIVE-PRESENTATION-START*/
+/* ================= AI Civilization LIVE presentation =================
+   Stream-ready overlay on top of Movie mode auto-camera.
+   Entry: "Live Show" button, or ?live=1 (OBS/browser source).
+   Options: ?live=1&lang=hi|en|bn|as (fixed language; default rotates
+   Hindi/English/Bengali/Assamese), &liveMins=60&restMins=15 (defaults:
+   1 hour live, 15 minute rest), &voice=0, &music=0.
+   Exit: Esc or L key. The overlay itself has NO buttons.
+   Voice: recorded Hindi samples in live-sample/ + speechSynthesis for
+   other lines/languages. Music: code-generated ambient pad (original,
+   copyright-free), ducked under voice. */
+const LIVE_I18N={
+ en:{name:"English",tts:"en-IN",
+  welcome:"Welcome to AI Civilization Live!",
+  explain:"This is AI Civilization — a living world of AI agents. Every person has a home, a job, a family and a story. The world never stops: village, town, city, country, then space.",
+  like:"Enjoying this AI world? Like, Comment where you are watching from, and Subscribe. Your support makes this world grow bigger.",
+  donation:"Donations will pay for the server and maintenance. The donation account is not active yet — the support option is coming soon. Thank you for your patience.",
+  rest:"Every 1 hour, the live takes a 15-minute rest, then it starts again. The civilization keeps living.",
+  now:"What is happening now",breakIn:"Break in",resting:"Rest break — back soon",
+  backIn:"Live resumes in",population:"Total population",year:"Year"},
+ hi:{name:"हिन्दी",tts:"hi-IN",
+  welcome:"AI Civilization Live में स्वागत है!",
+  explain:"ये AI Civilization है — AI agents की ज़िंदा दुनिया। हर इंसान का घर, काम, परिवार और कहानी है। ये दुनिया कभी नहीं रुकती: गाँव, शहर, देश, फिर अंतरिक्ष।",
+  like:"अगर ये AI दुनिया पसंद आ रही है, तो Like करो, Comment में बताओ आप कहाँ से देख रहे हो, और Subscribe करो। आपके support से ये दुनिया और बड़ी होगी।",
+  donation:"Donation से server और maintenance का खर्चा चलेगा। Donation account अभी active नहीं है — support option जल्द आ रहा है। धैर्य के लिए धन्यवाद।",
+  rest:"हर 1 घंटे बाद live 15 minute रुकेगा, फिर वापस चलेगा। Civilization जीती रहेगी।",
+  now:"अभी क्या हो रहा है",breakIn:"Break शुरू होने में",resting:"Rest break — जल्द वापस आएंगे",
+  backIn:"Live फिर शुरू होगा",population:"कुल जनसंख्या",year:"वर्ष"},
+ bn:{name:"বাংলা",tts:"bn-IN",
+  welcome:"AI Civilization Live-এ স্বাগতম!",
+  explain:"এটি AI Civilization — AI এজেন্টদের জীবন্ত দুনিয়া। প্রতিটি মানুষের বাড়ি, কাজ, পরিবার আর গল্প আছে। এই দুনিয়া কখনো থামে না: গ্রাম, শহর, দেশ, তারপর মহাকাশ।",
+  like:"এই AI দুনিয়া ভালো লাগলে Like করুন, Comment-এ বলুন আপনি কোথা থেকে দেখছেন, আর Subscribe করুন। আপনার support-এ এই দুনিয়া আরও বড় হবে।",
+  donation:"Donation দিয়ে server আর maintenance-এর খরচ চলবে। Donation account এখনো active হয়নি — support option শীঘ্রই আসছে। ধৈর্যের জন্য ধন্যবাদ।",
+  rest:"প্রতি ১ ঘণ্টা পর live ১৫ মিনিট থামবে, তারপর আবার চলবে। Civilization বেঁচে থাকবে।",
+  now:"এখন কী হচ্ছে",breakIn:"Break শুরু হতে বাকি",resting:"Rest break — শীঘ্রই ফিরছি",
+  backIn:"Live আবার শুরু হবে",population:"মোট জনসংখ্যা",year:"বছর"},
+ as:{name:"অসমীয়া",tts:"as-IN",
+  welcome:"AI Civilization Live-লৈ স্বাগতম!",
+  explain:"এইটো AI Civilization — AI agent-সকলৰ জীৱন্ত পৃথিৱী। প্ৰতিজন মানুহৰ ঘৰ, কাম, পৰিয়াল আৰু কাহিনী আছে। এই পৃথিৱী কেতিয়াও নৰয়: গাঁও, চহৰ, দেশ, তাৰ পাছত মহাকাশ।",
+  like:"এই AI পৃথিৱী ভাল লাগিলে Like কৰক, Comment-ত কওক আপুনি ক’ৰ পৰা চাই আছে, আৰু Subscribe কৰক। আপোনাৰ support-ত এই পৃথিৱী আৰু ডাঙৰ হ’ব।",
+  donation:"Donation-ৰে server আৰু maintenance-ৰ খৰচ চলিব। Donation account এতিয়াও active হোৱা নাই — support option সোনকালে আহি আছে। ধৈৰ্যৰ বাবে ধন্যবাদ।",
+  rest:"প্ৰতি ১ ঘণ্টাৰ পাছত live ১৫ মিনিট ৰ’ব, তাৰ পাছত আকৌ চলিব। Civilization জীয়াই থাকিব।",
+  now:"এতিয়া কি হৈ আছে",breakIn:"Break আৰম্ভ হ’বলৈ বাকি",resting:"Rest break — সোনকালে ঘূৰি আহিম",
+  backIn:"Live আকৌ আৰম্ভ হ’ব",population:"মুঠ জনসংখ্যা",year:"বছৰ"}
+};
+const LIVE_LANGS=["hi","en","bn","as"];
+const LIVE_CARDS=["explain","like","explain","donation","rest"];
+let liveMode=false,liveResting=false,liveLangIdx=0,liveCardIdx=0;
+let liveStartedAt=0,liveRestUntil=0,liveTimers=[],liveMusic=null,liveVoiceEl=null;
+let liveFixedLang=null,liveMins=60,liveRestMins=15,liveVoiceOn=true,liveMusicOn=true;
+let liveRestWarned=false,lastLiveCaption="";
+function liveParams(){
+  try{const q=new URLSearchParams(location.search);
+    if(q.get("live")==="1")liveMode="auto";
+    const lg=q.get("lang");if(lg&&LIVE_I18N[lg])liveFixedLang=lg;
+    const lm=parseFloat(q.get("liveMins"));if(isFinite(lm)&&lm>0)liveMins=lm;
+    const rm=parseFloat(q.get("restMins"));if(isFinite(rm)&&rm>0)liveRestMins=rm;
+    if(q.get("voice")==="0")liveVoiceOn=false;
+    if(q.get("music")==="0")liveMusicOn=false;
+  }catch(e){}
+}
+function liveLang(){return liveFixedLang||LIVE_LANGS[liveLangIdx%LIVE_LANGS.length];}
+function liveT(key){const d=LIVE_I18N[liveLang()]||LIVE_I18N.en;return d[key]||LIVE_I18N.en[key]||key;}
+function liveFmtClock(ms){const s=Math.max(0,Math.round(ms/1000));
+  return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
+/* ---- generated copyright-free ambient music (original pad chords) ---- */
+function startLiveMusic(){
+  if(!liveMusicOn||liveMusic)return;
+  try{
+    if(typeof initSound==="function")initSound();
+    if(!audioCtx)return;
+    if(audioCtx.resume)audioCtx.resume();
+    const g=audioCtx.createGain();g.gain.value=0;g.connect(audioCtx.destination);
+    const filt=audioCtx.createBiquadFilter();filt.type="lowpass";filt.frequency.value=900;
+    filt.connect(g);
+    const chords=[[220,261.6,329.6],[174.6,220,261.6],[196,246.9,293.7],[164.8,196,246.9]];
+    let step=0;const oscs=[];
+    for(let i=0;i<3;i++){const o=audioCtx.createOscillator();o.type="triangle";
+      o.frequency.value=chords[0][i];o.detune.value=(i-1)*4;
+      const og=audioCtx.createGain();og.gain.value=.33;
+      o.connect(og);og.connect(filt);o.start();oscs.push(o);}
+    const lfo=audioCtx.createOscillator();lfo.frequency.value=.07;
+    const lfoG=audioCtx.createGain();lfoG.gain.value=260;
+    lfo.connect(lfoG);lfoG.connect(filt.frequency);lfo.start();
+    const iv=setInterval(()=>{if(!liveMusic)return;step=(step+1)%chords.length;
+      oscs.forEach((o,i)=>o.frequency.setTargetAtTime(chords[step][i],
+        audioCtx.currentTime,2.2));},8000);
+    g.gain.setTargetAtTime(.045,audioCtx.currentTime,2);
+    liveMusic={gain:g,oscs:oscs,lfo:lfo,iv:iv};
+  }catch(e){}
+}
+function duckLiveMusic(on){
+  if(liveMusic&&audioCtx)liveMusic.gain.gain.setTargetAtTime(
+    on?.012:.045,audioCtx.currentTime,.4);
+}
+function stopLiveMusic(){
+  if(!liveMusic)return;const m=liveMusic;liveMusic=null;
+  try{clearInterval(m.iv);
+    if(audioCtx)m.gain.gain.setTargetAtTime(0,audioCtx.currentTime,.5);
+    setTimeout(()=>{try{m.oscs.forEach(o=>o.stop());m.lfo.stop();
+      m.gain.disconnect();}catch(e){}},1600);
+  }catch(e){}
+}
+/* ---- voice: recorded Hindi samples first, speechSynthesis otherwise ---- */
+function liveSpeak(key,lang){
+  if(!liveVoiceOn||liveResting&&key!=="rest")return;
+  const lg=lang||liveLang();
+  const sample=(lg==="hi"&&key==="welcome")?"live-sample/narration-sample-hi.mp3":
+    (lg==="hi"&&key==="like")?"live-sample/narration-sample-like-hi.mp3":null;
+  duckLiveMusic(true);
+  const done=()=>duckLiveMusic(false);
+  if(sample){
+    try{
+      if(liveVoiceEl){liveVoiceEl.pause();}
+      liveVoiceEl=new Audio(sample);liveVoiceEl.volume=.95;
+      liveVoiceEl.onended=done;liveVoiceEl.onerror=()=>{liveTTS(key,lg);};
+      const p=liveVoiceEl.play();
+      if(p&&p.catch)p.catch(()=>{liveTTS(key,lg);});
+      return;
+    }catch(e){}
+  }
+  liveTTS(key,lg);
+}
+function liveTTS(key,lg){
+  try{
+    if(!("speechSynthesis" in window)){duckLiveMusic(false);return;}
+    const d=LIVE_I18N[lg]||LIVE_I18N.en;
+    const u=new SpeechSynthesisUtterance(d[key]||key);
+    u.lang=d.tts;u.rate=.95;u.volume=1;
+    const vs=speechSynthesis.getVoices()||[];
+    const v=vs.find(x=>x.lang&&x.lang.toLowerCase().indexOf(d.tts.slice(0,2))===0)||
+      (lg==="as"?vs.find(x=>x.lang&&x.lang.toLowerCase().indexOf("bn")===0):null);
+    if(v)u.voice=v;
+    u.onend=()=>duckLiveMusic(false);u.onerror=()=>duckLiveMusic(false);
+    speechSynthesis.speak(u);
+  }catch(e){duckLiveMusic(false);}
+}
+function stopLiveVoice(){
+  try{if(liveVoiceEl)liveVoiceEl.pause();}catch(e){}
+  try{if("speechSynthesis" in window)speechSynthesis.cancel();}catch(e){}
+  duckLiveMusic(false);
+}
+/* ---- overlay rendering ---- */
+function liveCardText(){
+  const key=LIVE_CARDS[liveCardIdx%LIVE_CARDS.length];
+  return {key:key,text:liveT(key)};
+}
+function renderLiveOverlay(){
+  const top=$("liveTop"),card=$("liveCard"),cap=$("liveCaption"),
+    tick=$("liveTicker"),rest=$("liveRest");
+  if(!top)return;
+  let pop="",yr="",clk="";
+  try{if(typeof civPopulations==="function")
+    pop=civPopulations().grandTotal.toLocaleString();}catch(e){}
+  try{if(typeof yearNow==="function")yr=yearNow();}catch(e){}
+  try{if(typeof clockText==="function")clk=clockText();}catch(e){}
+  const now=Date.now();
+  const breakMs=liveStartedAt+liveMins*60000-now;
+  top.innerHTML="<span class='live-badge'>● LIVE</span> <b>AI Civilization</b>"+
+    (yr?" · "+esc(liveT("year"))+" "+yr:"")+(clk?" · "+esc(clk):"")+
+    (pop?" · "+esc(liveT("population"))+" "+pop:"")+
+    " · <span class='live-lang'>"+esc(LIVE_I18N[liveLang()].name)+"</span>"+
+    (liveResting?"":" · "+esc(liveT("breakIn"))+" "+liveFmtClock(breakMs));
+  const c=liveCardText();
+  card.innerHTML="<div class='live-card-title'>"+
+    (c.key==="like"?"👍 Like · 💬 Comment · 🔔 Subscribe":
+     c.key==="donation"?"❤️ Support":
+     c.key==="rest"?"⏸ 1 hour live · 15 min rest":"🤖 AI Civilization")+
+    "</div><div>"+esc(c.text)+"</div>";
+  const sceneEl=$("movieText");
+  const scene=sceneEl?sceneEl.textContent.trim():"";
+  if(scene&&scene!==lastLiveCaption){lastLiveCaption=scene;}
+  cap.innerHTML="<small>"+esc(liveT("now"))+"</small>"+esc(lastLiveCaption||liveT("welcome"));
+  tick.textContent=liveT("like");
+  if(liveResting){
+    rest.style.display="flex";
+    rest.innerHTML="<div class='live-rest-box'><div class='live-rest-title'>⏸ "+
+      esc(liveT("resting"))+"</div><div>"+esc(liveT("rest"))+"</div>"+
+      "<div class='live-rest-count'>"+esc(liveT("backIn"))+" "+
+      liveFmtClock(liveRestUntil-now)+"</div></div>";
+  }else rest.style.display="none";
+}
+function liveTick(){
+  if(!liveMode)return;
+  const now=Date.now();
+  if(!liveResting){
+    const breakMs=liveStartedAt+liveMins*60000-now;
+    if(breakMs<=60000&&breakMs>0&&!liveRestWarned){
+      liveRestWarned=true;liveSpeak("rest");
+    }
+    if(breakMs<=0){
+      liveResting=true;liveRestUntil=now+liveRestMins*60000;
+      stopLiveVoice();liveSpeak("rest");
+    }
+  }else if(now>=liveRestUntil){
+    liveResting=false;liveStartedAt=now;liveRestWarned=false;
+    liveSpeak("welcome");
+    if(typeof nextMovieScene==="function")try{nextMovieScene(true);}catch(e){}
+  }
+  renderLiveOverlay();
+}
+function liveRotateCard(){
+  if(!liveMode||liveResting)return;
+  liveCardIdx=(liveCardIdx+1)%LIVE_CARDS.length;
+  if(!liveFixedLang)liveLangIdx=(liveLangIdx+1)%LIVE_LANGS.length;
+  const key=LIVE_CARDS[liveCardIdx%LIVE_CARDS.length];
+  if(key==="like"||key==="donation")liveSpeak(key);
+  renderLiveOverlay();
+}
+function startLiveShow(){
+  if(liveMode===true)return;
+  liveMode=true;liveResting=false;liveRestWarned=false;
+  liveStartedAt=Date.now();liveCardIdx=0;
+  document.body.classList.add("live-mode");
+  const ov=$("liveOverlay");if(ov)ov.style.display="block";
+  if(!movieMode){const b=$("btnMovie");if(b)b.click();}
+  startLiveMusic();
+  liveSpeak("welcome","hi");
+  renderLiveOverlay();
+  liveTimers.push(setInterval(liveTick,1000));
+  liveTimers.push(setInterval(liveRotateCard,16000));
+  liveTimers.push(setInterval(()=>{
+    if(liveMode&&!liveResting&&typeof nextMovieScene==="function")
+      try{nextMovieScene(true);}catch(e){}
+  },24000));
+  /* like/donation reminders even if card rotation is paused */
+  liveTimers.push(setInterval(()=>{if(liveMode&&!liveResting)liveSpeak("like");},5*60000));
+  liveTimers.push(setInterval(()=>{if(liveMode&&!liveResting)liveSpeak("donation");},10*60000));
+}
+function stopLiveShow(){
+  if(!liveMode)return;
+  liveMode=false;liveResting=false;
+  liveTimers.forEach(t=>clearInterval(t));liveTimers=[];
+  stopLiveVoice();stopLiveMusic();
+  document.body.classList.remove("live-mode");
+  const ov=$("liveOverlay");if(ov)ov.style.display="none";
+  if(movieMode){const b=$("btnMovie");if(b)b.click();}
+}
+function initLivePresentation(){
+  liveParams();
+  const btn=$("btnLive");
+  if(btn)btn.onclick=()=>{liveMode===true?stopLiveShow():startLiveShow();};
+  document.addEventListener("keydown",e=>{
+    if(e.key==="Escape"&&liveMode===true)stopLiveShow();
+    if((e.key==="l"||e.key==="L")&&!/INPUT|TEXTAREA/.test(
+      (e.target&&e.target.tagName)||""))
+      liveMode===true?stopLiveShow():startLiveShow();
+  });
+  /* browsers block audio before a gesture: resume on first interaction */
+  const resume=()=>{if(liveMode===true){startLiveMusic();
+    if(audioCtx&&audioCtx.resume)audioCtx.resume();}};
+  document.addEventListener("pointerdown",resume);
+  document.addEventListener("keydown",resume);
+  if(liveMode==="auto"){
+    liveMode=false;
+    let tries=0;
+    const iv=setInterval(()=>{
+      tries++;
+      const ready=typeof nextMovieScene==="function"&&
+        typeof aliveAgents==="function"&&aliveAgents().length>0;
+      if(ready||tries>90){clearInterval(iv);startLiveShow();}
+    },1000);
+  }
+}
+initLivePresentation();
+window.LiveShow={start:startLiveShow,stop:stopLiveShow,i18n:LIVE_I18N,
+  state:()=>({live:liveMode===true,resting:liveResting,lang:liveLang(),
+    card:LIVE_CARDS[liveCardIdx%LIVE_CARDS.length],liveMins:liveMins,
+    restMins:liveRestMins})};
+/*LIVE-PRESENTATION-END*/
 </script>
 <nav id="seo-crosslinks" aria-label="More free tools and games" style="max-width:1120px;margin:24px auto;padding:14px 16px;text-align:center;font:14px system-ui,sans-serif;opacity:.92">More free: <a href="https://desihasidaily.github.io/">GOD AI</a> · <a href="https://desihasidaily.github.io/jyotirai/">JyotirAI</a> · <a href="https://desihasidaily.github.io/apk-test/">APK Test Lab</a> · <a href="https://desihasidaily.github.io/ai-civilization/">AI Civilization</a> · <a href="https://desihasidaily.github.io/mew-live/">MEW LIVE</a> · <a href="https://desihasidaily.github.io/auto-race-3d/">Auto Rickshaw Race 3D</a> · <a href="https://desihasidaily.github.io/hole-city/">City Gobble 3D</a></nav>
 </body>
