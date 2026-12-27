@@ -224,7 +224,7 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
       <button id="btnQuality" type="button">Quality: Auto</button>
     </div>
     <canvas id="minimap" width="296" height="232" title="World map - tap a place to go there"></canvas>
-    <div class="roadlegend" aria-label="Road and water legend"><b>Roads · Water v6</b><br><i class="lg-highway"></i>Highway<br><i class="lg-main"></i>Main road<br><i class="lg-street"></i>Small street<br><i class="lg-dirt"></i>Dirt road<br><i class="lg-foot"></i>Footpath<br>💧 River · Lake · Dam<br>🚰 Water Tower · Well · Taps<br>🐄🐐 Pasture · 🐶🐱 Village · 🐦🐟</div>
+    <div class="roadlegend" aria-label="Road and water legend"><b>Roads · Water v7</b><br><i class="lg-highway"></i>Highway<br><i class="lg-main"></i>Main road<br><i class="lg-street"></i>Small street<br><i class="lg-dirt"></i>Dirt road<br><i class="lg-foot"></i>Footpath<br>💧 River · Lake · Dam<br>🚰 Water Tower · Well · Taps<br>🐄🐐 Pasture · 🐶🐱 Village · 🐦🐟</div>
     <div class="hint">Drag = rotate · Pinch / scroll = zoom (sound gets louder when you zoom in) · Tap a person = follow · Tap a building/place = live details · Tap the map = go there</div>
     <div class="placepanel" id="placePanel"><button class="close" id="placeClose" type="button" aria-label="Close place details">×</button><div id="placeBody"></div></div>
     <div class="subtitle" id="movieSub"><small id="movieClock"></small><span id="movieText"></span></div>
@@ -1103,12 +1103,15 @@ function buildHouse(level,seed){
   const wallMat=level===0?texMat("wood",0xc9a06c,2,1):
     level===1?texMat("brick",wall,2,1):texMat("plaster",wall,2,1);
   const hs=.92+(seed%5)*.07;g.scale.set(hs,1.42,hs); /* tall walls/windows, not flat roofs */
+  box(g,4.25,.62,3.85,texMat("concrete",0xd8d2c4,2,1),0,.05,0); /* solid foundation skirt into ground */
   box(g,3.9,.22,3.5,texMat("concrete",0xffffff,2,1),0,.11,0);
   box(g,3.5,2.2,3.1,wallMat,0,1.1,0);
   // porch with pillars and sloped shade roof
+  box(g,2.55,.5,1.3,texMat("concrete",0xd8d2c4,2,1),0,-.02,2.05); /* porch base to ground */
   box(g,2.4,.14,1.15,texMat("wood",0xffffff,2,1),0,.16,2.05);
-  cyl(g,.07,.07,1.55,0x6b4423,-1.05,.85,2.5,7);
-  cyl(g,.07,.07,1.55,0x6b4423,1.05,.85,2.5,7);
+  box(g,1.5,.18,.55,texMat("stone",0xffffff,1,1),0,-.06,2.85); /* step */
+  cyl(g,.09,.09,1.95,0x6b4423,-1.05,.72,2.5,7);
+  cyl(g,.09,.09,1.95,0x6b4423,1.05,.72,2.5,7);
   const porchRoof=box(g,2.7,.1,1.45,texMat("roof",ROOFS[level],2,1),0,1.72,2.15);
   porchRoof.rotation.x=.28;
   box(g,1.1,.08,2.6,texMat("stone",0xffffff,1,2),0,.05,2.7);
@@ -1191,7 +1194,7 @@ function districtSign(x,z,text){
 const ROAD_TYPES={
   highway:{scale:1.62,plus:.95,surface:0x000000,shoulder:0xfff6d8,edge:0xffffff,edgeW:.85,dash:0xffe600,dashW:1.05,dashL:3.6,dashGap:6.2},
   main:{scale:1.36,plus:.65,surface:0x000000,shoulder:0xfff6d8,edge:0xffffff,edgeW:.8,dash:0xffffff,dashW:.95,dashL:3.2,dashGap:5.8},
-  street:{scale:1.18,plus:.35,surface:0x454e59,shoulder:0xb9c0c7,edge:0xffffff,edgeW:.34,dash:0xffffff,dashW:.36,dashL:1.7,dashGap:4.6},
+  street:{scale:1.18,plus:.35,surface:0x0b0d10,shoulder:0xfff6d8,edge:0xffffff,edgeW:.55,dash:0xffffff,dashW:.7,dashL:2.4,dashGap:5},
   dirt:{scale:1.2,plus:.4,surface:0x7a522c,shoulder:0xc9a76a,edge:0x5d3d20,edgeW:.3,dash:0,dashW:0,dashL:0,dashGap:0}
 };
 const roadMatCache={};
@@ -1349,7 +1352,7 @@ const VISUAL_ROADS=[[-78,14,80,14,4.1],[48,-62,48,-33,4.1],[-42,-54,-42,14,3.8],
  [80,56,84,68,2.95],[98,74,114,86,2.85],[72.5,14,72.5,56,2.6],
  [72.5,56,84,68,2.6],[190,-80,220,-104,4.1],[190,70,218,84,4.1],
  [-190,-80,-208,-93,4.1],[-24,10,-49,14,2.5],[48,20,48,52,2.5],
- [-49,21,-64,20,2.5],[-20,44,-43,50,2.5]];
+ [-49,21,-64,20,2.5],[-20,44,-43,50,2.5],[128,0,182,0,3.2]];
 function isClearGround(x,z,margin){
   /* margin = real visual clearance beyond the footprint/road edge,
      so a tree canopy / grass tuft of that radius cannot cover it */
@@ -2043,7 +2046,7 @@ function buildStageDistricts(){
   const seg2=roadStrip(132,-14,155,-14,4.6,avenueMat,.034,"main");hw.add(seg2); // joins City street, clear of shops
   const br=bridgeAt(104,0,2.06) /* deck aligned with highway direction */;hw.add(br);
   /* city street grid */
-  [[128,-35,182,-35],[155,-70,155,-4],[136,-58,174,-58],[136,-14,174,-14]].forEach(r=>{
+  [[128,-35,182,-35],[155,-70,155,-4],[136,-58,174,-58],[136,-14,174,-14],[128,0,182,0]].forEach(r=>{
     const s=roadStrip(r[0],r[1],r[2],r[3],4.6,avenueMat,.033,"street");city.add(s);
   });
   tallBuilding(city,146,-42,.1,8,15,7,0xe2ecff,0x3730a3);
@@ -7551,7 +7554,7 @@ function petTarget(p){
     p.tx=owner.x+rand(-2.4,2.4);p.tz=owner.z+rand(-2.4,2.4);
     p.doing="is following "+owner.name+" around";return;
   }
-  p.tx=hp[0]+rand(-3.4,3.4);p.tz=hp[1]+rand(1.5,4.5);
+  p.tx=hp[0]+(chance(.5)?-1:1)*rand(3.2,4.6);p.tz=hp[1]+rand(2.8,5.2); /* clear of house/porch */
   p.doing=p.species==="goat"?"is grazing near its shed corner":
     "is playing near its pet house";
 }
@@ -8545,7 +8548,7 @@ function animStateFor(a,moving,talking){
   if(nearLake&&a.age>=6&&a.age<40&&!moving&&chance(.002))return "swim";
   if(k==="swim")return "swim";
   if(k==="cycle")return "cycle";
-  if(k==="drive")return "drive";
+  if(k==="drive")return moving?"drive":"stand";
   if(k==="farming")return "hoe";
   if(k==="sweep"||k==="wash")return "sweep";
   if(k==="typing"||k==="writing"||k==="study"||k==="bank")return "type";
@@ -8555,7 +8558,7 @@ function animStateFor(a,moving,talking){
   if(k==="prayer")return "prayer";
   if(k==="exercise")return a.age<13?"skip":"exercise";
   if(k==="queue")return "queue";
-  if(k==="tv"||k==="rest"||k==="eating")return "sit";
+  if(k==="tv"||k==="rest"||k==="eating")return a.inside?"sit":"stand"; /* outdoor rest must not sink into grass */
   if(talking)return (a.mood>78&&chance(.01))?"laugh":"talk";
   if(moving){
     if(a.vehicle==="bicycle"&&a.age>=10&&a.id%3===0)return "cycle";
@@ -8591,7 +8594,7 @@ function animatePerson(a,dt,moving,talking){
     if(cane){armRx=-.55+Math.sin(a.walkPhase)*.18;armRz=-.3;}
     if(skip){armLz=.75;armRz=-.75;}
   }else if(state==="sit"){
-    legLx=-1.35;legRx=-1.35;bob=-.42;squash=.96;
+    legLx=-1.35;legRx=-1.35;bob=a.inside?-.42:0;squash=.96;
     armLx=-.55;armRx=-.55+Math.sin(t*1.4)*.12;headX=.12;
   }else if(state==="wave"){
     armRx=-3.05;armRz=-.8+Math.sin(t*5.2)*1.25*amp;armLx=-.35;
@@ -8680,7 +8683,7 @@ function animatePerson(a,dt,moving,talking){
     armLx=-1.15;armRx=-1.15;lean=.34;bob=Math.sin(pedal*2)*.035;
   }else if(state==="drive"){
     armLx=-1.2+Math.sin(t*1.1)*.1;armRx=-1.2-Math.sin(t*1.1)*.1;
-    armLz=.42;armRz=-.42;legLx=-1.15;legRx=-1.15;bob=-.34;headY=Math.sin(t*.7)*.18;
+    armLz=.42;armRz=-.42;legLx=-1.15;legRx=-1.15;bob=moving?-.34:0;headY=Math.sin(t*.7)*.18;
   }else if(state==="queue"){
     bob=Math.sin(t*1.6)*.025;headY=Math.sin(t*.8)*.28;
     armLx=-.45;armRx=-.75+Math.sin(t*2)*.12;
@@ -8710,7 +8713,7 @@ function animatePerson(a,dt,moving,talking){
     a._head.rotation.z=headZ+(a.sick?.16:0);}
   const lying=a.sleeping&&a.inside==="home"&&!moving;
   if(!lying){
-    a._mesh.position.y+=bob;
+    a._mesh.position.y=Math.max(0,a._mesh.position.y+bob); /* feet never below ground */
     a._mesh.rotation.x=lean;
   }
   const base=scaleOf(a.age);
@@ -8915,8 +8918,8 @@ const LAYOUT_ROADS=[["Main avenue",-78,14,80,14,6.9],
  ["North-south road",48,-62,48,-33,6.9],["Campus road",-42,-54,-42,14,6.2],
  ["City highway A",78,14,132,-14,10.0],["City highway B",132,-14,155,-14,6.9],
  ["Twin highway A",-78,14,-128,38,10.0],["Twin highway B",-128,38,-134,55,6.9],
- ["City street EW",128,-35,182,-35,5.8],["City street NS",155,-70,155,-4,5.8],
- ["City street N",136,-58,174,-58,5.8],["City street S",136,-14,174,-14,5.8],
+ ["City street EW",128,-35,182,-35,5.8],["City street NS",155,-70,155,0,5.8],
+ ["City street N",136,-58,174,-58,5.8],["City street S",136,-14,174,-14,5.8],["City street front",128,0,182,0,5.8],
  ["Twin street EW",-182,55,-128,55,5.8],["Twin street NS",-155,28,-155,84,5.8],
  ["Twin street S",-176,76,-134,76,5.8],["Industry road",71,14,80,40,5.55],
  ["Waste road",80,56,84,68,5.3],["Recycling road",98,74,114,86,5.1],
@@ -10316,6 +10319,7 @@ const SIGN_STYLE={
   "Bridge":["\u{1F309}","#b45309"],"Waterfall":["\u{1F30A}","#0284c7"],
   "Stream":["\u{1F4A7}","#06b6d4"]};
 function districtSign(x,z,text,parent){
+  if(["Village Square","School","Market Street","Hospital","Farm Fields","Lake","River","College Campus","Temple","Village Bank","Pasture","East Town","West Town","River Dam"].indexOf(text)>=0)return null; /* HTML core label already shows it: no duplicate */
   const sp=textSprite(768,144,11.4,2.14);
   const c=sp.userData.canvas,g=c.getContext("2d");
   const style=SIGN_STYLE[text]||["\u25CF","#b45309"];
