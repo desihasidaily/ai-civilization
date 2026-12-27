@@ -107,6 +107,17 @@ h1 .ai{color:var(--cyan)}h1 .civ{color:var(--gold)}
  border:1px solid var(--line);padding:8px 13px;border-radius:999px;font-size:13px}
 .recfilter button.on{border-color:var(--gold);color:var(--gold)}
 #records{max-height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;font-size:13.5px}
+.placepanel{position:absolute;left:10px;top:76px;width:min(348px,86vw);max-height:62%;overflow-y:auto;background:rgba(10,16,36,.92);border:1px solid var(--gold);border-radius:14px;padding:12px 14px;display:none;z-index:5;font-size:13px;line-height:1.5}
+.placepanel h3{font-size:16px;color:var(--gold);padding-right:28px}
+.placepanel .close{position:absolute;right:8px;top:8px;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;font-size:16px}
+.placepanel .status{color:#dbe4ff;margin:5px 0 8px}
+.placepanel .who{display:flex;flex-direction:column;gap:5px}
+.placepanel .person{background:rgba(24,34,67,.85);border:1px solid var(--line);border-radius:9px;padding:6px 9px;text-align:left;color:var(--text);font:inherit;cursor:pointer}
+.placepanel .person small{color:var(--muted);display:block}
+.nowlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
+.nowitem{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;text-align:left;color:var(--text);font:inherit;cursor:pointer;line-height:1.45;font-size:13.5px}
+.nowitem b{color:var(--gold);display:block}
+.nowitem:hover,.placepanel .person:hover{border-color:var(--cyan)}
 footer{text-align:center;color:var(--muted);font-size:12.5px;padding:20px 14px 34px;line-height:1.65;max-width:900px;margin:0 auto}
 a{color:var(--cyan)}
 </style>
@@ -172,13 +183,20 @@ a{color:var(--cyan)}
       <div class="soundrow"><button id="btnSound" type="button" style="border:none;background:none;padding:2px 2px">Sound: Off</button><input id="volSound" type="range" min="0" max="100" value="75" aria-label="Sound volume"></div>
     </div>
     <canvas id="minimap" width="296" height="232" title="World map - tap a place to go there"></canvas>
-    <div class="hint">Drag = rotate · Pinch / scroll = zoom (sound gets louder when you zoom in) · Tap a person = follow · Tap the map = go there</div>
+    <div class="hint">Drag = rotate · Pinch / scroll = zoom (sound gets louder when you zoom in) · Tap a person = follow · Tap a building/place = live details · Tap the map = go there</div>
+    <div class="placepanel" id="placePanel"><button class="close" id="placeClose" type="button" aria-label="Close place details">×</button><div id="placeBody"></div></div>
     <div class="subtitle" id="movieSub"><small id="movieClock"></small><span id="movieText"></span></div>
   </div>
 
   <div class="toolbar">
     <button class="btn gold" id="btnShare" type="button">Share this world</button>
     <span class="role" id="syncStatus" style="align-self:center">Loading your world from server...</span>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <h2>What is happening now</h2>
+    <p class="role" style="margin-bottom:10px">Live details from school, police, farm, market, hospital and other places. Tap any item to go there. You can also tap a building or place in the 3D world.</p>
+    <div class="nowlist" id="nowList"></div>
   </div>
 
   <div class="grid">
@@ -356,6 +374,8 @@ function makeAgent(o){
     friends:{},love:{},memories:[],doing:"waking up in the civilization",
     alive:true,talkUntil:0,talkText:"",partnerId:null,homePlot:irand(0,19),
     adoptedBy:[],beggar:false,homeless:false,inside:null,umbrella:false,
+    hygiene:rand(62,96),bathroomUntil:0,bathroomKind:"",lastBathAt:-9999,
+    activity:"",activityKind:"",placeKey:"",
     lifespan:rand(68,90),walkPhase:rand(0,6),still:0
   },o||{});
 }
@@ -2538,21 +2558,24 @@ function homePos(a){
 function chooseTarget(a){
   const h=hourNow(),age=a.age;
   a.inside=null;a.umbrella=false;
+  if(a.hygiene==null)a.hygiene=rand(62,96);
   let zone=null,doing="";
   const parent=a.parents.map(id=>byId[id]).find(x=>x&&x.alive);
   if(age<3&&parent&&!isSleepTime(a)){
     a.sleeping=false;
     a.tx=parent.x+rand(-1.2,1.2);a.tz=parent.z+rand(-1.2,1.2);
     a.doing=age<1?"is a baby, staying close to "+parent.name:"is toddling after "+parent.name;
-    return;
+    setActivity(a,"homes",a.doing,"family");return;
   }
   if(a.inJail){
     a.sleeping=isSleepTime(a);
     const z=ZONES.jail;a.tx=z.x+rand(-1.2,1.2);a.tz=z.z+rand(-1,1);
-    a.doing=a.sleeping?"is sleeping in jail":"is in jail, serving the court's punishment";return;
+    a.doing=a.sleeping?"is sleeping in jail":"is in jail, serving the court's punishment";
+    setActivity(a,"jail",a.doing,"rest");return;
   }
   if(a.duty&&simNow<a.duty.until){
-    a.sleeping=false;a.tx=a.duty.x;a.tz=a.duty.z;a.doing=a.duty.doing;return;
+    a.sleeping=false;a.tx=a.duty.x;a.tz=a.duty.z;a.doing=a.duty.doing;
+    setActivity(a,nearestPlaceKey(a.duty.x,a.duty.z),a.doing,activityKindFor(a,a.duty.doing));return;
   }
   if(isSleepTime(a)){
     a.sleeping=true;a.inside="home";
@@ -2561,14 +2584,15 @@ function chooseTarget(a){
     a.tx=bed.x;a.tz=bed.z;
     a.doing=isNightShift(a)?"is sleeping in bed at home after night duty":
       "is sleeping in bed at home";
-    return;
+    setActivity(a,"homes",a.doing,"sleep");return;
   }
   a.sleeping=false;
+  if(maybeBathroom(a,h))return;
   if(a.beggar&&h>=7&&h<20){
     const spot=pick([[48,10],[55,17],[0,6],[15,18]]);
     a.tx=spot[0]+rand(-1.5,1.5);a.tz=spot[1]+rand(-1.5,1.5);
     a.doing="is asking for help with dignity; neighbours bring food";
-    return;
+    setActivity(a,"market",a.doing,"help");return;
   }
   if(typeof isRaining==="function"&&isRaining()&&a.injuredUntil<=simNow){
     const childPlay=age>=5&&age<13&&chance(.22);
@@ -2579,6 +2603,7 @@ function chooseTarget(a){
       const pos=homeInsidePos(a,spot);a.tx=pos.x;a.tz=pos.z;
       a.doing="is inside home, safe from the rain";
       if(chance(.3))a.thought="Rain is falling. Home feels warm and safe.";
+      setActivity(a,"homes",spot==="kitchen"?"is cooking warm food inside while rain falls outside":"is watching TV inside while rain falls outside",spot==="kitchen"?"cooking":"tv");
       return;
     }else{
       a.umbrella=true;
@@ -2619,6 +2644,11 @@ function chooseTarget(a){
     else if(a.homePlot>=32&&chance(.55)&&["Shopkeeper","Trader","Teacher","Doctor","Nurse","Office Worker","Coder","Builder"].indexOf(a.job)>=0)
       zone=a.job==="Teacher"?"cityschool":a.job==="Doctor"||a.job==="Nurse"?"cityhospital":"cityshops";
     if(a.job==="Police Officer")zone=pick(["police","square","market","police"]);
+    if(a.job==="Farmer"&&chance(.18))zone="pasture";
+    if(a.job==="Gardener"&&chance(.25))zone=pick(["pasture","lake","square"]);
+    if(a.job==="Fisher"&&chance(.45))zone="lake";
+    if(a.job==="Electrician")zone="power";
+    if(a.job==="Plumber")zone="watertower";
     if(a.job==="Soldier")zone=pick(["army","army","square","river"]);
     if(a.job==="Judge")zone=pick(["court","court","hall"]);
     if(a.job==="Shopkeeper")zone="shops";
@@ -2632,21 +2662,33 @@ function chooseTarget(a){
   }
   if(zone==="homes"&&typeof homeInsidePos==="function"){
     a.inside="home";
-    const spot=h>=6&&h<7.5?(chance(.5)?"bath":"kitchen"):
-      h>=20?"kitchen":h>=13&&h<14?"kitchen":"sofa";
-    const pos=homeInsidePos(a,spot);a.tx=pos.x;a.tz=pos.z;
-    a.doing=spot==="bath"?"is washing at home":
-      spot==="kitchen"?(h>=20?"is cooking and eating dinner with family at home":
-        "is eating at home"):"is resting on the sofa and watching TV at home";
+    const homeActs=h>=6&&h<7.5?[["kitchen","is cooking breakfast in the kitchen","cooking"],
+        ["dining","is eating breakfast with family at the dining table","eating"],
+        ["desk","is getting ready and packing a bag at home","study"]]:
+      h>=13&&h<14?[["dining","is eating lunch with family at the dining table","eating"],
+        ["kitchen","is serving lunch from the kitchen","cooking"]]:
+      h>=20?[["kitchen","is cooking dinner in the kitchen","cooking"],
+        ["dining","is eating dinner with family and talking about the day","eating"],
+        ["sofa","is watching TV with family in the living room","tv"],
+        ["desk","is studying at the desk at home","study"]]:
+      [["sofa","is resting on the sofa and watching TV at home","tv"],
+       ["desk","is reading and studying at the desk at home","study"],
+       ["wash","is washing clothes and hanging them to dry","wash"],
+       ["sweep","is sweeping the home and keeping it clean","sweep"],
+       ["kitchen","is cooking food in the kitchen","cooking"]];
+    const act=pick(homeActs),pos=homeInsidePos(a,act[0]);
+    a.tx=pos.x;a.tz=pos.z;a.doing=act[1];
+    setActivity(a,"homes",act[1],act[2]);
     return;
   }
   if(["school","college","clinic","shops","police","hall","cityschool","cityhospital","cityshops","twinschool","twinshops"].indexOf(zone)>=0)
     a.inside=zone;
   const z=ZONES[zone]||ZONES.square;
-  a.tx=z.x+rand(-4.5,4.5);a.tz=z.z+rand(-3.5,3.5);
-  if(a.job==="Fisher"&&zone==="river")a.tz=26.2;
+  const spot=activitySpot(a,zone,doing);
+  a.tx=spot.x;a.tz=spot.z;
   a.tz=clamp(a.tz,-95,105);a.tx=clamp(a.tx,-205,205);
-  a.doing=doing;
+  a.doing=spot.doing||doing;
+  setActivity(a,zone,a.doing,spot.kind||activityKindFor(a,a.doing));
 }
 function updatePeople(dt){
   const moveDt=dt*moveScale();
@@ -2730,6 +2772,35 @@ function updatePeople(dt){
     a._legL.rotation.x=swing;a._legR.rotation.x=-swing;
     a._armL.rotation.x=-swing*.85;a._armR.rotation.x=swing*.85;
     if(talking){a._armR.rotation.x=-.7+Math.sin(simNow*7+a.id)*.35;}
+    if(!moving&&!a.sleeping&&a.activityKind){
+      const k=a.activityKind,t=simNow*3+a.id;
+      if(k==="teaching"){a._armR.rotation.x=-1.9+Math.sin(t*1.7)*.45;
+        a._armL.rotation.x=-.5;}
+      else if(k==="writing"||k==="study"||k==="typing"){
+        a._armR.rotation.x=-.95+Math.sin(t*2.6)*.16;a._armL.rotation.x=-.9;
+        if(a._head)a._head.rotation.x=.34;}
+      else if(k==="handraise"){a._armR.rotation.x=-2.9;a._armL.rotation.x=-.7;}
+      else if(k==="fishing"){a._armR.rotation.x=-1.35+Math.sin(t*.7)*.12;
+        a._armL.rotation.x=-1.05;}
+      else if(k==="milking"||k==="feeding"||k==="farming"){
+        a._armL.rotation.x=-1.15+Math.sin(t*2)*.3;
+        a._armR.rotation.x=-1.15-Math.sin(t*2)*.3;
+        if(a._head)a._head.rotation.x=.3;}
+      else if(k==="sweep"||k==="wash"){a._armL.rotation.x=-1+Math.sin(t*2.2)*.4;
+        a._armR.rotation.x=-1-Math.sin(t*2.2)*.4;}
+      else if(k==="cooking"||k==="selling"||k==="care"){
+        a._armR.rotation.x=-1.05+Math.sin(t*2.4)*.28;a._armL.rotation.x=-.85;}
+      else if(k==="prayer"){a._armL.rotation.x=-1.45;a._armR.rotation.x=-1.45;
+        a._armL.rotation.z=.45;a._armR.rotation.z=-.45;
+        if(a._head)a._head.rotation.x=.3;}
+      else if(k==="exercise"){a._armL.rotation.x=-2.4+Math.sin(t*1.8)*.7;
+        a._armR.rotation.x=-2.4-Math.sin(t*1.8)*.7;
+        a._mesh.position.y+=Math.abs(Math.sin(t*1.8))*.12;}
+      else if(k==="patrol"||k==="checking"){a._armR.rotation.x=-.55;
+        a._head.rotation.y=Math.sin(t*.8)*.5;}
+      else if(k==="bath"||k==="toilet"){a._armL.rotation.x=-.35;
+        a._armR.rotation.x=-.35+Math.sin(t*2)*.18;}
+    }
     if(a._reactUntil>simNow){
       if(a._reactType==="celebrate"||a._reactType==="panic"){
         a._armL.rotation.x=-2.7+Math.sin(simNow*9+a.id)*.35;
@@ -3312,12 +3383,13 @@ function rolePerson(job){
 function ensureRoles(){
   const pop=aliveAgents().length;
   const needed=[["Police Officer",pop>45?2:1],["Judge",1],["Soldier",2],
-    ["Electrician",1],["Plumber",1],["Nurse",1],["Mechanic",1],["Driver",1]];
+    ["Electrician",1],["Plumber",1],["Nurse",1],["Mechanic",1],["Driver",1],
+    ["Farmer",2],["Teacher",pop>45?2:1],["Doctor",1],["Shopkeeper",1]];
   needed.forEach(([job,count])=>{
     let have=aliveAgents().filter(a=>a.job===job&&a.age>=18).length;
     while(have<count){
       const cand=aliveAgents().filter(a=>a.age>=21&&a.age<=55&&!isJailed(a)&&
-        ["Guard","Leader","Explorer","Office Worker","Trader","Builder","Farmer"].indexOf(a.job)>=0||
+        ["Guard","Leader","Explorer","Office Worker","Trader","Builder","Artist","Singer","Storyteller","Astronomer","Inventor","Miner","Blacksmith"].indexOf(a.job)>=0||
         (a.age>=21&&a.age<=55&&!isJailed(a)&&!a.employed))
         .sort((x,y)=>y.traits.courage+y.traits.intelligence-x.traits.courage-x.traits.intelligence)[0];
       if(!cand)break;
@@ -3493,6 +3565,7 @@ function isSleepTime(a){
 }
 function routineStatus(a){
   const h=hourNow();
+  if(a.bathroomUntil>simNow)return a.bathroomKind==="bath"?"Taking a bath (privacy screen)":"In the bathroom";
   if(a.inJail)return "In jail";
   if(a.sleeping||isSleepTime(a))return isNightShift(a)?"Sleeping after night duty":"Sleeping";
   if(a.injuredUntil>simNow)return "Resting in hospital";
@@ -3834,7 +3907,7 @@ function ensureEconomy(){
   }
   if(!S.economyStarted){
     S.economyStarted=true;
-    adults.slice(0,3).forEach(a=>{a.employed=false;});
+    adults.filter(a=>["Farmer","Teacher","Doctor","Police Officer","Nurse","Shopkeeper"].indexOf(a.job)<0).slice(0,3).forEach(a=>{a.employed=false;});
     adults.forEach(a=>{
       if(a.job==="Farmer"&&chance(.5))a.vehicle="tractor";
       else if(a.coins>150&&chance(.35))a.vehicle="bicycle";
@@ -4224,6 +4297,12 @@ function tickSim(dt){
     else a.energy=clamp(a.energy-dtYears*150,0,100);
     if(a.energy<18){a.mood=clamp(a.mood-dtYears*26,0,100);
       a.health=clamp(a.health-dtYears*5,0,100);}
+    if(a.hygiene==null)a.hygiene=rand(62,96);
+    if(!(a.bathroomUntil>simNow))a.hygiene=clamp(a.hygiene-dtYears*95,0,100);
+    bathroomTick(a);
+    if(a.hygiene<28){a.mood=clamp(a.mood-dtYears*18,0,100);
+      a.health=clamp(a.health-dtYears*3.5,0,100);
+      if(chance(dtYears*.8))a.thought="I really need a bath and clean clothes.";}
     if(a.inJail&&simNow>=a.jailUntil){
       a.inJail=false;a.jailUntil=0;a.mood=clamp(a.mood+14,0,100);
       remember(a,"I was released from jail. I will live honestly now.");
@@ -4678,7 +4757,9 @@ function homePlotPos(a){
 function homeInsidePos(a,spot){
   const h=homePlotPos(a);
   const local={bed:[-1.05,-.75],bed2:[.95,-.75],kitchen:[1.05,.75],
-    sofa:[-.95,.8],bath:[1.25,-.1],door:[0,2.6]}[spot]||[0,0];
+    sofa:[-.95,.8],bath:[1.3,-.55],toilet:[1.3,.15],door:[0,2.6],
+    dining:[.15,.85],desk:[-1.35,-.1],wash:[2.35,1.5],sweep:[0,.2],
+    queue:[.55,-.1]}[spot]||[0,0];
   const c=Math.cos(h.rot),s=Math.sin(h.rot);
   return {x:h.x+local[0]*c+local[1]*s,z:h.z-local[0]*s+local[1]*c,idx:h.idx};
 }
@@ -4697,7 +4778,21 @@ function furnitureSet(parent,kind){
     box(g,1.5,.65,.18,0x7c3aed,-.95,.72,1.32);
     box(g,1.15,.72,.08,0x111827,-.95,.95,.18);
     box(g,1.0,.58,.04,0x38e1ff,-.95,.95,.13);
-    box(g,.8,.5,1.5,0xe8f4ff,1.35,.28,-.55);
+    box(g,.8,.5,1.5,0xe8f4ff,1.35,.28,-.55); // bath tub
+    box(g,.55,.42,.62,0xffffff,1.3,.24,.28); // toilet (simple, tasteful)
+    box(g,.55,.62,.16,0xe2e8f0,1.3,.62,.58);
+    box(g,.62,.78,.42,0xf8fafc,.72,.4,.62); // sink
+    cyl(g,.035,.035,1.5,0x94a3b8,1.62,.95,-1.15,8); // shower pipe
+    cyl(g,.16,.2,.08,0xcbd5e1,1.5,1.72,-1.05,10); // shower head
+    const screen=box(g,.06,1.55,1.9,0xbfe3f2,.82,.82,-.35); // privacy screen
+    screen.material=screen.material.clone();screen.material.transparent=true;
+    screen.material.opacity=.78;screen.name="bathPrivacy";
+    const steam=new THREE.Group();steam.name="bathSteam";
+    for(let j=0;j<4;j++){const b=ball(steam,.17+j*.05,0xffffff,
+      1.25+((j%2)?.18:-.12),1.05+j*.3,-.55+((j%3)-1)*.16);
+      b.material=b.material.clone();b.material.transparent=true;
+      b.material.opacity=.5;b.castShadow=false;}
+    steam.visible=false;g.add(steam);
     box(g,.08,1.5,2.6,0xf3e2c2,.05,.75,0);
   }else if(kind==="classroom"){
     box(g,3.4,1.5,.12,0x1f5130,0,1.35,-1.7);
@@ -4845,6 +4940,16 @@ function updateInteriorsWeather(dt){
       smoke.position.x=1.15+Math.sin(simNow*.8+i)*.22;
     }else if(smoke)smoke.visible=false;
   });
+  // bath steam only while someone is bathing in that home (privacy screen stays)
+  interiorGroups.forEach(g=>{
+    if(g.userData.kind!=="home")return;
+    const steam=g.getObjectByName("bathSteam");
+    if(!steam)return;
+    const bathing=agents.some(a=>a.alive&&a.bathroomKind==="bath"&&
+      a.bathroomUntil>simNow&&homePlotPos(a).idx===g.userData.idx);
+    steam.visible=bathing&&qualityLevel>0;
+    if(steam.visible)steam.position.y=Math.sin(simNow*2.2+g.userData.idx)*.08;
+  });
 }
 function isRaining(){const w=S&&S.weather?S.weather.type:"";
   return w==="Rain"||w==="Storm";}
@@ -4872,11 +4977,12 @@ function tourStops(){
   const homePerson=alive.find(a=>a.inside==="home")||alive[0];
   if(homePerson){const hp=homePlotPos(homePerson);
     add("home",hp.x,hp.z,20,"Inside a home: "+homePerson.name+" "+homePerson.doing+".");}
-  add("market",55,13.5,40,"At Market Street, traders and shoppers are busy. Honest prices, fresh food, happy faces.");
-  add("school",-6,-24,34,"At school, children are learning, playing and dreaming big.");
-  add("farm",-56,14,46,"In the farm fields, crops grow with sun, rain and hard work.");
-  add("lake",-52,58,48,"By the lake, ducks swim and families walk in the fresh air.");
-  add("clinic",16,-20,32,"At the clinic, doctors and nurses care for the sick.");
+  add("market",55,13.5,40,placeSummary("market"));
+  add("school",-6,-24,34,placeSummary("school"));
+  add("police",26,-13,32,placeSummary("police"));
+  add("farm",-56,14,46,placeSummary("farm"));
+  add("lake",-52,58,48,placeSummary("lake"));
+  add("clinic",16,-20,32,placeSummary("clinic"));
   add("square",0,2,42,"Village Square — the heart of the civilization, where neighbours meet.");
   add("pasture",42,68,48,"In the pasture, cows, goats and horses graze peacefully.");
   add("college",-38,-50,44,"College Campus, where young minds study for a bigger future.");
@@ -4908,6 +5014,354 @@ function nextMovieScene(force){
   const sub=document.getElementById("movieText");
   if(sub)sub.textContent=stop.label;
   return stop;
+}
+
+
+/* ================= place details & micro-activities =================
+   Every place can be tapped: school, police, farm, hospital, market,
+   home and more show live inside + outside details, who is there and
+   what each person is doing. Toilet/bath is tasteful: privacy screen,
+   steam and routine text only, never any body detail. */
+const PLACES={
+  school:{label:"School",x:-6,z:-24,r:15},college:{label:"College Campus",x:-38,z:-50,r:18},
+  police:{label:"Police Station",x:26,z:-13,r:13},clinic:{label:"Clinic / Hospital",x:16,z:-20,r:13},
+  market:{label:"Market Street",x:55,z:13.5,r:17},shops:{label:"Shops",x:15,z:20,r:13},
+  farm:{label:"Farm Fields",x:-56,z:14,r:24},pasture:{label:"Pasture",x:42,z:68,r:22},
+  lake:{label:"Lake",x:-52,z:58,r:24},river:{label:"River",x:6,z:28,r:20},
+  square:{label:"Village Square",x:0,z:2,r:15},hall:{label:"Town Hall",x:10,z:-25,r:13},
+  court:{label:"Court",x:-25,z:-20,r:12},jail:{label:"Jail",x:32,z:2,r:10},
+  army:{label:"Army Base",x:-33,z:19,r:15},library:{label:"Library",x:-16,z:-13,r:11},
+  power:{label:"Power Plant",x:37,z:-22,r:13},watertower:{label:"Water Tower",x:-25,z:22,r:12},
+  graveyard:{label:"Graveyard",x:34,z:20,r:13},playground:{label:"Playground",x:-1,z:-18,r:11},
+  homes:{label:"Homes",x:0,z:-8,r:24},garage:{label:"Garage",x:-14,z:20,r:11},
+  forest:{label:"Forest",x:-72,z:-36,r:24},mountain:{label:"Mountain Path",x:70,z:-66,r:22},
+  newtown:{label:"Riverside Town",x:68,z:-46,r:22},busstop:{label:"Bus Stop",x:8,z:18,r:10},
+  road:{label:"Highway",x:82,z:0,r:18},
+  city:{label:"City District",x:155,z:-35,r:34},cityschool:{label:"City School",x:140,z:-50,r:15},
+  cityhospital:{label:"City Hospital",x:172,z:-50,r:15},cityshops:{label:"City Shops",x:155,z:-17,r:15},
+  citypark:{label:"City Park",x:138,z:-27,r:15},twincity:{label:"Twin City",x:-155,z:55,r:34},
+  twinschool:{label:"Twin City School",x:-170,z:40,r:15},
+  twinshops:{label:"Twin City Shops",x:-150,z:73,r:15},twinpark:{label:"Twin City Park",x:-138,z:42,r:15}
+};
+let selectedPlace=null;
+function setActivity(a,placeKey,text,kind){
+  a.placeKey=placeKey||a.placeKey||"square";
+  a.activity=text||a.doing||"";
+  a.activityKind=kind||activityKindFor(a,a.activity);
+}
+function activityKindFor(a,text){
+  const t=String(text||a.doing||"").toLowerCase();
+  if(/bath/.test(t))return "bath";
+  if(/bathroom|toilet/.test(t))return "toilet";
+  if(/teach/.test(t))return "teaching";
+  if(/study|reading|homework|exam/.test(t))return "study";
+  if(/patrol|guard|checking|investigat/.test(t))return "patrol";
+  if(/fish/.test(t))return "fishing";
+  if(/milk|feed.*animal|chicken/.test(t))return "milking";
+  if(/sow|water.*crop|weed|harvest|field|farm/.test(t))return "farming";
+  if(/cook|serving/.test(t))return "cooking";
+  if(/shop|sell|customer|market|trading/.test(t))return "selling";
+  if(/doctor|nurse|patient|hospital|clinic|care|recover/.test(t))return "care";
+  if(/pray|temple/.test(t))return "prayer";
+  if(/exercise|yoga|sport|playing/.test(t))return "exercise";
+  if(/sweep|clean/.test(t))return "sweep";
+  if(/wash.*cloth|laundry/.test(t))return "wash";
+  if(/tv|sofa/.test(t))return "tv";
+  if(/eat|lunch|dinner|breakfast/.test(t))return "eating";
+  if(/sleep/.test(t))return "sleep";
+  if(/office|desk|court|judge|computer|coding/.test(t))return "typing";
+  return "work";
+}
+function nearestPlaceKey(x,z,maxDist){
+  let best=null,bestD=maxDist||1e9;
+  Object.keys(PLACES).forEach(k=>{const p=PLACES[k];
+    const d=Math.hypot(x-p.x,z-p.z)-p.r*.35;
+    if(d<bestD){bestD=d;best=k;}});
+  return best;
+}
+function placeKeyForLabel(label){
+  const map={School:"school",College:"college",Clinic:"clinic",Shops:"shops",
+    "Police Station":"police","Town Hall":"hall","City School":"cityschool",
+    "City Hospital":"cityhospital","City Shops":"cityshops",
+    "Twin City School":"twinschool","Twin City Shops":"twinshops"};
+  return map[label]||nearestPlaceKey(0,0,1e9)||"square";
+}
+function peopleAtPlace(key){
+  const p=PLACES[key];if(!p)return[];
+  return aliveAgents().filter(a=>{
+    if(key==="homes")return a.inside==="home"||a.placeKey==="homes";
+    if(a.placeKey===key)return true;
+    if(a.inside===key)return true;
+    const d=Math.hypot(a.x-p.x,a.z-p.z);
+    if(a.placeKey&&a.placeKey!==key)return d<=p.r*.55;
+    return d<=p.r;
+  }).sort((x,y)=>(y.age>=18)-(x.age>=18)||y.age-x.age);
+}
+function subjectNow(){
+  const subjects=["Maths","Science","English","Hindi","Social Science","Art","Computer","Sports"];
+  return subjects[Math.floor(dayNow()*3+hourNow())%subjects.length];
+}
+function cropWorkNow(){
+  const c=S&&S.eco?S.eco.cropStage:.4;
+  return c<.18?"sowing seeds in fresh rows":c<.42?"watering young crops":
+    c<.68?"weeding and caring for growing crops":c<.9?
+    "crops are tall; farmers are checking them":"harvesting ripe crops";
+}
+function placeStatus(key,people){
+  const h=hourNow(),n=people.length;
+  const names=people.slice(0,3).map(a=>a.name).join(", ");
+  const activeCase=(S.cases||[]).find(c=>c.stage!=="done");
+  const shops=(S.shops||[]).filter(s=>s.open);
+  const stock=(S.shops||[]).reduce((t,s)=>t+(s.stock||0),0);
+  const patients=people.filter(a=>a.sick||a.injuredUntil>simNow);
+  const students=people.filter(a=>a.age>=6&&a.age<18);
+  const officers=people.filter(a=>a.job==="Police Officer");
+  switch(key){
+    case "school":case "cityschool":case "twinschool":
+      if(h>=8&&h<13)return "Class in session: "+subjectNow()+" lesson. Teacher is at the board, students are listening, writing and raising hands. "+students.length+" students inside.";
+      if(h>=13&&h<14)return "Lunch break: students are eating, sharing food and playing outside.";
+      if(h>=7&&h<8)return "Morning assembly: students are lining up, singing and listening to announcements.";
+      if(h>=14&&h<16)return "Afternoon class and sports: "+subjectNow()+" lesson, then games in the playground.";
+      return "School is quiet now. Classrooms are empty; homework and rest time at home.";
+    case "college":
+      return h>=8&&h<17?"Lectures are running. Professors are teaching, students are taking notes and discussing projects in the campus.":
+        "College campus is calm. A few students are reading and walking in the evening air.";
+    case "police":
+      return (activeCase?"Active case: police are investigating a "+((CRIME_INFO[activeCase.type]||{}).label||"reported")+" case, checking evidence and protecting the victim. ":
+        "No serious case right now. ")+officers.length+" officers here/on duty: patrol in market and square, desk reports at the station, traffic checking on the road.";
+    case "clinic":case "cityhospital":
+      return patients.length?patients.length+" patient(s) resting in beds. Doctor is doing rounds, nurse is giving care and medicine. Ambulance is ready outside.":
+        "No serious patient right now. Doctor and nurse are checking records, cleaning beds and keeping medicine ready.";
+    case "farm":
+      return "Crop stage "+Math.round((S.eco?S.eco.cropStage:.4)*100)+"%: farmers are "+cropWorkNow()+". Tractor and tools are in the field, irrigation water is flowing.";
+    case "market":case "shops":case "cityshops":case "twinshops":
+      return shops.length?shops.length+" shops open, total stock about "+stock+" items. Shopkeepers are at counters, customers are buying food, clothes and daily things.":
+        "Shops are closed for now. Shopkeepers will open in the morning.";
+    case "pasture":{
+      const an=S.eco?S.eco.animals:{};
+      return "Animals grazing peacefully: "+(an.cow||0)+" cows, "+(an.goat||0)+" goats, "+
+        (an.sheep||0)+" sheep, "+(an.horse||0)+" horses. Farmers milk cows and feed chickens here.";}
+    case "lake":return "Ducks are swimming, fish are under the water, boats rest at the dock. People walk, sit and fish from the shore.";
+    case "river":return "River water is flowing. Fisher is casting a net/rod, people wash and fill water carefully at the bank.";
+    case "power":return "Electricity supply "+Math.round(S.power?S.power.level:100)+"%. Engineers check wires and machines; repair team is ready if there is a blackout.";
+    case "watertower":return "Water supply "+Math.round(S.water?S.water.level:100)+"%, quality "+Math.round(S.water?S.water.quality:92)+"%. Plumber checks pipes and the tank level.";
+    case "court":return activeCase?"Court work is going on for a reported case. Judge hears both sides; police bring the case file.":"Court is calm today. Judge is reading files and keeping justice ready.";
+    case "hall":return "Town Hall office work: leader and office workers plan village work, taxes, roads and help for families.";
+    case "square":return S.festival&&simNow<S.festival.until?"Festival in the square: music, lights, food stalls and everyone celebrating together.":
+      "Village Square is the meeting place: neighbours talk, elders sit, children pass through, prayer and evening gathering happen here.";
+    case "homes":return "Inside homes: cooking, eating together, studying, TV, washing clothes, bath and toilet with privacy, then sleep in bed at night.";
+    case "graveyard":return "Quiet and respectful. Families visit graves, place flowers and remember loved ones.";
+    case "playground":return "Children are playing, running and laughing. Elders watch from benches.";
+    case "army":return "Soldiers are on duty: guarding, training and ready to help in flood, fire or disaster.";
+    case "library":return "Reading time: students and elders read books, storyteller shares old stories.";
+    case "garage":return "Mechanic is repairing vehicles, checking tyres and engines.";
+    case "forest":return "Forest is alive with birds and deer. People plant trees and collect only what they need.";
+    case "city":case "twincity":return "City life: tall buildings, school, hospital, shops, park, vehicles on roads and families in homes.";
+    case "citypark":case "twinpark":return "Park time: walking, yoga, children playing and families sitting on benches.";
+    default:return n?n+" people here now: "+names+".":"Quiet right now. People will come here in their routine time.";
+  }
+}
+function placeDetails(key){
+  const p=PLACES[key];if(!p)return null;
+  const people=peopleAtPlace(key);
+  const inside=people.filter(a=>a.inside===key||a.inside==="home"&&key==="homes");
+  const outside=people.filter(a=>inside.indexOf(a)<0);
+  return {key:key,label:p.label,x:p.x,z:p.z,people:people,inside:inside,
+    outside:outside,status:placeStatus(key,people)};
+}
+function placeSummary(key){
+  const d=placeDetails(key);if(!d)return "";
+  return d.label+": "+d.status;
+}
+function openPlace(key,x,z){
+  if(!PLACES[key])return;
+  selectedPlace=key;
+  followId=null;const rel=$("btnRelease");if(rel)rel.style.display="none";
+  freeTarget={x:PLACES[key].x,z:PLACES[key].z};
+  camRadius=key==="homes"?30:Math.max(24,PLACES[key].r*1.7);camPhi=.72;
+  $("placePanel").style.display="block";
+  renderPlacePanel();
+}
+function personRow(a){
+  const role=a.age<16?stageOf(a.age):a.job;
+  const where=a.bathroomUntil>simNow?"inside bathroom (privacy)":
+    a.inside?"inside":"outside";
+  return '<button type="button" class="person" data-person="'+a.id+'"><b>'+
+    esc(a.name)+'</b> · '+esc(role)+' · '+where+'<small>'+
+    esc(a.name+" "+(a.activity||a.doing))+'</small></button>';
+}
+function renderPlacePanel(){
+  if(!selectedPlace)return;
+  const d=placeDetails(selectedPlace);if(!d)return;
+  $("placeBody").innerHTML='<h3>'+esc(d.label)+'</h3>'+
+    '<div class="status">'+esc(d.status)+'</div>'+
+    '<div class="status"><b>Inside ('+d.inside.length+')</b></div><div class="who">'+
+    (d.inside.length?d.inside.slice(0,14).map(personRow).join(""):'<span class="role">Nobody inside right now.</span>')+'</div>'+
+    '<div class="status" style="margin-top:9px"><b>Outside / nearby ('+d.outside.length+')</b></div><div class="who">'+
+    (d.outside.length?d.outside.slice(0,14).map(personRow).join(""):'<span class="role">Nobody outside right now.</span>')+'</div>';
+}
+function nowItems(){
+  const keys=["school","police","farm","market","clinic","square","lake","pasture","power","homes"];
+  if(S.disaster)keys.unshift("square");
+  if(isRaining())keys.unshift("homes");
+  const seen={},items=[];
+  keys.forEach(k=>{
+    if(seen[k])return;seen[k]=1;
+    const d=placeDetails(k);if(!d)return;
+    let text=d.status;
+    if(k==="square"&&S.disaster)text="Disaster "+S.disaster.phase+": rescue teams, police, army and doctors are helping. "+text;
+    if(k==="homes"&&isRaining())text="Rain outside: most people are safe inside homes, some walk with umbrellas. "+text;
+    items.push({key:k,label:d.label,text:text,count:d.people.length});
+  });
+  return items.slice(0,8);
+}
+function renderNowPanel(){
+  const box=$("nowList");if(!box||!S)return;
+  box.innerHTML=nowItems().map(it=>
+    '<button type="button" class="nowitem" data-place="'+it.key+'"><b>'+
+    esc(it.label)+' · '+it.count+' people</b>'+esc(it.text)+'</button>').join("");
+}
+/* Toilet / bath: tasteful, privacy-first. Person goes to the bathroom,
+   door/privacy screen closed, steam for bath, handwash after. */
+function maybeBathroom(a,h){
+  if(a.age<3||a.inJail||a.duty&&simNow<a.duty.until)return false;
+  if(a.bathroomUntil>simNow)return false;
+  const morning=h>=5.8&&h<8.2, evening=h>=18&&h<21.5;
+  const need=(a.hygiene!=null&&a.hygiene<42);
+  const slot=((Math.floor(dayNow())*7+a.id*3)%5)===0;
+  const wantBath=(morning&&slot)||(evening&&chance(.22))||need;
+  const wantToilet=chance(h>=8&&h<17?.025:.07)||(morning&&chance(.22));
+  if(!wantBath&&!wantToilet)return false;
+  const kind=wantBath?"bath":"toilet";
+  // queue if someone from same home is already in the bathroom
+  const busy=agents.some(b=>b!==a&&b.alive&&b.homePlot===a.homePlot&&
+    b.bathroomUntil>simNow);
+  a.inside="home";
+  if(busy){
+    const pos=homeInsidePos(a,"queue");a.tx=pos.x;a.tz=pos.z;
+    a.doing="is waiting outside the bathroom door";
+    setActivity(a,"homes",a.doing,"queue");
+    a.wait=rand(1.6,3.2);
+    return true;
+  }
+  const pos=homeInsidePos(a,kind==="bath"?"bath":"toilet");
+  a.tx=pos.x;a.tz=pos.z;
+  a.bathroomKind=kind;
+  a.bathroomUntil=simNow+(kind==="bath"?rand(7,12):rand(3.5,6));
+  a.wait=kind==="bath"?rand(5,8):rand(2.6,4.2);
+  a.doing=kind==="bath"?"is taking a bath behind the privacy screen":
+    "is in the bathroom";
+  setActivity(a,"homes",a.doing,kind);
+  a.thought=kind==="bath"?"Warm water, clean body, fresh mind.":
+    "Clean hands, healthy life.";
+  // handwash + hygiene restored when the bathroom time ends (checked in tick)
+  a._bathDoneAt=a.bathroomUntil;
+  return true;
+}
+function bathroomTick(a){
+  if(a._bathDoneAt&&simNow>=a._bathDoneAt){
+    a._bathDoneAt=0;a.bathroomKind="";
+    a.hygiene=clamp((a.hygiene||70)+58,0,100);
+    a.mood=clamp(a.mood+5,0,100);
+    a.doing="has washed hands and feels fresh";
+    setActivity(a,"homes",a.doing,"wash");
+  }
+}
+/* Micro-activity spots: teacher at board, students at desks, police
+   patrol/desk, farmer in rows, shopkeeper at counter, doctor at bedside,
+   fishing at shore, milking/feeding in pasture, prayer/exercise in square. */
+function activitySpot(a,zone,doing){
+  const z=ZONES[zone]||ZONES.square,h=hourNow();
+  const slot=a.id%12,row=Math.floor(slot/4),col=slot%4;
+  let x=z.x+rand(-4.5,4.5),zz=z.z+rand(-3.5,3.5),kind=null,text=doing;
+  if(zone==="school"||zone==="cityschool"||zone==="twinschool"||zone==="college"){
+    const bx=zone==="college"?-38:zone==="cityschool"?140:zone==="twinschool"?-170:-6;
+    const bz=zone==="college"?-51:zone==="cityschool"?-53:zone==="twinschool"?37:-27.5;
+    if(a.job==="Teacher"||a.job==="Professor"){
+      x=bx+rand(-1,1);zz=bz+1.2;kind="teaching";
+      text="is teaching "+subjectNow()+" at the board; students are listening";}
+    else if(h>=13&&h<14){x=bx+rand(-6,6);zz=bz+rand(7,11);kind="eating";
+      text="is eating lunch and playing with friends at school";}
+    else{x=bx-2.7+col*1.8;zz=bz+3.4+row*1.7;
+      kind=slot%5===0?"handraise":"writing";
+      text=kind==="handraise"?"is raising a hand to answer the teacher in "+subjectNow()+" class":
+        "is sitting at a desk, writing "+subjectNow()+" notes in class";}
+  }else if(zone==="police"){
+    if(a.job==="Police Officer"){
+      const duty=slot%4;
+      if(duty===0){x=27+rand(-1.4,1.4);zz=-15+rand(-1,1);kind="typing";
+        text="is at the police station desk, writing reports and checking case files";}
+      else if(duty===1){x=pick([0,15,48,55])+rand(-2,2);zz=pick([4,14,13])+rand(-2,2);
+        kind="patrol";text="is on police patrol in the market and square, keeping people safe";}
+      else if(duty===2){x=48+rand(-2,2);zz=14+rand(-2,2);kind="checking";
+        text="is on traffic duty, checking vehicles on the main road";}
+      else{x=-23+rand(-2,2);zz=-19+rand(-2,2);kind="patrol";
+        text="is escorting case papers to the court and guarding the area";}
+    }else{x=z.x+rand(-3,3);zz=z.z+rand(-2,2);kind="checking";
+      text="is at the police station for help/report";}
+  }else if(zone==="farm"){
+    const fields=[[-64,10],[-56,16],[-34,47]];
+    const f=fields[a.id%3];
+    x=f[0]+(slot%6)*1.7;zz=f[1]+Math.floor(slot/6)*2.2;kind="farming";
+    text="is "+cropWorkNow()+" in the farm field (crop "+Math.round((S.eco?S.eco.cropStage:.4)*100)+"%)";
+    if(a.vehicle==="tractor"&&slot%3===0)text="is driving the tractor slowly in the farm field";
+  }else if(zone==="clinic"||zone==="cityhospital"){
+    const bx=zone==="clinic"?16:172,bz=zone==="clinic"?-21:-52;
+    if(a.job==="Doctor"||a.job==="Healer"){x=bx-1.5+(slot%3)*1.5;zz=bz+1.1;kind="care";
+      text="is doing doctor rounds, checking patients beside their beds";}
+    else if(a.job==="Nurse"){x=bx+1.6;zz=bz+rand(-1,1.6);kind="care";
+      text="is nursing patients, giving medicine and care";}
+    else{x=bx-1.5+(slot%3)*1.5;zz=bz;kind="rest";
+      text="is resting in a hospital bed and recovering";}
+  }else if(zone==="shops"||zone==="market"||zone==="cityshops"||zone==="twinshops"){
+    if(a.job==="Police Officer"){x=z.x+rand(-4,4);zz=z.z+rand(-2,2);kind="patrol";
+      text="is on police patrol in the market, watching and keeping people safe";}
+    else if(a.job==="Soldier"){x=z.x+rand(-4,4);zz=z.z+rand(-2,2);kind="patrol";
+      text="is on army guard duty near the market";}
+    else if(a.job==="Shopkeeper"||a.job==="Trader"||a.job==="Baker"||a.job==="Cook"||a.job==="Tailor"){
+      x=z.x+rand(-2.5,2.5);zz=z.z-1.6;kind="selling";
+      text="is at the shop counter, selling things and talking to customers";}
+    else{x=z.x+rand(-5,5);zz=z.z+rand(.5,3.5);kind="selling";
+      text="is shopping, looking at shelves and buying daily things";}
+  }else if(zone==="pasture"){
+    x=42+rand(-9,9);zz=68+rand(-7,7);
+    kind=slot%3===0?"milking":"feeding";
+    text=kind==="milking"?"is milking a cow carefully in the pasture":
+      "is feeding animals and chickens in the pasture";
+  }else if(zone==="lake"||zone==="river"){
+    if(a.job==="Fisher"||slot%3===0){kind="fishing";
+      x=zone==="lake"?-46+rand(-3,3):6+rand(-6,6);
+      zz=zone==="lake"?54+rand(-2,2):26.2;
+      text="is fishing quietly with a rod at the water edge";}
+    else{kind="exercise";text="is walking by the water and enjoying fresh air";}
+  }else if(zone==="square"){
+    if(a.job==="Police Officer"){kind="patrol";x=rand(-6,6);zz=2+rand(-4,4);
+      text="is on police patrol in the village square, talking to neighbours";}
+    else if(h>=6&&h<8){kind="exercise";x=rand(-6,6);zz=2+rand(-4,4);
+      text="is doing morning yoga and exercise in the square";}
+    else if(h>=18&&h<20&&slot%3===0){kind="prayer";x=rand(-4,4);zz=rand(-1,5);
+      text="is praying peacefully in the square with neighbours";}
+    else{kind="work";text=doing;}
+  }else if(zone==="hall"||zone==="court"||zone==="library"){
+    kind=a.job==="Judge"?"typing":"study";
+    text=zone==="court"?"is in court; judge, police and people follow the case with respect":
+      zone==="library"?"is reading books and sharing stories in the library":
+      "is doing office work at a desk in Town Hall";
+    x=z.x+rand(-3.4,3.4);zz=z.z+rand(-2.2,2.2);
+  }else if(zone==="power"||zone==="watertower"){
+    kind="checking";
+    text=zone==="power"?"is checking electricity machines and wires at the power plant":
+      "is checking water tank, pipes and tap supply";
+  }else if(zone==="garage"){
+    kind="checking";text="is repairing a vehicle in the garage";
+  }else if(zone==="playground"){
+    kind="exercise";text="is playing, running and laughing in the playground";
+  }else if(zone==="graveyard"){
+    kind="prayer";text="is visiting a grave quietly with flowers and respect";
+  }else if(zone==="army"){
+    kind="patrol";text="is on army duty, training and guarding the village";
+  }
+  return {x:x,z:zz,doing:text,kind:kind};
 }
 
 /* ============================ UI ============================ */
@@ -5054,7 +5508,8 @@ function renderCard(){
       (a.employed?"salary "+salaryFor(a)+" coins/year":"unemployed, looking for work")+'<br>':"")+
     '<b>Coins:</b> '+Math.round(a.coins)+(a.debt>1?' · loan debt '+Math.round(a.debt):"")+
     (biz?' · owns '+esc(biz.name):"")+(a.vehicle?' · vehicle: '+esc(a.vehicle):"")+'<br>'+
-    '<b>Trust:</b> '+Math.round(a.trust)+'% · <b>Reputation:</b> '+Math.round(a.reputation)+'%<br>'+
+    '<b>Trust:</b> '+Math.round(a.trust)+'% · <b>Reputation:</b> '+Math.round(a.reputation)+
+    '% · <b>Cleanliness:</b> '+Math.round(a.hygiene==null?80:a.hygiene)+'%<br>'+
     '<b>Goal:</b> '+esc(a.goal)+'<br><b>Belief:</b> '+esc(a.belief)+'<br>'+
     '<b>Likes:</b> '+esc(a.likes)+' · <b>Dislikes:</b> '+esc(a.dislikes)+'<br>'+
     (opinionPerson?'<b>Opinion:</b> '+esc(opinionText(a,opinionPerson))+'<br>':"")+
@@ -5216,7 +5671,9 @@ function updateSound(dt){
     const riverNear=Math.max(nearGain(camTarget?camTarget.x:0,32,105),
       nearGain(-58,64,105));
     setGain(ambNodes.river,.16*riverNear*zoomSoft+.012);
-    setGain(ambNodes.rain,raining?.17*zoomSoft+.05:0);
+    const showerNear=agents.some(a=>a.alive&&a.bathroomKind==="bath"&&
+      a.bathroomUntil>simNow&&nearGain(a.x,a.z,42)>.25);
+    setGain(ambNodes.rain,raining?.17*zoomSoft+.05:(showerNear?.07*zoomSoft:0));
     const marketNear=Math.max(nearGain(54,12,85),nearGain(17,18,70));
     const day=hourNow()>=7&&hourNow()<21;
     setGain(ambNodes.market,day?.1*marketNear*zoomSoft:0);
@@ -5406,12 +5863,17 @@ function setupControls(){
       let o=hit.object;
       while(o&&!o.userData.buildingLabel)o=o.parent;
       if(o&&o.userData.buildingLabel){
-        followId=null;freeTarget={x:o.userData.buildingX,z:o.userData.buildingZ};
-        camRadius=24;camPhi=.72;
-        setMovieFocus(o.userData.buildingX,o.userData.buildingZ,
-          o.userData.buildingLabel+" — inside view");
+        openPlace(placeKeyForLabel(o.userData.buildingLabel),
+          o.userData.buildingX,o.userData.buildingZ);
         return;
       }
+    }
+    // tap ground/place: nearest known place opens its live details
+    const ground=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+    const hitP=new THREE.Vector3();
+    if(ray.ray.intersectPlane(ground,hitP)){
+      const key=nearestPlaceKey(hitP.x,hitP.z,26);
+      if(key)openPlace(key,hitP.x,hitP.z);
     }
   }
 }
@@ -5471,6 +5933,7 @@ function setupMinimap(){
     followId=null;$("btnRelease").style.display="none";
     freeTarget={x:clamp(x,-bounds.hw,bounds.hw),z:clamp(z,-bounds.hh,bounds.hh)};
     if(camRadius>78)camRadius=64;
+    const pk=nearestPlaceKey(x,z,34);if(pk)openPlace(pk,x,z);
   });
 }
 
@@ -5532,6 +5995,14 @@ function init(){
   lastHomes=applyUnlocks(false);
   S.started=true;
   renderFeed();renderStats();renderAgents();renderCard();renderRecords();
+  renderNowPanel();
+  $("placeClose").onclick=()=>{selectedPlace=null;$("placePanel").style.display="none";};
+  $("nowList").addEventListener("click",e=>{
+    const btn=e.target.closest("[data-place]");
+    if(btn)openPlace(btn.dataset.place);});
+  $("placeBody").addEventListener("click",e=>{
+    const btn=e.target.closest("[data-person]");
+    if(btn)selectAgent(Number(btn.dataset.person),true);});
   if(agents.length)selectAgent(agents[0].id,false);
   setupControls();
   applyQuality(2);
@@ -5715,8 +6186,9 @@ function init(){
     updateSound(dt);
     renderer.render(scene,camera);
     uiAcc+=dt;listAcc+=dt;saveAcc+=dt;cardAcc+=dt;
-    if(uiAcc>1){uiAcc=0;lastHomes=applyUnlocks(false);renderStats();drawMinimap();}
-    if(cardAcc>2.5){cardAcc=0;renderCard();}
+    if(uiAcc>1){uiAcc=0;lastHomes=applyUnlocks(false);renderStats();drawMinimap();
+      if(selectedPlace)renderPlacePanel();}
+    if(cardAcc>2.5){cardAcc=0;renderCard();renderNowPanel();}
     if(listAcc>4){listAcc=0;renderAgents();}
     if(saveAcc>8){saveAcc=0;serialize();}
   }
