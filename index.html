@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<!-- AI Civilization build roads-v2-2026-12-27: publish/share with ?v=roads2 to bypass iPad cache -->
+<!-- AI Civilization build wideframe-v3-2026-12-27: publish/share with ?v=wide1 to bypass iPad cache -->
 <title>AI Civilization — A Living 3D World, Live Always</title>
 <meta name="description" content="Watch a living 3D civilization grow: people work, marry, raise children and grow old while their village becomes a town and city. Free, live all day.">
 <style>
@@ -224,7 +224,7 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
       <button id="btnQuality" type="button">Quality: Auto</button>
     </div>
     <canvas id="minimap" width="296" height="232" title="World map - tap a place to go there"></canvas>
-    <div class="roadlegend" aria-label="Road types legend"><b>Roads · v2</b><br><i class="lg-highway"></i>Highway<br><i class="lg-main"></i>Main road<br><i class="lg-street"></i>Small street<br><i class="lg-dirt"></i>Dirt road<br><i class="lg-foot"></i>Footpath</div>
+    <div class="roadlegend" aria-label="Road types legend"><b>Roads · v3</b><br><i class="lg-highway"></i>Highway<br><i class="lg-main"></i>Main road<br><i class="lg-street"></i>Small street<br><i class="lg-dirt"></i>Dirt road<br><i class="lg-foot"></i>Footpath</div>
     <div class="hint">Drag = rotate · Pinch / scroll = zoom (sound gets louder when you zoom in) · Tap a person = follow · Tap a building/place = live details · Tap the map = go there</div>
     <div class="placepanel" id="placePanel"><button class="close" id="placeClose" type="button" aria-label="Close place details">×</button><div id="placeBody"></div></div>
     <div class="subtitle" id="movieSub"><small id="movieClock"></small><span id="movieText"></span></div>
@@ -2213,7 +2213,7 @@ function expansionScan(step){
 function buildWorld(){
   scene=new THREE.Scene();
   scene.fog=new THREE.Fog(0xa8d4f0,150,460);
-  camera=new THREE.PerspectiveCamera(50,1,.5,1800);
+  camera=new THREE.PerspectiveCamera(60,1,.5,1800);
   camera.position.set(30,62,38);camera.lookAt(8,2,6);
   const canvas=$("world");
   renderer=new THREE.WebGLRenderer({canvas:canvas,
@@ -9439,15 +9439,15 @@ function fpsTick(dt){
 }
 
 /* ============================ camera ============================ */
-let camTheta=.45,camPhi=1.12,camRadius=66;
+let camTheta=.25,camPhi=1.2,camRadius=144; /* wide home frame: river/farm/lake/pasture + all core places visible, black roads still ~20px+ */
 let camTarget=null,freeTarget=null;
 function finiteOr(v,fallback){return (typeof v==="number"&&isFinite(v))?v:fallback;}
 function sanitizeCamera(){
   camTheta=finiteOr(camTheta,.55)%(Math.PI*2);
-  camPhi=clamp(finiteOr(camPhi,1.12),.30,1.32);
-  camRadius=clamp(finiteOr(camRadius,66),7,Math.max(60,maxCamRadius()));
+  camPhi=clamp(finiteOr(camPhi,1.2),.30,1.32);
+  camRadius=clamp(finiteOr(camRadius,144),7,Math.max(60,maxCamRadius()));
   if(!camTarget||!isFinite(camTarget.x)||!isFinite(camTarget.y)||!isFinite(camTarget.z))
-    camTarget=new THREE.Vector3(8,2,6);
+    camTarget=new THREE.Vector3(0,2,20);
   const b=mapBounds();
   camTarget.x=clamp(camTarget.x,-b.hw,b.hw);
   camTarget.y=clamp(camTarget.y,.5,12);
@@ -9459,9 +9459,9 @@ function sanitizeCamera(){
 function resetView(){
   followId=null;freeTarget=null;
   const rel=$("btnRelease");if(rel)rel.style.display="none";
-  camTheta=.45;camPhi=1.12;camRadius=66;
-  if(camera){camera.fov=50;camera.updateProjectionMatrix();}
-  camTarget=new THREE.Vector3(8,2,6);
+  camTheta=.25;camPhi=1.2;camRadius=144;
+  if(camera){camera.fov=60;camera.updateProjectionMatrix();}
+  camTarget=new THREE.Vector3(0,2,20);
   sanitizeCamera();resizeWorld();
   if(camera)updateCamera(1);
 }
@@ -9474,7 +9474,7 @@ function updateCamera(dt){
   const goal=followOk?
     new THREE.Vector3(followed.x,1.7*scaleOf(followed.age),followed.z):
     freeTarget?new THREE.Vector3(freeTarget.x,2,freeTarget.z):
-    new THREE.Vector3(8,2,6);
+    new THREE.Vector3(0,2,20);
   camTarget.lerp(goal,Math.min(1,Math.max(.02,finiteOr(dt,.016))*3.2));
   sanitizeCamera();
   camera.position.set(
@@ -10426,11 +10426,10 @@ function wholeWorldView(){
   const rel=$("btnRelease");if(rel)rel.style.display="none";
   const stage=mapStageNow();
   const geo=(S.civ&&S.civ.geo)||0;
-  freeTarget=geo>=5?{x:0,z:-20}:geo>=1?{x:0,z:0}:
-    stage>=3?{x:0,z:4}:{x:2,z:2};
-  camTheta=.38;camPhi=1.0; /* framed settlement, mountains only as backdrop */
-  camRadius=geo>=5?300:geo>=1?248:[112,128,152,188][stage-1]||118;
-  if(camera){camera.fov=55;camera.updateProjectionMatrix();}
+  freeTarget=geo>=5?{x:0,z:-20}:geo>=1?{x:0,z:0}:{x:0,z:12};
+  camTheta=.28;camPhi=1.18; /* whole world: core + East/West Town + river/farm/lake/pasture all in frame */
+  camRadius=geo>=5?340:geo>=1?300:[230,250,275,315][stage-1]||230;
+  if(camera){camera.fov=60;camera.updateProjectionMatrix();}
   camTarget=new THREE.Vector3(freeTarget.x,2,freeTarget.z);
   sanitizeCamera();resizeWorld();
   if(camera)updateCamera(1);
@@ -10933,8 +10932,8 @@ function wfScan(){
          hidden until unlock); also hide far/clustered signs */
       const major=["Village Square","Market Street","Hospital","Jail","School","Industry","River Dam","Lake","Farm Fields","Riverside Town","College Campus","Temple","Village Bank","Pasture","East Town","West Town","Highway","Main Road"].indexOf(sp.userData.signText)>=0;
       sp.visible=d<(major?520:120)&&(camRadius<190||major);
-      const sc=clamp(Math.max(d/34,camRadius/46),.85,4.4);
-      sp.scale.set(11.4*sc,2.14*sc,1);
+      const sc=clamp(Math.max(d/40,camRadius/58),.8,3.6);
+      sp.scale.set(10.8*sc,2.02*sc,1);
     });
     if(typeof refreshEventDecor==="function")refreshEventDecor();
   });
