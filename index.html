@@ -173,7 +173,6 @@ a{color:var(--cyan)}
 
   <div class="toolbar">
     <button class="btn gold" id="btnShare" type="button">Share this world</button>
-    <button class="btn" id="btnNew" type="button">Start a new world</button>
   </div>
 
   <div class="grid">
@@ -4649,12 +4648,6 @@ function init(){
         $("btnShare").textContent="Link copied — share it!";
         setTimeout(()=>$("btnShare").textContent="Share this world",2600);
       }catch(e){prompt("Copy this link:",data.url);}
-    }
-  };
-  $("btnNew").onclick=()=>{
-    if(confirm("Start a brand new civilization? The current village and its families will be removed from this device.")){
-      try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem(OLD_SAVE_KEY);localStorage.removeItem(OLDEST_SAVE_KEY);}catch(e){}
-      location.reload();
     }
   };
   window.addEventListener("beforeunload",serialize);
