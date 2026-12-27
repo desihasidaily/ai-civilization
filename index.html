@@ -173,6 +173,7 @@ a{color:var(--cyan)}
 
   <div class="toolbar">
     <button class="btn gold" id="btnShare" type="button">Share this world</button>
+    <span class="role" id="syncStatus" style="align-self:center">Server sync: checking…</span>
   </div>
 
   <div class="grid">
@@ -299,13 +300,21 @@ const JOB_ZONE={Farmer:"farm",Gardener:"farm",Teacher:"school",Doctor:"clinic",H
  Driver:"busstop",Mechanic:"garage",Nurse:"clinic","Office Worker":"hall",
  Electrician:"power",Plumber:"watertower",Professor:"college",Teacher:"school"};
 const TALK={
- greet:["Hello! Good to see you.","Namaste! How is your day?","Hi friend, how are you?","Good day! The village looks lovely."],
- friend:["We should eat together tonight.","You always make me smile.","Remember our walk by the river?","I am lucky to have a friend like you."],
- work:["Work is going well today.","The village is growing, step by step.","I learned something new today.","Let us make tomorrow even better."],
- love:["My heart is happy near you.","You make every day special.","I was hoping to see you today.","Your smile is my favourite sunrise."],
- child:["Look how big you are growing!","Come, let us play near the tree.","Study well and dream big.","I am so proud of you."],
- elder:["In my young days, this was a small village.","Life is short. Be kind to everyone.","I have seen this village grow from nothing.","Family is the real treasure."],
- sick:["I feel weak today.","Please sit with me a while.","The doctor said I will recover.","Thank you for caring for me."]
+ greet:["Hello! Good to see you.","Namaste! How is your day?","Hi friend, how are you?","Good day! The village looks lovely.","Hello, I was just thinking of you.","Nice to meet you on this road."],
+ friend:["We should eat together tonight.","You always make me smile.","Remember our walk by the river?","I am lucky to have a friend like you.","Come home sometime, tea is on me.","Friends like you make life easy."],
+ work:["Work is going well today.","The village is growing, step by step.","I learned something new today.","Let us make tomorrow even better.","Hard work today, peace tonight.","My hands are tired but my heart is happy."],
+ love:["My heart is happy near you.","You make every day special.","I was hoping to see you today.","Your smile is my favourite sunrise.","Walk with me a little while?","Being with you feels like home."],
+ child:["Look how big you are growing!","Come, let us play near the tree.","Study well and dream big.","I am so proud of you.","Did you eat properly today?","Tell me what you learned today."],
+ school:["I finished my homework early today!","Our teacher told a great story.","Let us play after school, okay?","I want to score well in the exam.","School lunch was tasty today.","Can you help me with this lesson?"],
+ elder:["In my young days, this was a small village.","Life is short. Be kind to everyone.","I have seen this village grow from nothing.","Family is the real treasure.","Sit with me, I will tell an old story.","Health and peace, that is real wealth."],
+ sick:["I feel weak today.","Please sit with me a while.","The doctor said I will recover.","Thank you for caring for me.","Rest and warm water, that is my medicine.","I will be strong again soon."],
+ weather:["What lovely weather today!","The sky looks ready to change.","A good day for a walk, is it not?","This season always surprises me.","The air feels fresh this morning."],
+ family:["Family time is the best time.","The children keep the house alive.","We should visit everyone this week.","Home feels warm when all are together.","I am saving coins for the family."],
+ business:["Customers were kind today.","Slowly, the business is growing.","Honest prices bring people back.","I am planning something new for the shop.","Every coin earned with honesty shines."],
+ festival:["The festival lights look beautiful!","Music and sweets, what a day!","Everyone is smiling today.","Let us celebrate together tonight.","This festival brings the village close."],
+ argument:["That was not fair, and you know it.","Please listen to me for once.","I am upset. We must talk properly.","Why did you do that without asking?","I need some space right now."],
+ comfort:["Do not worry, I am with you.","Bad days pass. Stay strong.","You are not alone in this.","Take rest, I will handle it.","Tomorrow will be kinder, believe me."],
+ gossip:["Did you hear the latest news?","People are talking about it everywhere.","Something interesting happened today.","Wait, I have news for you."]
 };
 
 let S=null;                 // saved state
@@ -2332,7 +2341,7 @@ function buildPerson(a){
   // name label + speech bubble
   a._label=textSprite(256,64,2.15,.54);a._label.position.y=2.52;g.add(a._label);
   drawLabel(a);
-  a._bubble=textSprite(320,112,3.05,1.07);a._bubble.position.y=3.25;
+  a._bubble=textSprite(320,112,3.45,1.21);a._bubble.position.y=3.38;
   a._bubble.visible=false;g.add(a._bubble);
   g.position.set(a.x,0,a.z);
   g.rotation.y=a.faceA;
@@ -2433,12 +2442,25 @@ function updatePeople(dt){
   agents.forEach(a=>{
     if(!a.alive)return;
     if(a._stageKey!==stageOf(a.age)+"_"+(a.age>=58?1:0)+"_"+a.job)buildPerson(a);
-    const talking=a.talkUntil>simNow&&!a.sleeping;
-    if(a.sleeping&&a._bubble){
-      if(a._zzzFor!==a.id){drawBubble(a,"Zzz...");a._zzzFor=a.id;}
-      a._bubble.visible=true;
+    const talking=a.talkUntil>simNow&&!a.sleeping&&!!a.talkText;
+    if(a._bubble){
+      if(a.sleeping){
+        if(a._zzzFor!==a.id){drawBubble(a,"Zzz...");a._zzzFor=a.id;}
+        a._bubble.visible=true;
+        if(a._bubble.material)a._bubble.material.opacity=.82;
+      }else if(talking){
+        a._bubble.visible=true;
+        const t0=a._talkStart||simNow,t1=a._talkEnd||a.talkUntil;
+        const fadeIn=clamp((simNow-t0)/.35,0,1);
+        const fadeOut=clamp((t1-simNow)/.7,0,1);
+        if(a._bubble.material)a._bubble.material.opacity=Math.min(fadeIn,fadeOut);
+        const pop=.92+.08*fadeIn;
+        a._bubble.scale.set(3.45*pop,1.21*pop,1);
+      }else{
+        a._bubble.visible=false;
+        if(a.talkText&&a.talkUntil<=simNow)a.talkText="";
+      }
     }
-    if(a._bubble)a._bubble.visible=talking;
     if(a._label)a._label.visible=showNames||a.id===selectedId||a.id===followId;
     if(a._ring)a._ring.visible=a.id===selectedId||a.id===followId;
     if(a._belly){a._belly.visible=a.pregnant>0;
@@ -2603,41 +2625,211 @@ function familyName(id){
   if(S.deadNames&&S.deadNames[id])return S.deadNames[id]+" (passed away)";
   return null;
 }
+/* ---------- visible conversations ----------
+   Speech bubbles above heads, max 3 at once (no lag), 3-5 seconds,
+   fade in/out. Lines are simulation-generated from traits, relationship,
+   memory, job, weather, news, family, business, school, health and
+   festival state - not free-form chat. Talking changes friendship/trust,
+   gossip spreads a known fact, arguments lower the relationship.
+   Romantic talk is consenting adults only; children talk only about
+   school, family, friends and play. */
+const MAX_BUBBLES=3;
+let lastPairTalk={};
+function activeBubbles(){
+  let n=pendingTalks.length;
+  agents.forEach(x=>{if(x.alive&&!x.sleeping&&x.talkText&&x.talkUntil>simNow)n++;});
+  return n;
+}
 function say(a,text,seconds){
-  a.talkText=text;a.talkUntil=simNow+(seconds||5);
-  if(a._bubble)drawBubble(a,text);
+  if(!a||!a.alive||a.sleeping)return false;
+  const already=a.talkUntil>simNow; // speaking now, or reply slot reserved
+  if(!already&&activeBubbles()>=MAX_BUBBLES)return false; // bubble cap: no lag, no clutter
+  const dur=clamp(seconds||4.2,3,5.2);
+  a.talkText=text;a._talkStart=simNow;a._talkEnd=simNow+dur;
+  a.talkUntil=simNow+dur;
+  if(a._bubble){drawBubble(a,text);a._bubble.visible=true;
+    if(a._bubble.material)a._bubble.material.opacity=0;}
+  if(movieMode){const sub=document.getElementById("movieText");
+    if(sub)sub.textContent=a.name+": \u201C"+text+"\u201D";}
+  return true;
+}
+function shortLine(t,max){
+  t=String(t||"").replace(/\s+/g," ").trim();
+  if(t.length<=(max||62))return t;
+  return t.slice(0,(max||62)-1).replace(/\s+\S*$/,"")+"...";
+}
+function knownFact(a){
+  const mem=(a.memories||[]).filter(m=>m&&m.length>12&&m.length<110&&
+    !/I heard from/i.test(m));
+  if(mem.length&&chance(.65))return pick(mem).replace(/^Year \d+:\s*/,"");
+  const feed=(S.feed||[]).filter(f=>f.msg&&f.msg.length>15&&f.msg.length<105&&
+    !/is thinking/.test(f.msg));
+  if(feed.length)return pick(feed).msg;
+  return null;
+}
+function conversationLine(a,b,cat){
+  ensurePersonality(a);ensurePersonality(b);
+  const w=S.weather||{},fest=S.festival&&simNow<S.festival.until;
+  const dyn=[];
+  if(cat==="weather"){
+    dyn.push("It is "+String(w.type||"Sunny").toLowerCase()+" today, about "+
+      Math.round(w.temp||28)+" degrees.");
+    if(w.type==="Rainy")dyn.push("Rain again! The fields will drink well.");
+    if(w.type==="Stormy")dyn.push("Stay safe today, the wind is strong.");
+    dyn.push("This "+seasonNow().toLowerCase()+" air feels good, "+b.name+".");
+  }
+  if(cat==="festival"&&fest)dyn.push(shortLine(S.festival.type,58));
+  if(cat==="work"){
+    dyn.push("As a "+a.job+", today kept me busy, "+b.name+".");
+    dyn.push("My goal is to "+a.goal+". I am working on it.");
+    if(!a.employed)dyn.push("I am still looking for work, "+b.name+".");
+    if(a.coins<25)dyn.push("Coins are low. I must spend carefully.");
+  }
+  if(cat==="business"){
+    const biz=(S.businesses||[]).find(x=>x.id===a.businessId);
+    if(biz)dyn.push("My "+String(biz.name||"business").toLowerCase()+
+      " needs my full attention these days.");
+    dyn.push("Honest work brings customers back, "+b.name+".");
+  }
+  if(cat==="family"){
+    const kids=(a.children||[]).map(id=>byId[id]).filter(x=>x&&x.alive);
+    if(kids.length)dyn.push(kids[0].name+" is growing so fast these days.");
+    const sp=byId[a.spouseId];
+    if(sp&&sp.alive&&sp.id!==b.id)dyn.push(sp.name+" and I are planning for the family.");
+    dyn.push("Family first, "+b.name+". Everything else can wait.");
+  }
+  if(cat==="school"){
+    dyn.push(a.age<18?"I want to "+a.goal+" when I grow up.":
+      "Study well, "+b.name+". Knowledge stays with you.");
+    if(a.enrolledCollege)dyn.push("College lectures are hard but interesting.");
+  }
+  if(cat==="sick"){
+    if(a.sick)dyn.push("I feel weak today, "+b.name+". Rest will help.");
+    if(b.sick)dyn.push("How is your health now, "+b.name+"? Take rest.");
+  }
+  if(cat==="friend"){
+    dyn.push("You are a true friend, "+b.name+".");
+    if(a.likes)dyn.push("One day let us enjoy "+a.likes+" together.");
+  }
+  if(cat==="love"){
+    dyn.push("I was hoping to see you, "+b.name+".");
+    if(a.spouseId===b.id)dyn.push("Thank you for building this life with me.");
+  }
+  if(cat==="argument"){
+    if(a.traits.jealousy>65)dyn.push("I saw you talking there. It hurt me, "+b.name+".");
+    if(a.traits.anger>65)dyn.push("I am angry, "+b.name+". Please listen first.");
+    dyn.push("We need to talk honestly, "+b.name+".");
+  }
+  if(cat==="comfort")dyn.push("Do not worry, "+b.name+". I am with you.");
+  if(cat==="gossip"){
+    const fact=knownFact(a);
+    if(fact)dyn.push(shortLine("Did you hear? "+fact,62));
+  }
+  if(a.traits.kindness>82&&cat!=="argument")
+    dyn.push("If you need any help, just tell me, "+b.name+".");
+  if(a.traits.ambition>82&&cat==="work")
+    dyn.push("I will not stay small forever, "+b.name+".");
+  const pool=dyn.concat(TALK[cat]||TALK.greet);
+  let line=pick(pool);
+  if(line===a._lastLine&&pool.length>1)line=pick(pool);
+  a._lastLine=line;
+  return shortLine(line,62);
+}
+function replyLine(b,a,cat){
+  const replies={
+    greet:["Good to see you too, "+a.name+"!","I am well, thank you. And you?","Hello! What a nice surprise."],
+    friend:["Anytime, my friend.","That makes me happy too.","Let us meet again soon."],
+    work:["Keep it up, "+a.name+".","Our village needs people like you.","Tomorrow will be even better."],
+    love:["You always know what to say.","I feel the same way.","Stay a little longer with me."],
+    child:["Yes! Let us play together!","I studied well today!","Thank you! I will try my best."],
+    school:["Me too! School was fun today.","Let us study together tomorrow.","I hope we both do well."],
+    elder:["Wise words, as always.","We are lucky to hear your stories.","Thank you for guiding us."],
+    sick:["Thank you for caring.","Rest well, we are all with you.","You will recover soon, I believe it."],
+    weather:["Yes, a fine day indeed.","Let us enjoy it while it lasts.","The village looks beautiful today."],
+    family:["Family is everything.","Give my love to everyone at home.","We should all meet soon."],
+    business:["Honest work always wins.","I will visit your shop soon.","Wishing your business good growth."],
+    festival:["What a joyful day!","Let us celebrate together.","The whole village is smiling."],
+    argument:["Please calm down. We can talk properly.","I am sorry. Let us fix this.","Give me a chance to explain."],
+    comfort:["Thank you. That means a lot.","I feel better hearing that.","You are very kind."],
+    gossip:["Really? Tell me more!","I had not heard that yet.","That is big news for the village."]
+  };
+  return shortLine(pick(replies[cat]||replies.greet),62);
 }
 function talkPair(a,b){
+  if(!a.alive||!b.alive||a.sleeping||b.sleeping)return;
   if(a.talkUntil>simNow||b.talkUntil>simNow)return;
+  if(activeBubbles()>MAX_BUBBLES-2)return; // pair uses speaker + reserved reply
+  const pairKey=Math.min(a.id,b.id)+"-"+Math.max(a.id,b.id);
+  if(lastPairTalk[pairKey]&&simNow-lastPairTalk[pairKey]<26)return; // no repeat spam
+  lastPairTalk[pairKey]=simNow;
   a.partnerId=b.id;b.partnerId=a.id;
   const married=a.spouseId===b.id;
   const parentChild=a.parents.indexOf(b.id)>=0||b.parents.indexOf(a.id)>=0;
   const friendScore=(a.friends[b.id]||0);
   ensurePersonality(a);ensurePersonality(b);
-  const canLove=a.sex!==b.sex&&isAdult(a)&&isAdult(b)&&a.age<58&&b.age<58&&
-    !related(a,b)&&!isJailed(a)&&!isJailed(b)&&!a.sleeping&&!b.sleeping;
+  const bothAdult=isAdult(a)&&isAdult(b);
+  const canLove=a.sex!==b.sex&&bothAdult&&a.age<58&&b.age<58&&
+    !related(a,b)&&!isJailed(a)&&!isJailed(b);
+  const fest=S.festival&&simNow<S.festival.until;
   let cat="greet";
-  if(a.sick||b.sick)cat="sick";
-  else if(parentChild)cat="child";
-  else if(married||(canLove&&(a.love[b.id]||0)>35))cat="love";
-  else if(a.age>=62||b.age>=62)cat="elder";
+  if(!bothAdult){
+    // children: only school, family, friends, play, health, weather
+    if(a.sick||b.sick)cat="sick";
+    else if(parentChild)cat=chance(.5)?"child":"family";
+    else if(a.age<18&&b.age<18)cat=chance(.65)?"school":"friend";
+    else cat=chance(.5)?"school":"greet";
+  }
+  else if(a.sick||b.sick)cat=chance(.6)?"sick":"comfort";
+  else if(parentChild)cat="family";
+  else if(fest&&chance(.4))cat="festival";
+  else if(married||(canLove&&(a.love[b.id]||0)>35))cat=chance(.75)?"love":"family";
+  else if((a.traits.anger>72||b.traits.anger>72||friendScore<8)&&chance(.16))cat="argument";
+  else if(b.mood<40&&a.traits.kindness>60)cat="comfort";
+  else if(a.businessId&&chance(.35))cat="business";
+  else if(chance(.16))cat="gossip";
+  else if(chance(.16))cat="weather";
+  else if(a.age>=62||b.age>=62)cat=chance(.55)?"elder":"family";
   else if(friendScore>30)cat="friend";
   else if(chance(.45))cat="work";
-  say(a,pick(TALK[cat]),4.6);
-  pendingTalks.push({at:simNow+2.3,id:b.id,text:pick(TALK[cat])});
+  const line=conversationLine(a,b,cat);
+  if(!say(a,line,rand(3.6,4.8)))return;
+  pendingTalks.push({at:simNow+2.3,id:b.id,text:replyLine(b,a,cat)});
   b.talkUntil=simNow+4.6;b.partnerId=a.id;
-  // friendship grows by talking
-  const gain=rand(2,5);
-  const before=a.friends[b.id]||0;
-  a.friends[b.id]=clamp(before+gain,0,100);
-  b.friends[a.id]=clamp((b.friends[a.id]||0)+gain,0,100);
-  a.mood=clamp(a.mood+2,0,100);b.mood=clamp(b.mood+2,0,100);
-  if(before<55&&a.friends[b.id]>=55&&a.age>=6&&b.age>=6&&!catchingUp){
-    logEvent(a.name+" and "+b.name+" have become best friends.","");
-    remember(a,b.name+" became my best friend.");
-    remember(b,a.name+" became my best friend.");
+  if(!S.stats)S.stats={};
+  S.stats.conversations=(S.stats.conversations||0)+1;
+  // conversation honestly affects the simulation
+  if(cat==="argument"){
+    const drop=rand(3,7);
+    a.friends[b.id]=clamp(friendScore-drop,0,100);
+    b.friends[a.id]=clamp((b.friends[a.id]||0)-drop,0,100);
+    a.trust=clamp(a.trust-rand(1,3),0,100);
+    b.trust=clamp(b.trust-rand(1,3),0,100);
+    a.mood=clamp(a.mood-5,0,100);b.mood=clamp(b.mood-5,0,100);
+    if(chance(.3))remember(a,"I had an argument with "+b.name+".");
+    if(!catchingUp&&chance(.5))logEvent(a.name+" and "+b.name+
+      " had an argument: \u201C"+line+"\u201D They need time to cool down.","sad");
+  }else{
+    const gain=rand(2,5)*(cat==="comfort"?1.4:1);
+    const before=friendScore;
+    a.friends[b.id]=clamp(before+gain,0,100);
+    b.friends[a.id]=clamp((b.friends[a.id]||0)+gain,0,100);
+    a.trust=clamp(a.trust+rand(.4,1.4),0,100);
+    b.trust=clamp(b.trust+rand(.4,1.4),0,100);
+    a.mood=clamp(a.mood+2,0,100);b.mood=clamp(b.mood+2,0,100);
+    if(before<55&&a.friends[b.id]>=55&&a.age>=6&&b.age>=6&&!catchingUp){
+      logEvent(a.name+" and "+b.name+" have become best friends.","");
+      remember(a,b.name+" became my best friend.");
+      remember(b,a.name+" became my best friend.");
+    }
+    if(cat==="gossip"){
+      const fact=knownFact(a);
+      if(fact&&!(b.memories||[]).some(m=>m.indexOf(fact.slice(0,28))>=0))
+        remember(b,"I heard from "+a.name+": "+shortLine(fact,80));
+    }
+    if(!catchingUp&&chance(.08))
+      logEvent(a.name+" and "+b.name+" talked: \u201C"+line+"\u201D","");
   }
-  if(canLove&&!married){
+  if(canLove&&!married&&cat!=="argument"){
     const lg=(friendScore>18?rand(4,8):rand(.5,2))*
       (0.7+(a.traits.kindness+b.traits.kindness)/220);
     a.love[b.id]=clamp((a.love[b.id]||0)+lg,0,100);
@@ -2682,8 +2874,9 @@ function marry(a,b){
   remember(a,"I married "+b.name+". It was the happiest day of my life.");
   remember(b,"I married "+a.name+". It was the happiest day of my life.");
   a.mood=b.mood=100;
-  say(a,"I love you, "+b.name+". Will you marry me?",6);
-  pendingTalks.push({at:simNow+3,id:b.id,text:"Yes! I will marry you, "+a.name+"!"});
+  say(a,"I love you, "+b.name+". Will you marry me?",5);
+  if(activeBubbles()<MAX_BUBBLES)
+    pendingTalks.push({at:simNow+3,id:b.id,text:"Yes! I will marry you, "+a.name+"!"});
   setMovieFocus(a.x,a.z,"Wedding: "+a.name+" and "+b.name);
   if(!catchingUp)logEvent("Wedding bells! "+a.name+" and "+b.name+" are now married. The whole village celebrates.","love");
   if(!catchingUp)startFestival("Wedding celebration for "+a.name+" and "+b.name+".",a.x,a.z);
@@ -3301,7 +3494,8 @@ function argumentScan(step){
   const heat=a.traits.anger+b.traits.anger+a.traits.jealousy*.5-
     a.traits.patience-b.traits.patience;
   say(a,"I do not agree with you. Listen to me first.",4);
-  pendingTalks.push({at:simNow+2.2,id:b.id,text:"Please calm down. We can talk properly."});
+  if(activeBubbles()<MAX_BUBBLES)
+    pendingTalks.push({at:simNow+2.2,id:b.id,text:"Please calm down. We can talk properly."});
   a.partnerId=b.id;b.partnerId=a.id;
   if(heat>118&&chance(.42)){
     reportCrime(chance(.55)?"fight":"attack",a,b,0);
@@ -3757,9 +3951,9 @@ function tickSim(dt){
   // scheduled reply bubbles
   for(let i=pendingTalks.length-1;i>=0;i--){
     if(simNow>=pendingTalks[i].at){
-      const a=byId[pendingTalks[i].id];
-      if(a&&a.alive)say(a,pendingTalks[i].text,3.4);
+      const a=byId[pendingTalks[i].id],txt=pendingTalks[i].text;
       pendingTalks.splice(i,1);
+      if(a&&a.alive&&!a.sleeping)say(a,txt,3.4);
     }
   }
   const pop=aliveAgents().length;
@@ -4696,7 +4890,117 @@ function init(){
   }
   requestAnimationFrame(frame);
 }
+
+/* ================= Server sync (Enzonic free server) =================
+   The same civilization, saved on a free server so it can continue on
+   another device. Rules that never change:
+   - This world only grows. There is no reset and no new world.
+   - The server snapshot is adopted ONLY if its clock (simTime) is
+     strictly newer than this device's world. Older/equal = ignored,
+     local families and records are never lost.
+   - Uploads happen every 60s and when the tab hides, only when the
+     clock has advanced since the last upload.
+   - Any failure (server asleep, offline, browser blocking http from
+     this https page) is silent: the local world keeps running and
+     saving on this device exactly as before.                     */
+const SYNC_BASES=["https://ca37.enzonic.com:25527","http://ca37.enzonic.com:25527"];
+let syncBase=null;           // first base that answered
+let syncLastUploadClock=-1;  // simTime of last accepted upload
+let syncStatusShown="";
+function setSyncStatus(text){
+  if(text===syncStatusShown)return;
+  syncStatusShown=text;
+  const el=document.getElementById("syncStatus");
+  if(el)el.textContent=text;
+}
+async function syncFetch(path,opts){
+  const bases=syncBase?[syncBase]:SYNC_BASES;
+  for(const base of bases){
+    try{
+      const ctrl=new AbortController();
+      const timer=setTimeout(()=>ctrl.abort(),4500);
+      const res=await fetch(base+path,Object.assign({signal:ctrl.signal},opts||{}));
+      clearTimeout(timer);
+      syncBase=base;
+      return res;
+    }catch(e){/* try next base, then give up silently */}
+  }
+  return null;
+}
+function mergeHistory(serverSnap){
+  /* Keep this device's written history too: union of records/feed,
+     newest first, capped like the rest of the world. */
+  const seen=new Set(),records=[];
+  (serverSnap.records||[]).concat(S.records||[]).forEach(r=>{
+    const k=(r.stamp||"")+"|"+(r.detail||"");
+    if(!seen.has(k)){seen.add(k);records.push(r);}
+  });
+  serverSnap.records=records.slice(0,650);
+  const seenFeed=new Set(),feed=[];
+  (serverSnap.feed||[]).concat(S.feed||[]).forEach(f=>{
+    const k=(f.stamp||f.t||"")+"|"+(f.msg||"");
+    if(!seenFeed.has(k)){seenFeed.add(k);feed.push(f);}
+  });
+  serverSnap.feed=feed.slice(0,45);
+  return serverSnap;
+}
+async function syncDownload(){
+  const res=await syncFetch("/world");
+  if(!res){setSyncStatus("Server sync: offline (world saved on this device)");return;}
+  if(res.status===404){setSyncStatus("Server sync: on");return;} // server up, no world yet
+  if(!res.ok){setSyncStatus("Server sync: offline (world saved on this device)");return;}
+  let snap=null;
+  try{snap=await res.json();}catch(e){}
+  if(!snap||typeof snap.simTime!=="number"||!Array.isArray(snap.agents)||snap.agents.length<3){
+    setSyncStatus("Server sync: on");return;
+  }
+  setSyncStatus("Server sync: on");
+  if(snap.simTime>simNow){
+    /* Server world is ahead of this device: adopt it (keeping local
+       history merged in), save it as this device's world, and reload
+       once so the whole simulation re-inits cleanly from it. The
+       session guard makes a reload loop impossible. */
+    let adoptedClock=null;
+    try{adoptedClock=sessionStorage.getItem("aiciv_sync_adopted");}catch(e){}
+    if(adoptedClock===String(snap.simTime))return;
+    try{
+      localStorage.setItem(SAVE_KEY,JSON.stringify(mergeHistory(snap)));
+      sessionStorage.setItem("aiciv_sync_adopted",String(snap.simTime));
+      location.reload();
+    }catch(e){/* storage full/blocked: keep playing the local world */}
+  }
+}
+async function syncUpload(){
+  if(simNow<=syncLastUploadClock)return; // clock has not advanced
+  serialize(); // refresh S + local save first, exactly like autosave
+  let snap=null;
+  try{snap=JSON.parse(localStorage.getItem(SAVE_KEY));}catch(e){}
+  if(!snap||typeof snap.simTime!=="number")return;
+  const res=await syncFetch("/world",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(snap),
+    keepalive:true
+  });
+  if(res&&(res.ok||res.status===409)){
+    /* 409 = server already holds a newer world; that is fine, it will
+       be adopted on a future load. Either way sync itself is on. */
+    if(res.ok)syncLastUploadClock=snap.simTime;
+    setSyncStatus("Server sync: on");
+  }else{
+    setSyncStatus("Server sync: offline (world saved on this device)");
+  }
+}
+function startServerSync(){
+  if(!S)return; // 3D failed to load; local save untouched
+  syncDownload().then(()=>syncUpload());
+  setInterval(syncUpload,60000);
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden)syncUpload();
+  });
+}
 init();
+startServerSync();
 </script>
 </body>
 </html>
