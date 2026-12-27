@@ -179,6 +179,7 @@ a{color:var(--cyan)}
       <button id="btnNextScene" type="button" style="display:none">Next Scene</button>
       <button id="btnFullscreen" type="button">Fullscreen</button>
       <button id="btnWhole" type="button">Whole World</button>
+      <button id="btnResetView" type="button">Reset view</button>
       <button id="btnQuality" type="button">Quality: Auto</button>
       <div class="soundrow"><button id="btnSound" type="button" style="border:none;background:none;padding:2px 2px">Sound: Off</button><input id="volSound" type="range" min="0" max="100" value="75" aria-label="Sound volume"></div>
     </div>
@@ -1166,10 +1167,10 @@ function buildExpansion(){
    year 16+). The map physically grows: new land, roads, buildings,
    homes, shops, jobs and animals unlock with a construction phase. */
 const MAP_STAGES=[
- {stage:1,name:"Settlement",pop:0,x:0,z:2,zoom:255,fog:660,ground:1.38},
- {stage:2,name:"Town",pop:38,x:68,z:-46,zoom:305,fog:730,ground:1.58},
- {stage:3,name:"City District",pop:52,x:155,z:-35,zoom:405,fog:880,ground:2.08},
- {stage:4,name:"Twin City",pop:64,x:-155,z:55,zoom:505,fog:1040,ground:2.58}];
+ {stage:1,name:"Settlement",pop:0,x:0,z:2,zoom:390,fog:900,ground:1.38},
+ {stage:2,name:"Town",pop:38,x:68,z:-46,zoom:450,fog:980,ground:1.58},
+ {stage:3,name:"City District",pop:52,x:155,z:-35,zoom:780,fog:1400,ground:2.08},
+ {stage:4,name:"Twin City",pop:64,x:-155,z:55,zoom:780,fog:1400,ground:2.58}];
 function mapStageNow(){return clamp((S&&S.mapStage)||1,1,4);}
 function stageDef(n){return MAP_STAGES[clamp(n,1,4)-1];}
 function maxCamRadius(){return stageDef(mapStageNow()).zoom;}
@@ -1555,13 +1556,17 @@ function expansionScan(step){
 function buildWorld(){
   scene=new THREE.Scene();
   scene.fog=new THREE.Fog(0xa8d4f0,150,460);
-  camera=new THREE.PerspectiveCamera(50,1,.1,1500);
+  camera=new THREE.PerspectiveCamera(50,1,.5,1800);
+  camera.position.set(35,72,58);camera.lookAt(0,2,2);
   const canvas=$("world");
   renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputEncoding=THREE.sRGBEncoding;
+  renderer.setClearColor(0x87c5eb,1);
+  canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();});
+  canvas.addEventListener("webglcontextrestored",()=>{resizeWorld();if(scene&&camera)renderer.render(scene,camera);});
 
   hemiLight=new THREE.HemisphereLight(0xcfe8ff,0x5d8a4a,.85);scene.add(hemiLight);
   sunLight=new THREE.DirectionalLight(0xfff2d8,1.25);
@@ -1580,10 +1585,10 @@ function buildWorld(){
 
   // ground, plaza, paths
   const ground=new THREE.Mesh(new THREE.CircleGeometry(178,64),texMat("grass",0xffffff,64,64));
-  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;ground.frustumCulled=false;scene.add(ground);
   groundMesh=ground;
   const outer=new THREE.Mesh(new THREE.CircleGeometry(760,40),texMat("grass",0x9fc48a,120,120));
-  outer.rotation.x=-Math.PI/2;outer.position.y=-.12;scene.add(outer);
+  outer.rotation.x=-Math.PI/2;outer.position.y=-.12;outer.frustumCulled=false;scene.add(outer);
   plazaMat=texMat("stone",0xffffff,4,4).clone();
   const plaza=new THREE.Mesh(new THREE.CircleGeometry(7.5,36),plazaMat);
   plaza.rotation.x=-Math.PI/2;plaza.position.set(0,.02,2);plaza.receiveShadow=true;scene.add(plaza);
@@ -2371,9 +2376,15 @@ function updateAnimals(dt){
     f.mesh.position.y=.1+Math.max(0,Math.sin(simNow*1.9+f.phase))*.36;
   });
 }
+let lastCanvasW=0,lastCanvasH=0;
 function resizeWorld(){
-  if(!renderer)return;
-  const canvas=$("world"),w=canvas.clientWidth||800,h=canvas.clientHeight||500;
+  if(!renderer||!camera)return;
+  const canvas=$("world");
+  const box=canvas.parentElement;
+  const w=Math.max(280,Math.round(canvas.clientWidth||(box&&box.clientWidth)||800));
+  const h=Math.max(240,Math.round(canvas.clientHeight||(box&&box.clientHeight)||500));
+  if(w===lastCanvasW&&h===lastCanvasH&&camera.aspect)return;
+  lastCanvasW=w;lastCanvasH=h;
   renderer.setSize(w,h,false);
   camera.aspect=w/h;camera.updateProjectionMatrix();
 }
@@ -6644,19 +6655,59 @@ function fpsTick(dt){
 }
 
 /* ============================ camera ============================ */
-let camTheta=.55,camPhi=.86,camRadius=104;
+let camTheta=.55,camPhi=.92,camRadius=88;
 let camTarget=null,freeTarget=null;
+function finiteOr(v,fallback){return (typeof v==="number"&&isFinite(v))?v:fallback;}
+function sanitizeCamera(){
+  camTheta=finiteOr(camTheta,.55)%(Math.PI*2);
+  camPhi=clamp(finiteOr(camPhi,.92),.30,1.32);
+  camRadius=clamp(finiteOr(camRadius,88),7,Math.max(60,maxCamRadius()));
+  if(!camTarget||!isFinite(camTarget.x)||!isFinite(camTarget.y)||!isFinite(camTarget.z))
+    camTarget=new THREE.Vector3(0,2,2);
+  const b=mapBounds();
+  camTarget.x=clamp(camTarget.x,-b.hw,b.hw);
+  camTarget.y=clamp(camTarget.y,.5,12);
+  camTarget.z=clamp(camTarget.z,-b.hh,b.hh);
+  if(freeTarget&&(!isFinite(freeTarget.x)||!isFinite(freeTarget.z)))freeTarget=null;
+  if(freeTarget){freeTarget.x=clamp(freeTarget.x,-b.hw,b.hw);
+    freeTarget.z=clamp(freeTarget.z,-b.hh,b.hh);}
+}
+function resetView(){
+  followId=null;freeTarget=null;
+  const rel=$("btnRelease");if(rel)rel.style.display="none";
+  camTheta=.55;camPhi=.92;camRadius=88;
+  camTarget=new THREE.Vector3(0,2,2);
+  sanitizeCamera();resizeWorld();
+  if(camera)updateCamera(1);
+}
+function wholeWorldView(){
+  followId=null;freeTarget={x:0,z:2};
+  const rel=$("btnRelease");if(rel)rel.style.display="none";
+  const stage=mapStageNow();
+  const ext=[[98,88],[112,92],[196,104],[196,116]][stage-1];
+  const aspect=(camera&&camera.aspect)||1.6;
+  const tanHalf=Math.tan((50*Math.PI/180)/2);
+  const fit=Math.max(ext[1]/tanHalf,ext[0]/(tanHalf*Math.max(.55,aspect)));
+  camTheta=.55;camPhi=1.02;
+  camRadius=clamp(fit*1.08,120,maxCamRadius());
+  camTarget=new THREE.Vector3(0,2,2);
+  sanitizeCamera();resizeWorld();
+  if(camera)updateCamera(1);
+}
 function updateCamera(dt){
-  if(!camTarget)camTarget=new THREE.Vector3(0,2,0);
+  sanitizeCamera();
   const followed=followId?byId[followId]:null;
-  const goal=followed&&followed.alive?
+  const followOk=followed&&followed.alive&&isFinite(followed.x)&&isFinite(followed.z);
+  if(followId&&!followOk)followId=null;
+  const goal=followOk?
     new THREE.Vector3(followed.x,1.7*scaleOf(followed.age),followed.z):
     freeTarget?new THREE.Vector3(freeTarget.x,2,freeTarget.z):
-    new THREE.Vector3(0,2,0);
-  camTarget.lerp(goal,Math.min(1,dt*3.2));
+    new THREE.Vector3(0,2,2);
+  camTarget.lerp(goal,Math.min(1,Math.max(.02,finiteOr(dt,.016))*3.2));
+  sanitizeCamera();
   camera.position.set(
     camTarget.x+camRadius*Math.cos(camPhi)*Math.sin(camTheta),
-    camTarget.y+camRadius*Math.sin(camPhi),
+    Math.max(3,camTarget.y+camRadius*Math.sin(camPhi)),
     camTarget.z+camRadius*Math.cos(camPhi)*Math.cos(camTheta));
   camera.lookAt(camTarget);
 }
@@ -6681,7 +6732,7 @@ function setupControls(){
     moved+=Math.abs(dx)+Math.abs(dy);
     if(pointers.size===1){
       camTheta-=dx*.0052;
-      camPhi=clamp(camPhi+dy*.0042,.16,1.38);
+      camPhi=clamp(camPhi+dy*.0042,.30,1.32);
     }else if(pointers.size===2){
       const p=[...pointers.values()];
       const d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
@@ -6865,7 +6916,11 @@ function init(){
   setupControls();
   applyQuality(2);
   window.addEventListener("resize",resizeWorld);
-  setTimeout(resizeWorld,60);
+  window.addEventListener("orientationchange",()=>setTimeout(resizeWorld,80));
+  if(window.visualViewport)window.visualViewport.addEventListener("resize",resizeWorld);
+  if(window.ResizeObserver)new ResizeObserver(resizeWorld).observe(document.querySelector(".worldbox"));
+  resetView();
+  setTimeout(()=>{resizeWorld();updateCamera(1);renderer.render(scene,camera);},60);
 
   $("btnPause").onclick=()=>{
     paused=!paused;
@@ -6881,12 +6936,8 @@ function init(){
     if(masterGain&&soundOn)masterGain.gain
       .setTargetAtTime(soundVol*.9,audioCtx.currentTime,.1);
   };
-  $("btnWhole").onclick=()=>{
-    followId=null;$("btnRelease").style.display="none";
-    const stage=mapStageNow();
-    freeTarget={x:stage>=4?0:stage>=3?45:0,z:stage>=3?0:2};
-    camRadius=[178,205,285,360][stage-1];camPhi=.98;
-  };
+  $("btnWhole").onclick=()=>wholeWorldView();
+  $("btnResetView").onclick=()=>resetView();
   $("btnQuality").onclick=()=>{
     qualityMode=qualityMode==="auto"?"low":qualityMode==="low"?"high":"auto";
     $("btnQuality").textContent="Quality: "+qualityMode[0].toUpperCase()+qualityMode.slice(1);
@@ -7034,6 +7085,7 @@ function init(){
       if(cg&&cg.visible&&cg.userData.crane)
         cg.userData.crane.rotation.y=Math.sin(now/2400+n)*.7;
     });
+    resizeWorld();
     updateSky(dt);
     updateCamera(dt);
     if(S.disaster&&S.disaster.phase==="active"&&S.disaster.type==="earthquake"){
