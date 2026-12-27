@@ -1251,8 +1251,8 @@ function waterShaderMaterial(deep,shallow){
         float sparkle=smoothstep(0.92,1.0,sin(vWorld.x*3.1+uTime*2.6)*
           sin(vWorld.z*2.7-uTime*2.1));
         col+=sparkle*0.55*uDay;
-        col*=0.48+0.52*uDay;
-        gl_FragColor=vec4(col,0.96);}`});
+        col*=0.66+0.34*uDay;
+        gl_FragColor=vec4(col,0.985);}`});
 }
 let skyDome=null;
 const SKY_UNIFORMS={uHorizon:{value:null},uZenith:{value:null},
@@ -1460,7 +1460,7 @@ function buildExpansion(){
   lakeSand.rotation.x=-Math.PI/2;lakeSand.position.set(-58,.02,64);lakeSand.receiveShadow=true;scene.add(lakeSand);
   const lake=new THREE.Mesh(new THREE.CircleGeometry(17.5,40),
     waterShaderMaterial(0x1a6390,0x8fdcf5)); // animated water shader
-  lake.rotation.x=-Math.PI/2;lake.position.set(-58,.07,64);scene.add(lake);
+  lake.rotation.x=-Math.PI/2;lake.position.set(-58,.07,64);lake.renderOrder=2;lake.frustumCulled=false;scene.add(lake);
   specials.lake=lake;
   const lakeDeep=new THREE.Mesh(new THREE.CircleGeometry(11,36),
     new THREE.MeshStandardMaterial({map:canvasTex("water",TEX.water,5,5),
@@ -1562,11 +1562,13 @@ function mapBounds(){
 }
 function stageRequirementMet(next){
   const pop=aliveAgents().length;
-  if(next===2)return pop>=38||(pop>=32&&yearNow()>=8);
+  /* Year path is a real guarantee, not blocked by fund: a mature
+     world always expands even if visible population stays modest. */
+  if(next===2)return pop>=38||(pop>=30&&yearNow()>=8);
   if(next===3)return pop>=52||(pop>=46&&yearNow()>=12)||
-    (pop>=38&&yearNow()>=16&&(S.villageFund||0)>=1500);
+    (pop>=36&&yearNow()>=16);
   if(next===4)return pop>=64||(pop>=58&&yearNow()>=16)||
-    (pop>=42&&yearNow()>=26&&(S.villageFund||0)>=2600);
+    (pop>=38&&yearNow()>=26);
   return false;
 }
 function stageProgressInfo(){
@@ -1584,11 +1586,15 @@ function stageProgressInfo(){
     nextLabel:"Full map open: village, town, City District and Twin City"};
   const next=stage+1,need=stageDef(next).pop;
   const yearNeed=next===2?8:next===3?16:26;
-  const pct=clamp(Math.round(Math.max(pop/need,yearNow()/yearNeed)*100),2,100);
+  const popPct=clamp(Math.round(pop/need*100),0,100);
+  const yearPct=clamp(Math.round(yearNow()/yearNeed*100),0,100);
+  const pct=clamp(Math.max(popPct,yearPct),2,100);
   return {stage:stage,next:next,pct:pct,
     label:"Stage "+stage+" - "+stageDef(stage).name,
-    nextLabel:"Next: Stage "+next+" "+stageDef(next).name+
-      " at population "+need+" (now "+pop+") or by Year "+yearNeed};
+    nextLabel:"Next: Stage "+next+" "+stageDef(next).name+" — "+
+      pct+"% ready (population "+pop+"/"+need+" = "+popPct+
+      "%, year "+yearNow()+"/"+yearNeed+" = "+yearPct+
+      "%; whichever path completes first starts building)"};
 }
 function ensureExpansion(){
   if(!S.expansion)S.expansion={building:0,progress:0,costPaid:0};
@@ -1903,9 +1909,9 @@ function expansionScan(step){
   if(S.expansion.building){
     const target=S.expansion.building;
     const fund=S.villageFund||0;
-    const fundFactor=fund<200?.42:fund<700?.72:1.12;
-    const popFactor=aliveAgents().length>=stageDef(target).pop-8?1:.55;
-    const rate=step/680*fundFactor*popFactor;
+    /* Construction always finishes in about 6 real minutes; low
+       fund/population can no longer stall an unlocked stage. */
+    const rate=step/360;
     S.expansion.progress=clamp(S.expansion.progress+rate,0,1);
     const costTotal=target===2?700:target===3?1500:2200;
     const costNow=costTotal*rate;
@@ -2039,7 +2045,7 @@ function buildWorld(){
   sand.rotation.x=-Math.PI/2;sand.position.set(0,.01,32);sand.receiveShadow=true;scene.add(sand);
   riverMat=waterShaderMaterial(0x1d6f9e,0x7fd4f2); // animated water shader
   riverMesh=new THREE.Mesh(new THREE.PlaneGeometry(420,7),riverMat);
-  riverMesh.rotation.x=-Math.PI/2;riverMesh.position.set(0,.06,32);scene.add(riverMesh);
+  riverMesh.rotation.x=-Math.PI/2;riverMesh.position.set(0,.06,32);riverMesh.renderOrder=2;riverMesh.frustumCulled=false;scene.add(riverMesh);
   for(let i=0;i<30;i++){
     const f=new THREE.Mesh(new THREE.PlaneGeometry(rand(1.6,3.4),.22),
       new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.5}));
@@ -2494,10 +2500,10 @@ function buildWorld(){
     ball(cl,rand(.9,1.5),cm,-1,1,.5).castShadow=false;
     ball(cl,rand(1.6,2.3),cm,.2,-.55,.9).scale.y=.55;
     cl.children.forEach(m=>{m.castShadow=false;});
-    cl.position.set(rand(-170,170),rand(36,54),rand(-140,90));
-    cl.scale.setScalar(rand(1.7,2.7));
+    cl.position.set(rand(-170,170),rand(42,62),rand(-150,80));
+    cl.scale.setScalar(rand(2.3,3.4));cl.renderOrder=3;
     scene.add(cl);clouds.push(cl);decorGroups.push(cl);
-    registerChunk(cl,cl.position.x,cl.position.z,420); // clouds always stream in
+    registerChunk(cl,cl.position.x,cl.position.z,900); // clouds always stream in
   }
   if(typeof buildInteriorsAndWeather==="function")buildInteriorsAndWeather();
   resizeWorld();
@@ -2988,7 +2994,8 @@ function applyUnlocks(announce){
   plazaMat.color.set(paved?0xffffff:0xe8dcc0);
   pathMats.forEach(m=>m.color.set(paved?0xd6dde8:0xffffff));
   applyStageVisuals();
-  return homes+occupied.size;
+  let visibleHomes=0;housePlots.forEach(p=>{if(p.holder.visible)visibleHomes++;});
+  return visibleHomes; /* one source: houses actually shown, no double count */
 }
 function addGrave(name){
   const i=S.graves.length;
@@ -3256,8 +3263,8 @@ function chooseTarget(a){
   else if(h>=20&&h<22.5){zone="homes";doing="is having dinner with family";}
   else if(age<6){zone=chance(.55)?"playground":"homes";doing="is playing with other children";}
   else if(age<18){
-    if(h>=8&&h<16){zone=a.homePlot>=44?"twinschool":a.homePlot>=32?"cityschool":"school";
-      doing="is studying at school in "+districtOf(a);}
+    if(h>=7.3&&h<16){zone=a.homePlot>=44?"twinschool":a.homePlot>=32?"cityschool":"school";
+      doing=h<8?"is arriving for morning assembly at school":"is studying at school in "+districtOf(a);}
     else{zone=chance(.55)?"homes":"playground";
       doing=h<8?"is getting ready for school at home":
         "is doing homework and playing after school";}}
@@ -3413,13 +3420,16 @@ function computeRoute(a){
 function updatePeople(dt){
   const moveDt=dt*moveScale();
   /* name labels: nearest 14 to camera only, so labels never pile up */
-  let labelSet=null;
-  if(showNames&&camTarget&&camRadius<78){
-    labelSet=new Set(agents.filter(a=>a.alive)
-      .sort((p,q)=>Math.hypot(p.x-camTarget.x,p.z-camTarget.z)-
-        Math.hypot(q.x-camTarget.x,q.z-camTarget.z))
-      .slice(0,14).map(a=>a.id));
-  }
+  let labelSet=updatePeople._labelSet||null;
+  if(showNames&&camTarget&&camRadius<165){
+    if(!labelSet||frameCount%15===0){
+      labelSet=new Set(agents.filter(a=>a.alive)
+        .sort((p,q)=>Math.hypot(p.x-camTarget.x,p.z-camTarget.z)-
+          Math.hypot(q.x-camTarget.x,q.z-camTarget.z))
+        .slice(0,camRadius>90?8:14).map(a=>a.id));
+      updatePeople._labelSet=labelSet;
+    }
+  }else labelSet=null;
   agents.forEach(a=>{
     if(!a.alive)return;
     if(a._stageKey!==stageOf(a.age)+"_"+(a.age>=58?1:0)+"_"+a.job)buildPerson(a);
@@ -3442,9 +3452,10 @@ function updatePeople(dt){
         if(a.talkText&&a.talkUntil<=simNow)a.talkText="";
       }
     }
-    if(a._label)a._label.visible=(labelSet&&labelSet.has(a.id)&&
-      Math.hypot(a.x-camTarget.x,a.z-camTarget.z)<36)||
+    if(a._label){a._label.visible=(labelSet&&labelSet.has(a.id)&&
+      Math.hypot(a.x-camTarget.x,a.z-camTarget.z)<(camRadius>90?105:42))||
       a.id===selectedId||a.id===followId;
+      const ls=clamp(camRadius/40,1,3.4);a._label.scale.set(2.15*ls,.54*ls,1);}
     if(a._ring)a._ring.visible=a.id===selectedId||a.id===followId;
     if(a._belly){a._belly.visible=a.pregnant>0;
       if(a.pregnant>0){const s=.55+a.pregnant*.75;a._belly.scale.set(s,s*.9,s*.8);}}
@@ -3485,7 +3496,7 @@ function updatePeople(dt){
     }
     // gentle separation so people do not stand inside each other
     // (skipped for far-away people on low quality: no lag, same movement)
-    if(qualityLevel>0||!camTarget||Math.hypot(a.x-camTarget.x,a.z-camTarget.z)<95)
+    if(frameCount%2===0&&(qualityLevel>0||!camTarget||Math.hypot(a.x-camTarget.x,a.z-camTarget.z)<95))
     agents.forEach(b=>{
       if(b===a||!b.alive)return;
       const dx=a.x-b.x,dz=a.z-b.z,d2=dx*dx+dz*dz;
@@ -3593,14 +3604,16 @@ function updateSky(dt){
      sky colour toward a calm blue-grey for fog only. */
   scene.fog.color.copy(sky).lerp(new THREE.Color(0x8fb6d8),.62);
   if(skyDome){ /* atmospheric scattering: horizon glow + sun halo */
-    SKY_UNIFORMS.uHorizon.value.copy(sky).lerp(new THREE.Color(0xffb37a),
-      clamp(1-Math.abs(daylight-.35)*2.4,0,1)*.30);
-    SKY_UNIFORMS.uZenith.value.copy(sky).multiplyScalar(.82);
+    const sunsetAmt=(h>=16.5&&h<20)?clamp(1-Math.abs(h-18.3)/1.9,0,1):0;
+    SKY_UNIFORMS.uHorizon.value.copy(sky).lerp(new THREE.Color(0xff9a56),
+      Math.max(clamp(1-Math.abs(daylight-.35)*2.4,0,1)*.42,sunsetAmt*.78));
+    SKY_UNIFORMS.uZenith.value.copy(sky).lerp(new THREE.Color(0x4968b8),sunsetAmt*.55)
+      .multiplyScalar(.92);
     skyDome.position.set(camTarget?camTarget.x:0,0,camTarget?camTarget.z:0);
   }
   /* Fog starts beyond the camera's subject distance, so Whole World
      (radius ~120-205) is never inside the fog bank. */
-  const fogNear=Math.max(190,(typeof camRadius!=="undefined"?camRadius:88)*1.35);
+  const fogNear=Math.max(270,(typeof camRadius!=="undefined"?camRadius:88)*2.25);
   scene.fog.near=weather==="Fog"?Math.max(60,fogNear*.55):fogNear;
   scene.fog.far=weather==="Fog"?fogNear+260:
     fogNear+stageDef(mapStageNow()).fog;
@@ -3615,9 +3628,9 @@ function updateSky(dt){
   sunLight.position.set(focusX+sunX*.55,Math.max(sunY*.6,10),focusZ-90);
   sunLight.target.position.set(focusX,0,focusZ);
   const cloudDim=(weather==="Rain"||weather==="Storm")?.45:weather==="Cloudy"?.72:1;
-  sunLight.intensity=Math.max(clamp(daylight,0,1)*1.3*cloudDim,.16); // moonlight floor
+  sunLight.intensity=Math.max(clamp(daylight,0,1)*1.3*cloudDim,.16)+((typeof camRadius!=="undefined"&&camRadius>90)?.38:.12); // overview stays readable
   sunLight.color.set(h<8||h>17?0xffc38a:0xfff2d8);
-  hemiLight.intensity=.42+clamp(daylight,0,1)*.52*cloudDim; // readable night
+  hemiLight.intensity=.58+clamp(daylight,0,1)*.52*cloudDim+((typeof camRadius!=="undefined"&&camRadius>90)?.22:0); // readable night/overview
   const moonH=h>=18.5?(h-18.5)/11.5:(h+5.5)/11.5;
   moonMesh.position.set(Math.cos(moonH*Math.PI)*320,
     Math.sin(moonH*Math.PI)*230+18,-335);
@@ -4376,6 +4389,7 @@ function clockText(){
   return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
 }
 function isNightShift(a){
+  if(a.job==="Jail Warden")return !!a._jailNight;
   if(["Police Officer","Nurse","Doctor","Soldier","Prison Guard"].indexOf(a.job)<0)return false;
   if(a.job==="Prison Guard")return true; // jail guard post is 24x7
   return ((a.id+Math.floor(dayNow()/7))%3)===0; // rotating night duty
@@ -4402,7 +4416,8 @@ function routineStatus(a){
   if(h>=13&&h<14)return "Lunch time";
   if(h>=17&&h<20)return "Evening with family and friends";
   if(h>=20&&h<21.5)return "Dinner and family time";
-  if(a.age>=6&&a.age<18)return "Studying at school";
+  if(a.age>=6&&a.age<18)return h>=7.3&&h<16?"At school (assembly/class)":
+    h>=16&&h<20?"Homework / playing after school":"Resting at home";
   if(a.enrolledCollege)return "Studying at college";
   if(a.age>=18&&a.employed)return "Working as a "+a.job;
   if(a.age>=18)return "Looking for a job";
@@ -6070,30 +6085,31 @@ const PLACE_FOOT={industry:[74,94,40,60],dam:[89,111,22,51],
   square:[-9,9,-6,10],market:[46,65,6,21],farm:[-72,-40,2,26]};
 function placeCount(key){
   const p=PLACES[key];
-  if(!p)return {key:key,label:key,people:[],inside:[],outside:[],
-    travelling:[],total:0};
+  if(!p)return {key:key,label:key,people:[],inside:[],outside:[],travelling:[],total:0};
   const foot=PLACE_FOOT[key],inside=[],outside=[],travelling=[];
+  const inBox=(a,b,pad)=>a.x>=b[0]-pad&&a.x<=b[1]+pad&&a.z>=b[2]-pad&&a.z<=b[3]+pad;
+  const inOtherFoot=a=>Object.keys(PLACE_FOOT).some(k=>k!==key&&inBox(a,PLACE_FOOT[k],0));
   aliveAgents().forEach(a=>{
     const d=Math.hypot(a.x-p.x,a.z-p.z);
     let isIn=false,isNear=false;
     if(key==="homes"){
       isIn=a.inside==="home";
-      isNear=!isIn&&d<=p.r;
+      isNear=!isIn&&d<=18&&!inOtherFoot(a);
     }else if(foot){
-      isIn=a.x>=foot[0]&&a.x<=foot[1]&&a.z>=foot[2]&&a.z<=foot[3];
-      isNear=!isIn&&d<=p.r;
+      isIn=inBox(a,foot,0)&&!(a.inside==="home");
+      /* Nearby = physical apron around this place only. A radius
+         ring used to count people inside homes/school/other places,
+         so square counts disagreed with person cards. */
+      isNear=!isIn&&inBox(a,foot,4.5)&&!inOtherFoot(a)&&a.inside!=="home";
     }else{
-      isIn=d<=p.r*.55;
-      isNear=!isIn&&d<=p.r;
+      isIn=d<=p.r*.55&&!inOtherFoot(a)&&a.inside!=="home";
+      isNear=!isIn&&d<=p.r&&!inOtherFoot(a)&&a.inside!=="home";
     }
     if(isIn)inside.push(a);
     else if(isNear)outside.push(a);
     else if((a.duty&&simNow<a.duty.until&&a.duty.placeKey===key)||
       (a._wfPlace===key&&a._wfUntil>simNow))travelling.push(a);
   });
-  /* A closed place has nobody "inside": anyone physically in the
-     footprint is nearby/outside, so title, status text and lists
-     (all from this one count) can never contradict each other. */
   const CLOSED_KEYS=["school","cityschool","twinschool","college","bank",
     "market","shops","cityshops","twinshops","industry","dam","waste",
     "recycling","farm","hall","court","library","garage","postoffice",
@@ -6218,24 +6234,34 @@ function placeDetails(key){
 }
 function placeSummary(key){
   const d=placeDetails(key);if(!d)return "";
-  return d.label+" · "+d.total+" people ("+d.inside.length+" inside, "+
+  return d.label+" · "+d.total+" here ("+d.inside.length+" inside, "+
     d.outside.length+" nearby"+
     (d.travelling.length?", "+d.travelling.length+" travelling":"")+
     "): "+d.status;
 }
 /* openPlace: single definition in watch-fix section */
-function personRow(a){
+function personRow(a,ctxKey,ctxWhere){
   const role=a.age<16?stageOf(a.age):a.job;
-  const where=a.bathroomUntil>simNow?"inside bathroom (privacy)":
+  const jailBadge=a.inJail?' <span class="tag jail">'+
+    ((a.x>=26&&a.x<=38&&a.z>=-8&&a.z<=3)?"In jail":"Going to jail")+'</span>':"";
+  let where=ctxWhere||(a.bathroomUntil>simNow?"inside bathroom (privacy)":
     a.duty&&simNow<a.duty.until&&a.duty.placeKey&&
       Math.hypot(a.x-a.duty.x,a.z-a.duty.z)>=3.2?"travelling":
-    a.inside?"inside":"outside";
-  const doingTxt=where==="travelling"?
-    "is travelling to "+((PLACES[a.duty.placeKey]||{}).label||"work")+
-      " — then "+String(a.duty.doing||"").replace(/^is /,""):
-    (a.activity||a.doing);
+    a.inside?"inside":"outside");
+  let doingTxt;
+  if(where==="travelling"){
+    const dest=ctxKey||(a.duty&&a.duty.placeKey);
+    doingTxt="is travelling to "+((PLACES[dest]||{}).label||"work")+
+      " — not arrived yet";
+  }else if(ctxKey&&["school","cityschool","twinschool"].indexOf(ctxKey)>=0&&
+      typeof wfIsOpen==="function"&&!wfIsOpen(ctxKey)){
+    doingTxt="is near the closed school, going home / resting — not studying inside";
+  }else if(ctxKey==="square"&&a._anim&&
+      ["dance","clap","wave"].indexOf(a._anim)>=0&&where!=="travelling"){
+    doingTxt="is dancing and celebrating in Village Square";
+  }else doingTxt=(a.activity||a.doing);
   return '<button type="button" class="person" data-person="'+a.id+'"><b>'+
-    esc(a.name)+'</b> · '+esc(role)+' · '+where+'<small>'+
+    esc(a.name)+'</b> · '+esc(role)+' · '+where+jailBadge+'<small>'+
     esc(a.name+" "+doingTxt)+'</small></button>';
 }
 function renderPlacePanel(){
@@ -6257,17 +6283,17 @@ function renderPlacePanel(){
       prof.balance+' coins · cash '+prof.cash+' · loan '+prof.loan+
       ' · income '+prof.monthly+'/month from '+esc(prof.source)+'</div>';}
   }
-  $("placeBody").innerHTML='<h3>'+esc(d.label)+' · '+d.total+' people ('+
+  $("placeBody").innerHTML='<h3>'+esc(d.label)+' · '+d.total+' here ('+
     d.inside.length+' inside, '+d.outside.length+' nearby'+
     (d.travelling.length?', '+d.travelling.length+' travelling':'')+')</h3>'+
     '<div class="status">'+esc(d.status)+'</div>'+extra+
     '<div class="status"><b>Inside ('+d.inside.length+')</b></div><div class="who">'+
-    (d.inside.length?d.inside.slice(0,14).map(personRow).join(""):'<span class="role">Nobody inside right now.</span>')+'</div>'+
+    (d.inside.length?d.inside.slice(0,14).map(a=>personRow(a,selectedPlace,"inside")).join(""):'<span class="role">Nobody inside right now.</span>')+'</div>'+
     '<div class="status" style="margin-top:9px"><b>Outside / nearby ('+d.outside.length+')</b></div><div class="who">'+
-    (d.outside.length?d.outside.slice(0,14).map(personRow).join(""):'<span class="role">Nobody outside right now.</span>')+'</div>'+
+    (d.outside.length?d.outside.slice(0,14).map(a=>personRow(a,selectedPlace,"outside")).join(""):'<span class="role">Nobody outside right now.</span>')+'</div>'+
     (d.travelling.length?'<div class="status" style="margin-top:9px"><b>Travelling here ('+
       d.travelling.length+')</b></div><div class="who">'+
-      d.travelling.slice(0,14).map(personRow).join("")+'</div>':"");
+      d.travelling.slice(0,14).map(a=>personRow(a,selectedPlace,"travelling")).join("")+'</div>':"");
 }
 function nowItems(){
   const keys=["school","police","hospital","jail","industry","dam","waste","farm","market","bank","clinic","square","temple","busstop","homes"];
@@ -6298,7 +6324,7 @@ function nowItems(){
     let text=d.status;
     if(k==="square"&&S.disaster)text="Disaster "+S.disaster.phase+": rescue teams, police, army and doctors are helping. "+text;
     if(k==="homes"&&isRaining())text="Rain outside: most people are safe inside homes, some walk with umbrellas. "+text;
-    items.push({key:k,label:d.label+" ("+d.inside.length+" inside, "+d.outside.length+" nearby"+(d.travelling.length?", "+d.travelling.length+" travelling":"")+")",text:text,count:d.total});
+    items.push({key:k,label:d.label+" ("+d.inside.length+" inside + "+d.outside.length+" nearby = "+d.total+" here"+(d.travelling.length?"; "+d.travelling.length+" travelling, not counted":"")+")",text:text,count:d.total});
   });
   return items.slice(0,12);
 }
@@ -6306,7 +6332,7 @@ function renderNowPanel(){
   const box=$("nowList");if(!box||!S)return;
   box.innerHTML=nowItems().map(it=>
     '<button type="button" class="nowitem" data-place="'+it.key+'"><b>'+
-    esc(it.label)+' · '+it.count+' people</b>'+esc(it.text)+'</button>').join("");
+    esc(it.label)+' · '+it.count+' here</b>'+esc(it.text)+'</button>').join("");
 }
 /* Toilet / bath: tasteful, privacy-first. Person goes to the bathroom,
    door/privacy screen closed, steam for bath, handwash after. */
@@ -6980,6 +7006,8 @@ const DAILY_ACTS=[
 ];
 function dailyLifeTarget(a,h){
   if(a.age<5||a.sleeping||a.inJail||(a.duty&&simNow<a.duty.until))return false;
+  if(a.age>=6&&a.age<18&&h>=7.3&&h<16)return false; // school first
+  if(a.job==="Teacher"&&h>=7.4&&h<16)return false;
   if(chance(.62))return false; // keep normal routine most of the time
   const opts=DAILY_ACTS.filter(d=>h>=d[3]&&h<d[4]&&
     (d[0]!=="homework"||(a.age>=6&&a.age<18))&&
@@ -8159,7 +8187,7 @@ let layoutAuditCache=null,layoutAuditAt=0;
 function layoutAudit(){
   const stageKey=mapStageNow();
   if(layoutAuditCache&&layoutAuditCache.stageKey===stageKey&&
-     Date.now()-layoutAuditAt<15000)return layoutAuditCache.result;
+     Date.now()-layoutAuditAt<60000)return layoutAuditCache.result;
   const issues=[];
   const houses=HOUSE_PLOTS.map((p,i)=>["House "+(i+1),p[0],p[1],4.2,4.0]);
   const all=LAYOUT_OBJECTS.concat(houses);
@@ -8247,7 +8275,7 @@ function updateClockHUD(force){
   const followed=followId?byId[followId]:null;
   const key=stamp+"|"+alive.length+"|"+eraNow()+"|"+
     (followed&&followed.alive?followed.name:"")+"|"+
-    Math.round(fpsNow/5)+"|"+qualityMode;
+    Math.round(fpsNow/10)+"|"+qualityMode;
   if(!force&&key===lastClockHudKey)return;
   lastClockHudKey=key;
   const clockEl=$("clock");if(clockEl)clockEl.textContent=stamp;
@@ -8284,7 +8312,7 @@ function renderStats(){
   $("sSolved").textContent=S.stats.solved||0;
   const adults=alive.filter(a=>a.age>=18);
   $("sJobs").textContent=adults.filter(a=>a.employed).length+"/"+adults.length;
-  $("sBiz").textContent=(S.businesses||[]).length+(S.shops||[]).filter(x=>x.open).length;
+  $("sBiz").textContent=(S.businesses||[]).length+((S.shops&&S.shops.length)?S.shops.length:(typeof SHOP_DEFS!=="undefined"?SHOP_DEFS.length:0)); /* total businesses+shops, open/closed does not flicker */
   $("sVehicles").textContent=alive.filter(a=>a.vehicle).length+3;
   $("sFund").textContent=Math.round(S.villageFund||0);
   $("sPower").textContent=(S.power?S.power.level:100)+"%";
@@ -8677,7 +8705,7 @@ function applyQuality(level){
   if(!renderer)return;
   const dpr=window.devicePixelRatio||1;
   renderer.setPixelRatio(qualityLevel===2?Math.min(dpr,1.6):
-    qualityLevel===1?Math.min(dpr,1.25):1);
+    qualityLevel===1?Math.min(dpr,1.15):.85);
   if(sunLight){
     sunLight.castShadow=qualityLevel>0;
     const size=qualityLevel===2?1536:1024;
@@ -8688,8 +8716,9 @@ function applyQuality(level){
     }
   }
   decorGroups.forEach((g,i)=>{
-    const qv=clouds.indexOf(g)>=0?
-      (qualityLevel===2||(qualityLevel===1&&i%2===0)):qualityLevel>0;
+    const cloudIdx=clouds.indexOf(g);
+    const qv=cloudIdx>=0?
+      (qualityLevel===2||cloudIdx<(qualityLevel===1?10:6)):qualityLevel>0;
     g.userData.qualityVisible=qv;
     if(!g.userData.chunk)g.visible=qv;
   });
@@ -8705,7 +8734,7 @@ function fpsTick(dt){
     fpsNow=fpsFrames/Math.max(fpsTimer,.001);
     fpsAcc=0;fpsFrames=0;fpsTimer=0;
     if(qualityMode==="auto"&&qualityCooldown<=0){
-      if(fpsNow<30&&qualityLevel>0){applyQuality(qualityLevel-1);qualityCooldown=4;}
+      if(fpsNow<38&&qualityLevel>0){applyQuality(qualityLevel-1);qualityCooldown=2;}
       else if(fpsNow>52&&qualityLevel<2){applyQuality(qualityLevel+1);qualityCooldown=6;}
     }
   }
@@ -8733,6 +8762,7 @@ function resetView(){
   followId=null;freeTarget=null;
   const rel=$("btnRelease");if(rel)rel.style.display="none";
   camTheta=.55;camPhi=.92;camRadius=88;
+  if(camera){camera.fov=50;camera.updateProjectionMatrix();}
   camTarget=new THREE.Vector3(0,2,2);
   sanitizeCamera();resizeWorld();
   if(camera)updateCamera(1);
@@ -9127,14 +9157,18 @@ function init(){
       try{catchUpHidden(away);}catch(e){catchingUp=false;}
       last=now;
     }
-    const dt=clamp((now-last)/1000,.001,.06);last=now;
+    /* Real elapsed time (not capped at 60ms): at low FPS the clock
+       still runs x1. Sub-stepped so movement/logic stay stable. */
+    const dt=clamp((now-last)/1000,.001,.25);last=now;
     frameCount++;fpsTick(dt);
-    // LIVE ONLY: the simulation always advances at x1. There is no
-    // pause and no speed control anywhere in the UI.
-    simNow+=dt;
-    safeStep("tickSim",()=>tickSim(dt));
-    safeStep("updatePeople",()=>updatePeople(dt));
-    safeStep("updateVehicles",()=>updateVehicles(dt));
+    let leftDt=dt;
+    while(leftDt>0){
+      const step=Math.min(.05,leftDt);leftDt-=step;
+      simNow+=step;
+      safeStep("tickSim",()=>tickSim(step));
+      safeStep("updatePeople",()=>updatePeople(step));
+      safeStep("updateVehicles",()=>updateVehicles(step));
+    }
     safeStep("chunks",()=>updateChunks(dt));
     safeStep("updateAnimals",()=>updateAnimals(dt));
     safeStep("updatePets",()=>updatePets(dt));
@@ -9164,7 +9198,7 @@ function init(){
       if(cg&&cg.visible&&cg.userData.crane)
         cg.userData.crane.rotation.y=Math.sin(now/2400+n)*.7;
     });
-    safeStep("resize",resizeWorld);
+    if(frameCount%30===0)safeStep("resize",resizeWorld);
     safeStep("sky",()=>updateSky(dt));
     safeStep("camera",()=>updateCamera(dt));
     if(S.disaster&&S.disaster.phase==="active"&&S.disaster.type==="earthquake"){
@@ -9186,7 +9220,7 @@ function init(){
     }
     uiAcc+=dt;listAcc+=dt;saveAcc+=dt;cardAcc+=dt;clockAcc+=dt;
     if(clockAcc>.25){clockAcc=0;try{updateClockHUD();}catch(e){}}
-    if(uiAcc>1){uiAcc=0;try{lastHomes=applyUnlocks(false);renderStats();
+    if(uiAcc>1){uiAcc=0;try{if(frameCount%3===0)lastHomes=applyUnlocks(false);renderStats();
       drawMinimap();if(selectedPlace)renderPlacePanel();}catch(e){
       try{updateClockHUD(true);}catch(e2){}}}
     if(cardAcc>2.5){cardAcc=0;safeStep("card",renderCard);safeStep("now",renderNowPanel);
@@ -9462,7 +9496,7 @@ function placeStatus(key,people,inside,travelling){
         Math.round((S.eco?S.eco.cropStage:.4)*100)+"%: "+cropWorkNow()+".";}
     case "square":{
       const ev=currentEvent();
-      const cel=people.filter(a=>/celebrat|danc|clap/i.test(a.doing||"")).length;
+      const cel=people.filter(a=>(a._anim&&["dance","clap","wave"].indexOf(a._anim)>=0)||/dancing and celebrating|celebrating .* with everyone/i.test(a.doing||"")).length;
       if(cel)return (ev?ev.name:"Celebration")+" in the square: "+cel+
         " people celebrating, dancing and clapping ("+n+" people here).";
       return "Village Square: "+n+" people here now ("+names+
@@ -9523,8 +9557,9 @@ function wholeWorldView(){
   const rel=$("btnRelease");if(rel)rel.style.display="none";
   const stage=mapStageNow();
   freeTarget=stage>=3?{x:0,z:8}:{x:8,z:14};
-  camTheta=.55;camPhi=.90;
-  camRadius=[118,136,188,204][stage-1]||140;
+  camTheta=.55;camPhi=.64; /* lower angle: sky/horizon visible, not top-down empty */
+  camRadius=[92,108,142,160][stage-1]||118;
+  if(camera){camera.fov=57;camera.updateProjectionMatrix();}
   camTarget=new THREE.Vector3(freeTarget.x,2,freeTarget.z);
   sanitizeCamera();resizeWorld();
   if(camera)updateCamera(1);
@@ -9727,7 +9762,7 @@ function wfEnsureStaff(){
     "Bank Manager","Bank Clerk","Soldier","Jail Warden","Prison Guard",
     "Surgeon","Ward Boy"];
   const need=[["Factory Worker",2],["Dam Engineer",1],["Waste Worker",1],
-    ["Jail Warden",1],["Prison Guard",2],["Ward Boy",1]];
+    ["Jail Warden",2],["Prison Guard",2],["Ward Boy",1]];
   need.forEach(([job,count])=>{
     let have=alive.filter(a=>a.job===job&&a.age>=18&&a.age<=60);
     if(job==="Dam Engineer"&&S.dam.engineerId&&byId[S.dam.engineerId]&&
@@ -9770,12 +9805,21 @@ function wfStaffing(h){
   sendJob("Waste Worker",[[80,80],[84,81],[88,80]],
     "is sorting waste and loading the garbage truck","waste",6,18);
   sendJob("Teacher",[[-8,-20],[-4,-20]],
-    "is teaching children at school","school",8,16);
+    "is teaching children at school","school",7.4,16);
   sendJob("Doctor",[[54,-19.5],[62,-19.5]],"is doing hospital rounds, checking patients in the wards","hospital",0,24);
   sendJob("Surgeon",[[58,-20.5]],"is working in the hospital operation theatre team","hospital",8,20);
   sendJob("Nurse",[[56,-18.8],[60,-18.8],[52,-21]],"is caring for patients in the hospital ward","hospital",0,24);
   sendJob("Ward Boy",[[64,-19],[53,-27]],"is helping patients and moving beds in the hospital","hospital",6,22);
-  sendJob("Jail Warden",[[28.5,1.2]],"is managing the jail, checking cells, food and reform classes","jail",6,22);
+  /* Two wardens rotate day/night so warden count is never 0. */
+  const wardens=alive.filter(a=>a.job==="Jail Warden"&&a.age>=18);
+  wardens.forEach((a,i)=>{
+    const night=i%2===1;a._jailNight=night;
+    const onDuty=night?(h>=18||h<6):(h>=6&&h<18);
+    if(onDuty)wfSend(a,28.5,1.2,night?
+      "is night warden on duty, checking cells and keeping the jail safe":
+      "is managing the jail, checking cells, food and reform classes","jail");
+    else wfRelease(a);
+  });
   sendJob("Prison Guard",[[35.5,1.2],[32,2.2]],"is on guard duty at the jail gate and exercise yard","jail",0,24);
   sendJob("Bank Manager",[[35,-7]],"is managing the village bank","bank",9,17);
   sendJob("Bank Clerk",[[37.5,-7]],"is serving customers at the bank counter","bank",9,17);
@@ -9788,11 +9832,11 @@ function wfStaffing(h){
     "is on duty at the police station","police");
   /* school children inside during school hours, home at night */
   const kids=alive.filter(a=>a.age>=6&&a.age<18&&!a.sick&&!a.inJail);
-  if(h>=8&&h<16){
+  if(h>=7.3&&h<16){
     kids.slice(0,16).forEach((a,i)=>wfSend(a,
       -11+(i%4)*3.2,-25+Math.floor(i/4)*2.6,
-      "is studying at school","school"));
-  }else kids.forEach(a=>{if(a._wfPlace==="school")wfRelease(a);});
+      h<8?"is arriving for morning assembly at school":"is studying at school","school"));
+  }else kids.forEach(a=>{if(a._wfPlace==="school"){wfRelease(a);a.wait=0;}});
 }
 function wfEventCrowd(h){
   const ev=currentEvent(),info=nextEventInfo();
@@ -9822,8 +9866,9 @@ function wfEventCrowd(h){
   };
   /* Nearest eligible people to Village Square first, so 10-12 of
      them really arrive and dance instead of travelling all event. */
-  const crowd=alive.filter(a=>a.age>=5&&!a.sick&&!a.inJail&&!onShift(a)&&
-    !(a.age<18&&h>=8&&h<16))
+  const crowd=alive.filter(a=>a.age>=5&&!a.sick&&!a.inJail&&!a.sleeping&&
+    a.inside!=="home"&&!onShift(a)&&!(a.age<18&&h>=7.3&&h<16)&&
+    Math.hypot(a.x,a.z-2)<46)
     .sort((a,b)=>Math.hypot(a.x,a.z-2)-Math.hypot(b.x,b.z-2))
     .slice(0,12);
   crowd.forEach((a,i)=>{
@@ -9832,9 +9877,9 @@ function wfEventCrowd(h){
        stage canopy at the south side of the square, still dancing. */
     const x=raining?(col-1.5)*2.3:(col-1.5)*3.2;
     const z=raining?4.2+(row-1)*2.1:2.6+(row-1)*3.1;
-    wfSend(a,x,z,ev?"is celebrating "+target.name+" with everyone":
+    wfSend(a,x,z,ev?"is dancing and celebrating "+target.name+" with everyone":
       "is preparing for "+target.name+" at Village Square",
-      "square",ev?(i%3===0?"dance":i%3===1?"clap":"wave"):null);
+      "square",ev?(i%2===0?"dance":"clap"):null);
     if(raining)a.umbrella=true;
     a.faceA=Math.atan2(0-a.x,8.8-a.z);
     applyPersonLook(a);
@@ -9906,8 +9951,9 @@ function wfScan(){
       const d=Math.hypot(sp.position.x-camTarget.x,sp.position.z-camTarget.z);
       /* parent group visibility still applies (future signs stay
          hidden until unlock); also hide far/clustered signs */
-      sp.visible=d<82&&camRadius<132&&qualityLevel>0;
-      const sc=clamp(d/58,.5,1.05);
+      const major=["Village Square","Market Street","Hospital","Jail","School","Industry","River Dam","Lake","City District","Twin City"].indexOf(sp.userData.signText)>=0;
+      sp.visible=d<(major?230:82)&&(camRadius<132||major);
+      const sc=clamp(Math.max(d/58,camRadius/95),.5,1.9);
       sp.scale.set(6.4*sc,1.22*sc,1);
     });
     if(typeof refreshEventDecor==="function")refreshEventDecor();
@@ -9920,7 +9966,7 @@ function wfScan(){
       applyQuality(qualityLevel-1);
   });
 }
-setInterval(wfScan,1000);
+setInterval(wfScan,1400);
 setTimeout(wfScan,1200);
 
 
@@ -10130,7 +10176,7 @@ function hjScan(){
   /* people whose jail time ended outside scan (old saves) */
   alive.forEach(a=>{if(a.inJail&&a.jailUntil>0&&simNow>=a.jailUntil)hjRelease(a,false);});
 }
-setInterval(()=>{try{hjScan();}catch(e){}},1000);
+setInterval(()=>{try{hjScan();}catch(e){}},1700);
 setTimeout(()=>{try{hjScan();}catch(e){}},1500);
 /* ---------- 3D: Hospital + Jail complex ---------- */
 let hjAmbulance=null;
@@ -10294,7 +10340,8 @@ function civNextMilestone(){
     const from=CIV_GEO[geo].score,to=CIV_GEO[geo+1].score;
     const pct=Math.round(clamp((score-from)/Math.max(1,to-from),0,1)*100);
     return CIV_GEO[geo+1].name+" at progress "+to+
-      " (now "+score+", "+pct+"% there)";
+      " (now "+score+"; "+pct+"% of the way from "+CIV_GEO[geo].name+
+      " "+from+" to "+CIV_GEO[geo+1].name+" "+to+")";
   }
   if(tech<5)return CIV_TECH[tech+1]+" at progress "+CIV_TECH_SCORE[tech+1]+
     " (now "+score+")";
@@ -10987,6 +11034,8 @@ function samplePopulationAgents(n){
 
 function renderEraPanel(){
   const box=document.getElementById("eraBody");if(!box||!S)return;
+  if(renderEraPanel._at&&simNow-renderEraPanel._at<5&&box.innerHTML)return;
+  renderEraPanel._at=simNow;
   const c=ensureInfinite(),pop=civPopulations();
   const inv=c.inventions.slice(0,5).map(i=>"<li><b>"+esc(i.name)+
     "</b> — "+esc(i.scientist)+", Year "+i.year+" ("+esc(i.era)+"): "+
@@ -10997,7 +11046,7 @@ function renderEraPanel(){
     " → Galactic eras forever</p><div class='row'><span>Geography: <b>"+
     CIV_GEO[c.geo].name+"</b></span><span>Technology: <b>"+
     civTechName(c.tech)+"</b></span><span>Progress: <b>"+civScore()+
-    "</b></span></div><p class='next'>Next milestone: "+
+    "</b></span></div><p class='next'>Progress points grow from years, people, inventions, village fund and map stage; they never go backwards.</p><p class='next'>Next milestone: "+
     esc(civNextMilestone())+" · Total population <b>"+
     pop.total.toLocaleString()+"</b> (visible people "+pop.visible+
     " for smooth performance)"+
