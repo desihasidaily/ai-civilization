@@ -5193,6 +5193,7 @@ function nextMovieScene(force){
   setMovieFocus(stop.x,stop.z,stop.label);
   const sub=document.getElementById("movieText");
   if(sub)sub.textContent=stop.label;
+  if(typeof updateClockHUD==="function")updateClockHUD(true);
   return stop;
 }
 
@@ -6263,7 +6264,35 @@ function renderRecords(){
     esc(r.detail)+'</div>').join(""):
     '<div class="ev">No records found for this search yet.</div>';
 }
+let lastClockHudKey="";
+function updateClockHUD(force){
+  // Clock/HUD updates are decoupled from the heavier stats render so
+  // the date/time/season/weather/population can never freeze if a
+  // stats element or audit hiccups. Called every 250ms from frame()
+  // and every 500ms from an interval fallback.
+  if(!S)return;
+  const alive=aliveAgents();
+  const weather=S.weather?S.weather.type:"Sunny";
+  const stamp="Year "+yearNow()+" · Day "+dayNow()+" · "+clockText()+
+    " · "+seasonNow()+" · "+weather;
+  const followed=followId?byId[followId]:null;
+  const key=stamp+"|"+alive.length+"|"+eraNow()+"|"+
+    (followed&&followed.alive?followed.name:"")+"|"+
+    Math.round(fpsNow/5)+"|"+qualityMode;
+  if(!force&&key===lastClockHudKey)return;
+  lastClockHudKey=key;
+  const clockEl=$("clock");if(clockEl)clockEl.textContent=stamp;
+  const mc=$("movieClock");if(mc)mc.textContent=stamp;
+  const hud=$("hud");
+  if(hud)hud.innerHTML="<b>Year "+yearNow()+"</b> · Day "+dayNow()+" · "+
+    clockText()+" · "+seasonNow()+" · "+timeLabel()+
+    "<br><span class='small'>"+alive.length+" people · "+eraNow()+
+    (followed&&followed.alive?" · Following "+esc(followed.name):
+      " · Drag to rotate the world")+
+    " · "+Math.round(fpsNow)+" FPS · Quality "+qualityMode+"</span>";
+}
 function renderStats(){
+  updateClockHUD(true);
   const alive=aliveAgents();
   $("sPop").textContent=alive.length;
   $("sEra").textContent=eraNow();
@@ -6302,17 +6331,7 @@ function renderStats(){
   $("sGraduates").textContent=S.stats.graduates||0;
   $("sLiteracy").textContent=(adults.length?
     Math.round(adults.filter(a=>(a.education||0)>=1).length/adults.length*100):0)+"%";
-  $("clock").textContent="Year "+yearNow()+" · Day "+dayNow()+" · "+clockText()+
-    " · "+seasonNow()+" · "+(S.weather?S.weather.type:"Sunny");
-  const mc=$("movieClock");
-  if(mc)mc.textContent="Year "+yearNow()+" · Day "+dayNow()+" · "+clockText()+
-    " · "+seasonNow()+" · "+(S.weather?S.weather.type:"");
-  const followed=followId?byId[followId]:null;
-  $("hud").innerHTML="<b>Year "+yearNow()+"</b> · Day "+dayNow()+" · "+clockText()+
-    " · "+seasonNow()+" · "+timeLabel()+
-    "<br><span class='small'>"+alive.length+" people · "+eraNow()+
-    (followed&&followed.alive?" · Following "+esc(followed.name):" · Drag to rotate the world")+
-    " · "+Math.round(fpsNow)+" FPS · Quality "+qualityMode+"</span>";
+  updateClockHUD(true);
 }
 function tagsFor(a){
   let t="";
@@ -6749,6 +6768,24 @@ function updateCamera(dt){
     camTarget.z+camRadius*Math.cos(camPhi)*Math.cos(camTheta));
   camera.lookAt(camTarget);
 }
+function renderVillageFrameNow(){
+  // Resize clears a WebGL canvas to the sky clear colour. Whenever
+  // the view size changes (movie/fullscreen entry), resize, snap the
+  // camera and render the village in the same task so there is no
+  // plain-blue moment.
+  try{
+    resizeWorld();sanitizeCamera();
+    if(camera)updateCamera(1);
+    if(renderer&&scene&&camera)renderer.render(scene,camera);
+  }catch(e){}
+}
+function renderVillageFrameSoon(){
+  renderVillageFrameNow();
+  requestAnimationFrame(()=>{renderVillageFrameNow();
+    requestAnimationFrame(renderVillageFrameNow);});
+  setTimeout(renderVillageFrameNow,60);
+  setTimeout(renderVillageFrameNow,180);
+}
 function setupControls(){
   const canvas=$("world");
   const pointers=new Map();
@@ -7016,18 +7053,23 @@ function init(){
     document.querySelector(".hud").style.display=movieMode?"none":"";
     document.querySelector(".hint").style.display=movieMode?"none":"";
     if(movieMode){
+      // Snap to the first scene and paint it BEFORE fullscreen, then
+      // repaint synchronously after the resize fullscreen causes.
       nextMovieScene(true);
+      updateClockHUD(true);
+      renderVillageFrameNow();
       try{
         if(box.requestFullscreen)await box.requestFullscreen();
         else box.classList.add("theatre");
       }catch(e){box.classList.add("theatre");}
+      renderVillageFrameSoon();
     }else{
       box.classList.remove("theatre");
       if(document.fullscreenElement&&document.exitFullscreen)
         try{await document.exitFullscreen();}catch(e){}
+      updateClockHUD(true);
+      renderVillageFrameSoon();
     }
-    setTimeout(()=>{resizeWorld();sanitizeCamera();updateCamera(1);
-      try{renderer.render(scene,camera);}catch(e){}},140);
   };
   $("btnNextScene").onclick=()=>{if(movieMode)nextMovieScene(true);};
   let plainFullscreen=false;
@@ -7049,7 +7091,7 @@ function init(){
       if(document.fullscreenElement&&document.exitFullscreen)
         try{await document.exitFullscreen();}catch(e){}
     }
-    setTimeout(resizeWorld,120);
+    renderVillageFrameSoon();
   };
   document.addEventListener("fullscreenchange",()=>{
     if(!document.fullscreenElement&&plainFullscreen){
@@ -7068,7 +7110,7 @@ function init(){
         document.querySelector(".hint").style.display="";
       }
     }
-    setTimeout(resizeWorld,120);
+    renderVillageFrameSoon();
   });
   $("btnShare").onclick=async()=>{
     const data={title:"AI Civilization",
@@ -7085,7 +7127,7 @@ function init(){
   window.addEventListener("beforeunload",serialize);
   document.addEventListener("visibilitychange",()=>{if(document.hidden)serialize();});
 
-  let last=performance.now(),uiAcc=0,listAcc=0,saveAcc=0,cardAcc=0;
+  let last=performance.now(),uiAcc=0,listAcc=0,saveAcc=0,cardAcc=0,clockAcc=0;
   let hiddenSince=0;
   document.addEventListener("visibilitychange",()=>{
     if(document.hidden){hiddenSince=performance.now();}
@@ -7166,13 +7208,17 @@ function init(){
       updateCamera(1);
       try{renderer.render(scene,camera);}catch(e2){}
     }
-    uiAcc+=dt;listAcc+=dt;saveAcc+=dt;cardAcc+=dt;
-    if(uiAcc>1){uiAcc=0;lastHomes=applyUnlocks(false);renderStats();drawMinimap();
-      if(selectedPlace)renderPlacePanel();}
+    uiAcc+=dt;listAcc+=dt;saveAcc+=dt;cardAcc+=dt;clockAcc+=dt;
+    if(clockAcc>.25){clockAcc=0;try{updateClockHUD();}catch(e){}}
+    if(uiAcc>1){uiAcc=0;try{lastHomes=applyUnlocks(false);renderStats();
+      drawMinimap();if(selectedPlace)renderPlacePanel();}catch(e){
+      try{updateClockHUD(true);}catch(e2){}}}
     if(cardAcc>2.5){cardAcc=0;renderCard();renderNowPanel();}
     if(listAcc>4){listAcc=0;renderAgents();}
     if(saveAcc>8){saveAcc=0;serialize();}
   }
+  updateClockHUD(true);
+  setInterval(()=>{try{updateClockHUD();}catch(e){}},500);
   requestAnimationFrame(frame);
 }
 
