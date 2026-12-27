@@ -3653,7 +3653,7 @@ function updatePeople(dt){
     const lc=updatePeople._labelCam;
     const moved=!lc||Math.hypot(camTarget.x-lc.x,camTarget.z-lc.z)>4||
       Math.abs(camRadius-lc.r)>6;
-    if(labelDirty||moved||!labelSet||frameCount%12===0){
+    if(labelDirty||moved||!labelSet||frameCount%(qualityLevel===0?30:12)===0){
       const redraw=labelDirty;
       const _cand=selectLabelIds(agents.filter(a=>a.alive),
         camTarget.x,camTarget.z,22);
@@ -4813,6 +4813,9 @@ function routineStatus(a){
   if(alloc){
     const label=(PLACES[alloc.key]||{}).label||alloc.key;
     if(alloc.where==="travelling")return "Travelling to "+label;
+    if(alloc.key==="protest")
+      return "At Peaceful Protest ("+alloc.where+") — joining peacefully for "+
+        ((S.protest&&S.protest.cause)||"better services");
     if(alloc.key==="square")
       return "At Village Square ("+alloc.where+") — "+
         String(a.activity||a.doing||"meeting neighbours").replace(/^is /,"");
@@ -5081,23 +5084,33 @@ function argumentScan(step){
 function protestScan(step){
   const alive=aliveAgents(),adults=alive.filter(isAdult);
   if(!adults.length)return;
+  if(S.protest&&simNow<S.protest.until)return;
+  if(S.protest&&simNow<(S.protest.nextAt||0))return;
   const unemployed=adults.filter(a=>!a.employed).length/adults.length;
   const unhappy=(S.eco&&S.eco.food<22)||(S.power&&S.power.level<58)||unemployed>.28;
   if(!unhappy||!chance(1-Math.exp(-.55*(step/YEAR_SEC))))return;
-  const crowd=adults.slice(0,10);
-  crowd.forEach(a=>setDuty(a,ZONES.square.x+rand(-4,4),ZONES.square.z+rand(-3,3),
-    "is joining a peaceful protest for better services",24));
   const police=rolePerson("Police Officer"),leader=rolePerson("Leader")||rolePerson("Judge");
+  const crowd=adults.filter(a=>a!==police&&a!==leader&&!a.inJail&&!a.sick&&
+      !a.enrolledCollege&&a.job!=="Student"&&a.age<65)
+    .sort((x,y)=>(x.employed?1:0)-(y.employed?1:0)||x.mood-y.mood).slice(0,10);
+  if(crowd.length<3)return;
+  const cause=(S.eco&&S.eco.food<22)?"food prices and supply":
+    (S.power&&S.power.level<58)?"electricity supply":"jobs and better services";
+  crowd.forEach(a=>setDuty(a,ZONES.square.x+rand(-4,4),ZONES.square.z+rand(-3,3),
+    "is joining a peaceful protest for "+cause,24,"protest"));
   if(police)setDuty(police,ZONES.square.x,ZONES.square.z,
-    "is keeping peace during the protest",24);
+    "is keeping peace during the protest",24,"square");
   if(leader)setDuty(leader,ZONES.square.x,ZONES.square.z+2,
-    "is listening to the people's demands",24);
+    "is listening to the people's demands",24,"square");
   const relief=Math.min(S.villageFund||0,120);
   S.villageFund=(S.villageFund||0)-relief;
   if(S.eco)S.eco.food+=relief/8;
-  if(!catchingUp)logEvent("Village unrest: people gathered peacefully in the square asking for "+
-    "better jobs, food and electricity. Leaders listened and released relief help. "+
-    "Police kept the peace.","justice");
+  S.protest={until:simNow+34,nextAt:simNow+YEAR_SEC*.5,cause:cause,
+    relief:Math.round(relief),crowdIds:crowd.map(a=>a.id)};
+  if(!catchingUp)logEvent("Village unrest: "+crowd.length+
+    " people gathered peacefully in the square asking for "+cause+
+    ". Leaders listened and released "+Math.round(relief)+
+    " coins relief help. Police kept the peace.","justice");
 }
 function disasterScan(step){
   if(S.disaster&&simNow>=S.disaster.until){
@@ -5195,7 +5208,7 @@ function economyScan(step){
     if(isRetiredAge(a)){retireAgent(a);}
     if(a.employed&&a.age<65&&!isJailed(a)){
       const pay=salaryFor(a)*yearFrac*(a.education>=4?1.35:a.education>=2?1.12:1);
-      const tax=pay*.08;
+      const tax=pay*.10;
       earnCoins(a,pay-tax,a.job==="Farmer"?"Crop and farm income":
         a.job==="Shopkeeper"||a.job==="Trader"?"Shop profit":a.job+" salary",.58);
       S.villageFund+=tax;
@@ -5368,10 +5381,10 @@ function utilityScan(step){
   if(S.weather&&S.weather.type==="Cloudy")supply-=S.unlocked.indexOf("solar")>=0?9:0;
   if(S.weather&&(S.weather.type==="Storm"))supply-=14;
   const demand=26+pop*.85+biz*5+shops*4;
-  S.villageFund=Math.max(0,(S.villageFund||0)-pop*yearFrac*38); // schools, hospital, roads, utilities
-  const _fundCap=Math.max(900,((S.civ&&S.civ.popTotal)||300)*9);
+  S.villageFund=Math.max(0,(S.villageFund||0)-pop*yearFrac*10); // solvent public services: about 10 coins/person/year, below salary/shop tax income
+  const _fundCap=Math.max(1200,((S.civ&&S.civ.popTotal)||300)*12);
   if(S.villageFund>_fundCap){S.developmentReserve=(S.developmentReserve||0)+
-    Math.round(S.villageFund-_fundCap);S.villageFund=_fundCap;}
+    (S.villageFund-_fundCap);S.villageFund=_fundCap;}
   S.power.level=clamp(Math.round(supply/demand*100),8,100);
   if(simNow<S.power.outageUntil)S.power.level=Math.min(S.power.level,12);
   let waterSupply=38+(mapStageNow()>=3?14:0)+(mapStageNow()>=4?16:0)+
@@ -5646,7 +5659,7 @@ function tickSim(dt){
   });
   // slower social / family logic
   logicAcc+=dt;
-  if(logicAcc>=(typeof qualityLevel!=="undefined"&&qualityLevel===0?1.6:.9)){
+  if(logicAcc>=(typeof qualityLevel!=="undefined"&&qualityLevel===0?2.4:.9)){
     const step=logicAcc;logicAcc=0;
     const alive=aliveAgents();
     // conversations between neighbours
@@ -6625,11 +6638,12 @@ function placeStatusDetail(key,people,inside,travelling){
     Math.hypot(s.x-_pp.x,s.z-_pp.z)<42);
   const stock=shops.reduce((t,s)=>t+(s.stock||0),0);
   const patients=people.filter(a=>a.sick||a.injuredUntil>simNow);
-  const students=(inside||people).filter(a=>a.age>=6&&a.age<18);
+  const students=(inside||people).filter(a=>(a.age>=6&&a.age<18)||a.job==="Student"||a.enrolledCollege);
+  const childStudents=students.filter(a=>a.age<18),adultStudents=students.filter(a=>a.age>=18);
   const officers=people.filter(a=>a.job==="Police Officer");
   switch(key){
     case "school":case "cityschool":case "twinschool":
-      if(h>=8&&h<13)return "Class in session: "+subjectNow()+" lesson. Teacher is at the board, students are listening, writing and raising hands. "+students.length+" students inside.";
+      if(h>=8&&h<13)return "Class in session: "+subjectNow()+" lesson. Teacher is at the board, students are listening, writing and raising hands. "+childStudents.length+" school children and "+adultStudents.length+" adult students inside.";
       if(h>=13&&h<14)return "Lunch break: students are eating, sharing food and playing outside.";
       if(h>=7&&h<8)return "Morning assembly: students are lining up, singing and listening to announcements.";
       if(h>=14&&h<16)return "Afternoon class and sports: "+subjectNow()+" lesson, then games in the playground.";
@@ -6682,9 +6696,9 @@ function placeStatusDetail(key,people,inside,travelling){
     case "citypark":case "twinpark":return "Park time: walking, yoga, children playing and families sitting on benches.";
     case "bank":{
       const staff=people.filter(a=>a.job==="Bank Manager"||a.job==="Bank Clerk");
-      const deposits=S.bank?Math.round(S.bank.deposits||0):0;
+      const deposits=(typeof syncBankTotals==="function"?syncBankTotals().deposits:Math.round(S.bank?S.bank.deposits||0:0));
       const loans=aliveAgents().reduce((t,a)=>t+(a.bank?a.bank.loan||0:0),0);
-      return "Village Bank is open: "+staff.length+" staff at counters, customers deposit savings, withdraw coins, pay bills and loan EMI in a queue. Total deposits about "+deposits+" coins, loans running "+Math.round(loans)+" coins. Village fund is separate: "+Math.round(S.villageFund||0)+" coins.";}
+      return "Village Bank is open: "+staff.length+" staff at counters, customers deposit savings, withdraw coins, pay bills and loan EMI in a queue. Total deposits "+deposits+" coins, loans running "+Math.round(loans)+" coins. Village fund is separate: "+Math.round(S.villageFund||0)+" coins.";}
     case "temple":return "Temple prayer time: priest rings the bell, families pray peacefully, lamps are lit and elders sit with respect.";
     case "postoffice":return "Post office work: letters, parcels and newspaper bundles are sorted. Postman delivers house to house.";
     case "salon":return "Hair salon is busy: haircuts, shaving, mirror chairs and friendly gossip while waiting.";
@@ -6710,8 +6724,8 @@ function placeStatusDetail(key,people,inside,travelling){
       return n?n+" people here now: "+names+".":"Quiet right now. People will come here in their routine time.";}
   }
 }
-function placeDetails(key){
-  const d=placeCount(key);
+function placeDetails(key,membership){
+  const d=placeCount(key,membership);
   if(!PLACES[key])return null;
   d.status=placeStatus(key,d.people,d.inside,d.travelling);
   return d;
@@ -6781,7 +6795,7 @@ function renderPlacePanel(){
       d.travelling.length+')</b></div><div class="who">'+
       d.travelling.map(a=>personRow(a,selectedPlace,"travelling")).join("")+'</div>':"");
 }
-function nowItems(){
+function nowItems(membership){
   const keys=["square","school","college","cityschool","twinschool","police","hospital","jail","industry","dam","waste","farm","market","bank","clinic","temple","hall","teastall","salon","pharmacy","forest","protest","busstop","homes"];
   const _ev=(typeof currentEvent==="function")?currentEvent():null;
   if(_ev)keys.unshift(_ev.place);
@@ -6806,7 +6820,7 @@ function nowItems(){
   const seen={},items=[];
   keys.forEach(k=>{
     if(seen[k])return;seen[k]=1;
-    const d=placeDetails(k);if(!d)return;
+    const d=placeDetails(k,membership);if(!d)return;
     let text=d.status;
     if(k==="square"&&S.disaster)text="Disaster "+S.disaster.phase+": rescue teams, police, army and doctors are helping. "+text;
     if(k==="homes"&&isRaining())text="Rain outside: most people are safe inside homes, some walk with umbrellas. "+text;
@@ -7135,6 +7149,7 @@ function spendCoins(a,amount,label){
 }
 function incomeProfile(a){
   ensureBank(a);
+  if(typeof syncBankTotals==="function")syncBankTotals();
   const biz=businessOf(a);
   const shops=(S.shops||[]).filter(sh=>sh.ownerId===a.id);
   let monthly=0,source="No regular income",how="";
@@ -9746,9 +9761,9 @@ function init(){
       if(si===subSteps-1)safeStep("updateVehicles",()=>updateVehicles(dt));
     }
     safeStep("chunks",()=>updateChunks(dt));
-    if(qualityLevel>0||frameCount%3===0){
-      safeStep("updateAnimals",()=>updateAnimals(qualityLevel===0?dt*3:dt));
-      safeStep("updatePets",()=>updatePets(qualityLevel===0?dt*3:dt));
+    if(qualityLevel>0||frameCount%5===0){
+      safeStep("updateAnimals",()=>updateAnimals(qualityLevel===0?dt*5:dt));
+      safeStep("updatePets",()=>updatePets(qualityLevel===0?dt*5:dt));
     }
     if(movieMode){
       camTheta+=dt*.045;
@@ -9770,15 +9785,15 @@ function init(){
       }
       sanitizeCamera();
     }
-    if(typeof updateInteriorsWeather==="function"&&(qualityLevel>0||frameCount%4===0))
-      safeStep("interiors",()=>updateInteriorsWeather(qualityLevel===0?dt*4:dt));
+    if(typeof updateInteriorsWeather==="function"&&(qualityLevel>0||frameCount%6===0))
+      safeStep("interiors",()=>updateInteriorsWeather(qualityLevel===0?dt*6:dt));
     [2,3,4].forEach(n=>{
       const cg=constructionGroups[n];
       if(cg&&cg.visible&&cg.userData.crane)
         cg.userData.crane.rotation.y=Math.sin(now/2400+n)*.7;
     });
     if(frameCount%30===0)safeStep("resize",resizeWorld);
-    if(qualityLevel>0||frameCount%3===0)safeStep("sky",()=>updateSky(qualityLevel===0?dt*3:dt));
+    if(qualityLevel>0||frameCount%5===0)safeStep("sky",()=>updateSky(qualityLevel===0?dt*5:dt));
     safeStep("camera",()=>updateCamera(dt));
     if(S.disaster&&S.disaster.phase==="active"&&S.disaster.type==="earthquake"){
       camera.position.x+=Math.sin(now*.09)*.35;
@@ -9786,17 +9801,17 @@ function init(){
     }
     if(S.disaster&&S.disaster.phase==="active"&&S.disaster.type==="cyclone")
       camTheta+=dt*.012;
-    if(qualityLevel>0||frameCount%3===0)safeStep("sound",()=>updateSound(dt));
-    if(qualityLevel>0||frameCount%3===0){
+    if(qualityLevel>0||frameCount%5===0)safeStep("sound",()=>updateSound(dt));
+    if(qualityLevel>0||frameCount%5===0){
       if(typeof updateNewWorldVisuals==="function")
-        safeStep("newworld",()=>updateNewWorldVisuals(qualityLevel===0?dt*3:dt));
+        safeStep("newworld",()=>updateNewWorldVisuals(qualityLevel===0?dt*5:dt));
       if(typeof updateInfiniteVisuals==="function")
-        safeStep("infinite",()=>updateInfiniteVisuals(qualityLevel===0?dt*3:dt));
+        safeStep("infinite",()=>updateInfiniteVisuals(qualityLevel===0?dt*5:dt));
     }
-    /* Low quality: draw every 2nd frame. Simulation, clock and
-       movement still update every frame at x1; only the picture
-       refresh halves, which is what weak GPUs struggle with. */
-    if(qualityLevel>0||frameCount%2===0||movieMode){
+    /* Low quality: draw every 3rd frame (movie every 2nd). Simulation,
+       clock and movement still update every frame at x1; only the
+       picture refresh thins, which is what weak GPUs struggle with. */
+    if(qualityLevel>0||frameCount%(movieMode?2:3)===0){
     try{renderer.render(scene,camera);}
     catch(e){
       lastCanvasW=0;lastCanvasH=0;resizeWorld();sanitizeCamera();
@@ -9807,13 +9822,13 @@ function init(){
     uiAcc+=dt;listAcc+=dt;saveAcc+=dt;cardAcc+=dt;clockAcc+=dt;
     const lowQ=qualityLevel===0;
     if(clockAcc>(lowQ?1:.4)){clockAcc=0;try{updateClockHUD();}catch(e){}}
-    if(uiAcc>(lowQ?4:2.5)){uiAcc=0;try{if(frameCount%3===0)lastHomes=applyUnlocks(false);renderStats();
+    if(uiAcc>(lowQ?6:2.5)){uiAcc=0;try{if(frameCount%3===0)lastHomes=applyUnlocks(false);renderStats();
       drawMinimap();if(selectedPlace)renderPlacePanel();}catch(e){
       try{updateClockHUD(true);}catch(e2){}}}
-    if(cardAcc>1.2){cardAcc=0;safeStep("now",renderNowPanel);
+    if(cardAcc>(lowQ?3:1.2)){cardAcc=0;safeStep("now",renderNowPanel);
       if(typeof renderCalendar==="function")safeStep("calendar",renderCalendar);
       if(frameCount%4===0)safeStep("card",renderCard);}
-    if(listAcc>(lowQ?15:10)){listAcc=0;safeStep("agents",renderAgents);}
+    if(listAcc>(lowQ?20:10)){listAcc=0;safeStep("agents",renderAgents);}
     if(saveAcc>(lowQ?20:10)){saveAcc=0;safeStep("save",serialize);}
     if(renderer&&renderer.info){perfStats.drawCalls=renderer.info.render.calls;
       perfStats.fps=Math.round(fpsNow);perfStats.quality=qualityLevel;}
@@ -9890,6 +9905,19 @@ function mergeHistory(serverSnap){
     if(!seenFeed.has(k)){seenFeed.add(k);feed.push(f);}
   });
   serverSnap.feed=feed.slice(0,45);
+  /* Cumulative counters never go backwards when histories merge. */
+  serverSnap.stats=serverSnap.stats||{};serverSnap.statsPeak=serverSnap.statsPeak||{};
+  ["births","deaths","marriages","divorces","crimes","solved","accidents","blackouts"].forEach(k=>{
+    const v=Math.max(Number(serverSnap.stats[k])||0,Number(serverSnap.statsPeak[k])||0,
+      Number(S.stats&&S.stats[k])||0,Number(S.statsPeak&&S.statsPeak[k])||0);
+    serverSnap.stats[k]=v;serverSnap.statsPeak[k]=v;
+  });
+  serverSnap.stats.solved=Math.min(serverSnap.stats.crimes,serverSnap.stats.solved);
+  serverSnap.statsPeak.solved=serverSnap.stats.solved;
+  if(S.calendar&&S.calendar.selectedKey){
+    serverSnap.calendar=serverSnap.calendar||{};
+    if(!serverSnap.calendar.selectedKey)serverSnap.calendar.selectedKey=S.calendar.selectedKey;
+  }
   return serverSnap;
 }
 let syncChecked=false;       // a successful server check happened this session
@@ -9990,7 +10018,7 @@ async function bootWorld(){
      it with a slightly-ahead local clock. */
   if(got.snap&&got.snap._syncDevice&&got.snap._syncDevice!==syncDeviceId&&
      got.snap._syncAt&&Date.now()-got.snap._syncAt<90000&&
-     got.snap.simTime>=local.clock-30){
+     got.snap.simTime>=local.clock){
     decision="adopt-server";
     syncViewer=got.snap.simTime<=local.clock+30;
   }
@@ -10087,19 +10115,26 @@ function placeStatus(key,people,inside,travelling){
   switch(key){
     case "school":case "cityschool":case "twinschool":{
       const _in=inside||[],_out=people.filter(a=>_in.indexOf(a)<0);
-      const _students=_in.filter(a=>(a.age>=6&&a.age<18)||a.job==="Student"||a.enrolledCollege);
+      const _childIn=_in.filter(a=>a.age>=6&&a.age<18);
+      const _adultIn=_in.filter(a=>a.age>=18&&(a.job==="Student"||a.enrolledCollege));
       const _teachers=_in.filter(a=>a.job==="Teacher");
-      const _other=_in.filter(a=>_students.indexOf(a)<0&&_teachers.indexOf(a)<0);
-      const _enrolled=aliveAgents().filter(a=>a.age>=6&&a.age<18).length;
-      const _adultStudents=aliveAgents().filter(a=>a.age>=18&&(a.job==="Student"||a.enrolledCollege)).length;
+      const _other=_in.filter(a=>_childIn.indexOf(a)<0&&_adultIn.indexOf(a)<0&&_teachers.indexOf(a)<0);
+      const _children=aliveAgents().filter(a=>a.age>=6&&a.age<18);
+      const _adults=aliveAgents().filter(a=>a.age>=18&&(a.job==="Student"||a.enrolledCollege));
       const _nm=list=>list.length?": "+list.map(a=>a.name).join(", "):"";
-      return subjectNow()+" class time: attendance "+_students.length+" of "+
-        _enrolled+" school children inside"+_nm(_students)+"; "+
+      const _childTxt=_children.length?
+        "school-child attendance "+_childIn.length+" of "+_children.length+
+        " school children inside here"+_nm(_childIn):
+        "no school-age children in the settlement right now";
+      const _adultTxt=_adults.length?
+        "adult-student attendance "+_adultIn.length+" of "+_adults.length+
+        " adult Student/college people inside here"+_nm(_adultIn):
+        "no adult students in the settlement right now";
+      return subjectNow()+" class time: "+_childTxt+"; "+_adultTxt+"; "+
         _teachers.length+" teacher(s) inside"+_nm(_teachers)+
         (_other.length?"; "+_other.length+" other people inside"+_nm(_other):"")+
         " ("+_in.length+" inside in total); "+_out.length+" nearby"+_nm(_out)+
-        ". Student counter also includes "+_adultStudents+
-        " adult Student/college people."+travTxt;}
+        "."+travTxt;}
     case "police":{
       const off=byJob("Police Officer");
       const c=(S.cases||[]).find(x=>x.stage!=="done");
@@ -10118,8 +10153,8 @@ function placeStatus(key,people,inside,travelling){
       n+" people at the jail now.";
     case "bank":
       return "Bank is open: "+(byJob("Bank Manager")+byJob("Bank Clerk"))+
-        " staff at counters, "+n+" people here. Deposits about "+
-        Math.round(S.bank?S.bank.deposits||0:0)+" coins.";
+        " staff at counters, "+n+" people here. Deposits "+
+        (typeof syncBankTotals==="function"?syncBankTotals().deposits:Math.round(S.bank?S.bank.deposits||0:0))+" coins.";
     case "market":case "shops":case "cityshops":case "twinshops":{
       const _pp=PLACES[key]||{x:0,z:0};
       const _near=(S.shops||[]).filter(s=>
@@ -10183,7 +10218,19 @@ function placeStatus(key,people,inside,travelling){
     case "pharmacy":return (S.unlocked.indexOf("shop_pharmacy")>=0?
       "Village Pharmacy is open 8:00-20:00: medicine, first aid and health supplies. "+n+" people here now.":
       "Village Pharmacy building is ready but not unlocked yet; it opens when the settlement grows. "+n+" people nearby.");
-    case "protest":return n?"Peaceful protest in Village Square: "+n+" people allocated here ("+inN+" inside, "+(n-inN)+" nearby"+(trav?"; "+trav+" travelling":"")+"). Police keep peace and leaders listen.":"No protest right now. This bucket is empty; everyone is allocated to their normal place.";
+    case "protest":{
+      if(!n&&!trav)return "No protest right now. This bucket is empty; everyone is allocated to their normal place.";
+      const _nm2=list=>list.length?": "+list.map(a=>a.name).join(", "):"";
+      const _sq=(typeof placeMembership==="function"?(placeMembership().square||{inside:[],outside:[],travelling:[]}):{inside:[],outside:[],travelling:[]});
+      const _peace=_sq.inside.concat(_sq.outside,_sq.travelling)
+        .filter(a=>/keeping peace during the protest|listening to the people's demands/.test(String(a.duty&&a.duty.doing||"")));
+      const _cause=S.protest&&S.protest.cause?S.protest.cause:"better services";
+      return "Peaceful protest in Village Square for "+_cause+": "+n+
+        " protesters here ("+inN+" inside"+_nm2(inside||[])+", "+(n-inN)+
+        " nearby"+_nm2(people.filter(a=>(inside||[]).indexOf(a)<0))+")"+
+        (trav?"; "+trav+" travelling here"+_nm2(travelling||[]):"")+
+        ". Peacekeepers/listeners at the square (counted in Village Square, not as protesters)"+
+        _nm2(_peace)+".";}
     case "temple":case "hall":case "teastall":case "salon":case "forest":
       return placeStatusDetail(key,people,inside,travelling)+travTxt;
     default:
@@ -10332,6 +10379,8 @@ document.addEventListener("click",e=>{
   const ev=calendarEventsSorted().find(x=>x.key===btn.dataset.event);
   if(!ev)return;
   selectedCalendarEventKey=ev.key;
+  if(S){if(!S.calendar)S.calendar={};S.calendar.selectedKey=ev.key;
+    if(typeof serialize==="function")serialize();}
   openPlace(ev.place,ev.x,ev.z);
   freeTarget={x:ev.x,z:ev.z};camRadius=Math.max(camRadius,44);
   renderCalendar();
@@ -12058,8 +12107,9 @@ function currentInventions(){
   }).slice().sort((x,y)=>(y.year||0)-(x.year||0));
 }
 function syncBankTotals(force){
-  if(!S)return {deposits:0,loans:0,fund:0,reserve:0};
-  if(!force&&syncBankTotals._cache&&simNow-syncBankTotals._at<.45)
+  if(!S)return {deposits:0,loans:0,fund:0,reserve:0,ledger:{income:0,expenses:0}};
+  const cacheFor=(typeof qualityLevel!=="undefined"&&qualityLevel===0)?1.2:.45;
+  if(!force&&syncBankTotals._cache&&simNow-syncBankTotals._at<cacheFor)
     return syncBankTotals._cache;
   if(!S.bank)S.bank={deposits:0,loans:0,interestPaid:0};
   const alive=aliveAgents();
@@ -12077,11 +12127,36 @@ function syncBankTotals(force){
   S.bank.interestPaid=clamp(Math.round(Number(S.bank.interestPaid)||0),0,100000);
   const pop=(S.civ&&S.civ.popTotal)||alive.length||300;
   const publicCap=Math.max(1200,Math.round(pop*12));
-  S.villageFund=clamp(Math.round(Number(S.villageFund)||0),0,publicCap);
-  S.developmentReserve=clamp(Math.round(Number(S.developmentReserve)||0),0,
-    Math.max(0,publicCap-S.villageFund));
+  const cents=x=>Math.round((Number(x)||0)*100)/100;
+  S.villageFund=Math.max(0,cents(S.villageFund));
+  S.developmentReserve=Math.max(0,cents(S.developmentReserve));
+  /* Ledger: total public money (fund+reserve) only rises from income
+     and only falls from expenses. Moving fund<->reserve is a transfer,
+     never income, expense, or deleted money. */
+  if(!S.fundLedger||typeof S.fundLedger!=="object")
+    S.fundLedger={income:0,expenses:0,lastTotal:S.villageFund+S.developmentReserve};
+  const totalBefore=cents(S.villageFund+S.developmentReserve);
+  const delta=cents(totalBefore-(Number(S.fundLedger.lastTotal)||0));
+  if(delta>0)S.fundLedger.income=cents((S.fundLedger.income||0)+delta);
+  else if(delta<0)S.fundLedger.expenses=cents((S.fundLedger.expenses||0)-delta);
+  /* Solvency: keep an operating floor, drawing the reserve before the
+     fund can sit empty; park operating surplus in the reserve. */
+  const floor=Math.min(publicCap,Math.max(250,alive.length*6));
+  if(S.villageFund<floor&&S.developmentReserve>0){
+    const draw=Math.min(S.developmentReserve,floor-S.villageFund);
+    S.developmentReserve=cents(S.developmentReserve-draw);
+    S.villageFund=cents(S.villageFund+draw);
+  }
+  if(S.villageFund>publicCap){
+    S.developmentReserve=cents(S.developmentReserve+(S.villageFund-publicCap));
+    S.villageFund=publicCap;
+  }
+  S.fundLedger.lastTotal=cents(S.villageFund+S.developmentReserve);
   const _out={deposits:S.bank.deposits,loans:S.bank.loans,
-    fund:S.villageFund,reserve:S.developmentReserve,publicCap:publicCap};
+    fund:Math.round(S.villageFund),reserve:Math.round(S.developmentReserve),
+    fundExact:S.villageFund,reserveExact:S.developmentReserve,
+    publicCap:publicCap,ledger:{income:Math.round(S.fundLedger.income||0),
+      expenses:Math.round(S.fundLedger.expenses||0)}};
   syncBankTotals._cache=_out;syncBankTotals._at=simNow;
   return _out;
 }
@@ -12099,7 +12174,34 @@ function bankTxn(a,label,amount,quiet){
   syncBankTotals(true);
   return a.bank.balance;
 }
+function normaliseEmployment(){
+  aliveAgents().forEach(a=>{
+    if(isRetiredAge(a)){retireAgent(a);return;}
+    if(a.age<18){a.employed=false;return;}
+    if(a.enrolledCollege||["Student","Homemaker","Looking for work","Child","Retired",""].indexOf(a.job||"")>=0){
+      a.employed=false;
+      if(!a.job)a.job="Looking for work";
+    }else{
+      /* A named adult job is employment, even while sick/jailed/resting:
+         numerator and the people list can never disagree. */
+      a.employed=true;
+    }
+  });
+}
+function enforceMonotonicStats(){
+  if(!S.stats)S.stats={};
+  if(!S.statsPeak||typeof S.statsPeak!=="object")S.statsPeak={};
+  ["births","deaths","marriages","divorces","crimes","solved","accidents","blackouts"].forEach(k=>{
+    const v=Math.max(0,Math.round(Number(S.stats[k])||0),
+      Math.round(Number(S.statsPeak[k])||0));
+    S.stats[k]=v;S.statsPeak[k]=v;
+  });
+  S.stats.solved=Math.min(S.stats.crimes,S.stats.solved);
+  S.statsPeak.solved=S.stats.solved;
+  return S.stats;
+}
 function worldCounters(){
+  normaliseEmployment();enforceMonotonicStats();
   const alive=aliveAgents(),c=ensureInfinite(),pop=civPopulations();
   const money=syncBankTotals();
   const workers=alive.filter(isWorkerAgeAgent);
@@ -12124,12 +12226,13 @@ function worldCounters(){
     const primaryCrimes=deduped.filter(r=>normaliseRecordType(r)==="crime"&&
       /reported|crime case was reported/i.test(r.detail||"")).length;
     S.stats.crimes=Math.max(S.stats.crimes||0,primaryCrimes);
+    enforceMonotonicStats();
   }
   /* Legacy all-literate saves: deterministic realistic share. */
   const _adults=alive.filter(a=>a.age>=18);
   if(_adults.length>8&&_adults.every(a=>(a.education||0)>=1))
     _adults.forEach(a=>{if(((a.id*37)%100)<17&&a.education<4)a.education=0;});
-  S.stats.solved=Math.min(S.stats.crimes||0,S.stats.solved||0);
+  enforceMonotonicStats();
   return {alive:alive,visible:alive.length,settlement:pop.total,pop:pop,
     births:S.stats.births||0,marriages:S.stats.marriages||0,
     deaths:S.stats.deaths||0,divorces:S.stats.divorces||0,
@@ -12141,7 +12244,7 @@ function worldCounters(){
     jobs:workers.filter(hasJobAgent).length,workers:workers.length,
     inventions:currentInventions().length,
     homes:new Set(alive.map(a=>a.homePlot)).size,
-    fund:money.fund,reserve:money.reserve,deposits:money.deposits,businesses:businessCount(),
+    fund:money.fund,reserve:money.reserve,ledger:money.ledger,deposits:money.deposits,businesses:businessCount(),
     loans:money.loans,tech:c?c.tech:0,geo:c?c.geo:0};
 }
 /* Exclusive place membership: every alive person is in exactly one
@@ -12149,7 +12252,8 @@ function worldCounters(){
    all place headers + travelling always equals visible people. */
 let _placeMembershipCache=null,_placeMembershipAt=-1;
 function placeMembership(){
-  if(_placeMembershipCache&&simNow-_placeMembershipAt<.45)
+  if(_placeMembershipCache&&simNow-_placeMembershipAt<
+      ((typeof qualityLevel!=="undefined"&&qualityLevel===0)?1.2:.45))
     return _placeMembershipCache;
   reconcileOccupancy();
   const map={};
@@ -12160,7 +12264,7 @@ function placeMembership(){
     ["homes","hospital","jail","square","city","twincity","newtown","road"].indexOf(k)<0;
   aliveAgents().forEach(a=>{
     let key=null,where="outside";
-    const _protesting=/protest|people's demands/.test(String(a.activity||a.doing||""))&&!a.sleeping&&a.inside!=="home";
+    const _protesting=!!(a.duty&&simNow<a.duty.until&&a.duty.placeKey==="protest"&&!a.sleeping&&a.inside!=="home");
     const hp=(typeof homePlotPos==="function")?homePlotPos(a):{x:0,z:-8};
     const homeDist=Math.hypot(a.x-hp.x,a.z-hp.z);
     if(_protesting){key="protest";where=squarePhysical(a)===2?"inside":squarePhysical(a)===1?"outside":"travelling";}
@@ -12225,11 +12329,10 @@ function placeMembership(){
   _placeMembershipCache=map;_placeMembershipAt=simNow;
   return map;
 }
-function placeCount(key){
+function placeCount(key,membership){
   const p=PLACES[key];
   if(!p)return {key:key,label:key,people:[],inside:[],outside:[],travelling:[],total:0};
-  syncBankTotals();
-  const m=placeMembership()[key]||{inside:[],outside:[],travelling:[]};
+  const m=(membership||placeMembership())[key]||{inside:[],outside:[],travelling:[]};
   const inside=m.inside.slice(),outside=m.outside.slice(),
     travelling=m.travelling.slice(),people=inside.concat(outside);
   return {key:key,label:p.label,x:p.x,z:p.z,people:people,inside:inside,
@@ -12302,11 +12405,11 @@ function renderNowPanel(){
   const _m=placeMembership();let _alloc=0;
   Object.values(_m).forEach(v=>{_alloc+=v.inside.length+v.outside.length+v.travelling.length;});
   const _ah=$("nowAlloc");if(_ah)_ah.textContent="Place allocation: "+_alloc+" of "+aliveAgents().length+" visible people allocated exactly once across all place buckets (inside + nearby + travelling). Cards below show the main places; tap any card for its people and status.";
-  const items=nowItems();
+  const items=nowItems(_m);
   const shownKeys=new Set(items.map(it=>it.key));
   let shownAlloc=0;
   const cards=items.map(it=>{
-    const d=it.d||placeDetails(it.key);
+    const d=it.d||placeDetails(it.key,_m);
     shownAlloc+=d.inside.length+d.outside.length+d.travelling.length;
     const head=d.label+" · "+d.total+" here ("+d.inside.length+" inside + "+
       d.outside.length+" nearby"+(d.travelling.length?"; "+d.travelling.length+" travelling":"")+")";
@@ -12328,12 +12431,14 @@ function renderNowPanel(){
   });
   const otherTotal=otherIn+otherOut+otherTrav;
   if(otherTotal||_alloc!==shownAlloc){
-    cards.push('<div class="nowitem"><b>Other places · '+otherTotal+
+    cards.push('<div class="nowitem"><b>Other places · '+(otherIn+otherOut)+
       ' here ('+otherIn+' inside + '+otherOut+' nearby'+
-      (otherTrav?'; '+otherTrav+' travelling':'')+')</b>'+
+      (otherTrav?'; '+otherTrav+' travelling, not counted in here':'')+
+      '; '+otherTotal+' allocated in total)</b>'+
       esc(otherParts.length?otherParts.join(" · "):
         "No one is allocated outside the places above.")+
-      '<br><span class="role">Cards above + this other bucket = '+
+      '<br><span class="role">Main cards allocated '+shownAlloc+
+      ' + other places allocated '+otherTotal+' = '+
       (shownAlloc+otherTotal)+' of '+_alloc+' allocated people.</span></div>');
   }
   const html=cards.join("");
@@ -12386,6 +12491,8 @@ function calendarEventsSorted(){
 }
 function renderCalendar(){
   const box=$("calendarList");if(!box||!S)return;
+  if(!selectedCalendarEventKey&&S.calendar&&S.calendar.selectedKey)
+    selectedCalendarEventKey=S.calendar.selectedKey;
   const info=calendarSnapshot(),day=info.day;
   const _key=[day,info.current?info.current.key:"",info.next.key,info.inDays,
     info.endsIn,selectedCalendarEventKey||""].join("|");
@@ -12550,7 +12657,9 @@ function renderEraPanel(){
     (pop.moon?" · Moon "+pop.moon:"")+(pop.mars?" · Mars "+pop.mars:"")+
     (pop.jupiter?" · Jupiter moons "+pop.jupiter:"")+
     " · Village fund <span id='eraFund'>"+ctr.fund+"</span> coins · Development reserve "+
-    ctr.reserve+" coins · Bank deposits "+ctr.deposits+
+    ctr.reserve+" coins · Fund income "+(ctr.ledger?ctr.ledger.income:0)+
+    " coins · Fund expenses "+(ctr.ledger?ctr.ledger.expenses:0)+
+    " coins · Bank deposits "+ctr.deposits+
     " coins · Loans running "+ctr.loans+" coins</p>"+
     "<p class='next'>Nuclear: "+(c.nuclear.plant?"peaceful power plant running":"research stage "+c.nuclear.stage)+
     " · tests "+c.nuclear.tests+" · treaties "+c.nuclear.treaties+
@@ -12585,6 +12694,7 @@ function householdOf(a){
 }
 function updateCounterTiles(){
   if(!S||!agents.length)return;
+  normaliseEmployment();enforceMonotonicStats();
   const alive=aliveAgents(),workers=alive.filter(isWorkerAgeAgent);
   const set=(id,v)=>{const e=$(id);if(e)e.textContent=v;};
   /* One money snapshot for tile AND era panel, same pass: the two
@@ -12610,7 +12720,8 @@ window.__civAudit={worldCounters:worldCounters,placeMembership:placeMembership,
   isRetiredAge:isRetiredAge,retireAgent:retireAgent,
   enforceRetirement:enforceRetirement,isNightShift:isNightShift,
   refreshCalendarTiles:refreshCalendarTiles,
-  placeStatus:placeStatus,
+  placeStatus:placeStatus,normaliseEmployment:normaliseEmployment,
+  enforceMonotonicStats:enforceMonotonicStats,mergeHistory:mergeHistory,
   nightFactorAt:nightFactorAt,labelScaleForRadius:labelScaleForRadius};
 
 bootWorld();
