@@ -321,6 +321,75 @@ const irand=(a,b)=>Math.floor(rand(a,b+1));
 const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
 const chance=p=>Math.random()<p;
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+/*watchfix6-pure-start*/
+/* Label size grows with camera distance so names stay readable in
+   Whole World (radius 92-160) as well as close zoom. */
+function labelScaleForRadius(r){return clamp((r||40)/27,1,7.6);}
+/* Nearest ~14 people to the camera target, at EVERY zoom level. */
+function selectLabelIds(list,cx,cz,limit){
+  return (list||[]).filter(a=>a&&a.alive!==false)
+    .slice().sort((p,q)=>(Math.hypot(p.x-cx,p.z-cz)-Math.hypot(q.x-cx,q.z-cz))||p.id-q.id)
+    .slice(0,limit||14).map(a=>a.id);
+}
+function isSquareNightHour(h){return h>=20||h<6.5;}
+/* Dancing = physically INSIDE the square footprint, arrived, awake,
+   daytime. Travelling/outside people are never counted dancing. */
+function dancingInSquare(insideList,h){
+  if(isSquareNightHour(h))return [];
+  return (insideList||[]).filter(a=>a&&!a.sleeping&&a._anim&&
+    ["dance","clap","wave"].indexOf(a._anim)>=0&&
+    a.x>=-9&&a.x<=9&&a.z>=-6&&a.z<=10);
+}
+/* Travel time in world-hours: route factor 1.35 for waypoint detours,
+   1 world hour = DAY_SEC/24 = 8.75 real seconds. */
+function travelHoursFor(dist,speed){
+  return Math.abs(dist)*1.35/Math.max(1,speed)/(DAY_SEC/24);
+}
+/* School plan from home distance: nearest school by district, spot
+   inside its footprint, departure early enough to arrive before 8:00
+   on foot (no teleport). Teachers arrive by 7:48, students 7:51. */
+function schoolPlanFor(homePlot,age,job,id,homeX,homeZ){
+  const key=homePlot>=44?"twinschool":homePlot>=32?"cityschool":"school";
+  const base=key==="twinschool"?{x:-182,z:41}:key==="cityschool"?{x:136,z:-50}:{x:-6,z:-24};
+  const teacher=job==="Teacher";
+  const slot=Math.abs(id||0)%16,col=slot%4,row=Math.floor(slot/4);
+  const x=teacher?base.x-2+(Math.abs(id||0)%3)*2:base.x-4.8+col*3.2;
+  const z=teacher?base.z+3.2:base.z-2+row*2.2;
+  const speed=teacher?WALK_SPEED:(age<13?6.8:6.6);
+  const dist=Math.hypot(x-homeX,z-homeZ);
+  const travelHours=travelHoursFor(dist,speed);
+  const arriveBy=teacher?7.8:7.85;
+  const departHour=clamp(arriveBy-travelHours-.12,5.3,7.45);
+  return {key:key,x:x,z:z,baseX:base.x,baseZ:base.z,speed:speed,dist:dist,
+    travelHours:travelHours,arriveBy:arriveBy,departHour:departHour,
+    arriveHour:departHour+travelHours};
+}
+/* Jail accounting from ONE physical snapshot: every person here is
+   warden, guard, inmate or other; the parts always sum to total. */
+function jailBreakdown(people,inside,travelling){
+  const here=people||[],trav=travelling||[];
+  const warden=here.filter(a=>a.job==="Jail Warden").length;
+  const guards=here.filter(a=>a.job==="Prison Guard").length;
+  const inmatesHere=here.filter(a=>a.inJail).length;
+  const inmatesInside=(inside||[]).filter(a=>a.inJail).length;
+  const other=here.length-warden-guards-inmatesHere;
+  return {warden:warden,guards:guards,inmatesHere:inmatesHere,
+    inmatesInside:inmatesInside,other:other,total:here.length,
+    staff:warden+guards,
+    travellingInmates:trav.filter(a=>a.inJail).length,
+    travelling:trav.length,
+    sum:warden+guards+inmatesHere+other};
+}
+/*watchfix6-pure-end*/
+function schoolPlan(a){
+  if(!a)return null;
+  const ck=a.homePlot+"|"+a.job+"|"+(a.age<13?0:1);
+  if(a._schoolPlan&&a._schoolPlanKey===ck)return a._schoolPlan;
+  const hp=(typeof homePlotPos==="function")?homePlotPos(a):{x:a.x,z:a.z};
+  a._schoolPlan=schoolPlanFor(a.homePlot||0,a.age,a.job,a.id,hp.x,hp.z);
+  a._schoolPlanKey=ck;
+  return a._schoolPlan;
+}
 
 const FOUNDERS=[
  ["Aarav","m","Farmer",27],["Meera","f","Teacher",25],["Kabir","m","Builder",30],
@@ -403,6 +472,7 @@ let byId={};
 let selectedId=null, followId=null;
 const speed=1; // LIVE ONLY: fixed x1 forever, no user control can change it
 let showNames=true;
+let labelDirty=true; // redraw + reselect labels on toggle/camera move
 let simNow=0;               // sim-seconds, mirrors S.simTime
 
 function stageOf(age){
@@ -1234,7 +1304,7 @@ function waterShaderMaterial(deep,shallow){
   return new THREE.ShaderMaterial({
     uniforms:{uTime:WATER_UNIFORMS.uTime,uDay:WATER_UNIFORMS.uDay,
       uDeep:{value:new THREE.Color(deep)},uShallow:{value:new THREE.Color(shallow)}},
-    transparent:true,depthWrite:false,
+    transparent:false,depthWrite:true,
     vertexShader:`varying vec2 vUv;varying vec3 vWorld;
       uniform float uTime;
       void main(){vUv=uv;vec4 wp=modelMatrix*vec4(position,1.0);
@@ -1247,12 +1317,12 @@ function waterShaderMaterial(deep,shallow){
         sin(p.y*1.9-uTime*1.3)*0.35+sin((p.x+p.y)*0.8+uTime)*0.4;}
       void main(){
         float w=wave(vWorld.xz*0.55);
-        vec3 col=mix(uDeep,uShallow,0.5+0.32*w);
-        float sparkle=smoothstep(0.92,1.0,sin(vWorld.x*3.1+uTime*2.6)*
+        vec3 col=mix(uDeep,uShallow,clamp(0.62+0.30*w,0.0,1.0));
+        float sparkle=smoothstep(0.90,1.0,sin(vWorld.x*3.1+uTime*2.6)*
           sin(vWorld.z*2.7-uTime*2.1));
-        col+=sparkle*0.55*uDay;
-        col*=0.66+0.34*uDay;
-        gl_FragColor=vec4(col,0.985);}`});
+        col+=sparkle*0.65*uDay;
+        col*=0.95+0.30*uDay;
+        gl_FragColor=vec4(col,1.0);}`});
 }
 let skyDome=null;
 const SKY_UNIFORMS={uHorizon:{value:null},uZenith:{value:null},
@@ -1361,9 +1431,9 @@ function registerChunk(obj,x,z,radius){
 }
 let chunkTimer=0,chunkActive=0;
 function updateChunks(dt){
-  chunkTimer-=dt;if(chunkTimer>0)return;chunkTimer=.5;
+  chunkTimer-=dt;if(chunkTimer>0)return;chunkTimer=qualityLevel===0?.9:.5;
   if(!camTarget)return;
-  const range=qualityLevel===2?340:qualityLevel===1?260:190;
+  const range=qualityLevel===2?300:qualityLevel===1?215:150;
   chunkActive=0;
   CHUNKS.forEach(obj=>{
     const c=obj.userData.chunk;if(!c)return;
@@ -1459,7 +1529,7 @@ function buildExpansion(){
   const lakeSand=new THREE.Mesh(new THREE.CircleGeometry(20,40),texMat("sand",0xffffff,10,10));
   lakeSand.rotation.x=-Math.PI/2;lakeSand.position.set(-58,.02,64);lakeSand.receiveShadow=true;scene.add(lakeSand);
   const lake=new THREE.Mesh(new THREE.CircleGeometry(17.5,40),
-    waterShaderMaterial(0x1a6390,0x8fdcf5)); // animated water shader
+    waterShaderMaterial(0x0e74b8,0x7fe3ff)); // animated water shader
   lake.rotation.x=-Math.PI/2;lake.position.set(-58,.07,64);lake.renderOrder=2;lake.frustumCulled=false;scene.add(lake);
   specials.lake=lake;
   const lakeDeep=new THREE.Mesh(new THREE.CircleGeometry(11,36),
@@ -1959,8 +2029,10 @@ function buildWorld(){
   camera=new THREE.PerspectiveCamera(50,1,.5,1800);
   camera.position.set(35,72,58);camera.lookAt(0,2,2);
   const canvas=$("world");
-  renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
+  renderer=new THREE.WebGLRenderer({canvas:canvas,
+    antialias:(window.devicePixelRatio||1)<1.5,
+    powerPreference:"high-performance"});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.15));
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputEncoding=THREE.sRGBEncoding;
@@ -1979,9 +2051,9 @@ function buildWorld(){
   hemiLight=new THREE.HemisphereLight(0xcfe8ff,0x5d8a4a,.85);scene.add(hemiLight);
   sunLight=new THREE.DirectionalLight(0xfff2d8,1.25);
   sunLight.castShadow=true;
-  sunLight.shadow.mapSize.set(1536,1536);
-  sunLight.shadow.camera.left=-175;sunLight.shadow.camera.right=175;
-  sunLight.shadow.camera.top=175;sunLight.shadow.camera.bottom=-175;
+  sunLight.shadow.mapSize.set(1024,1024);
+  sunLight.shadow.camera.left=-130;sunLight.shadow.camera.right=130;
+  sunLight.shadow.camera.top=130;sunLight.shadow.camera.bottom=-130;
   sunLight.shadow.camera.far=560;sunLight.shadow.bias=-.0006;
   scene.add(sunLight);scene.add(sunLight.target);
   const nightGlow=new THREE.PointLight(0xffc978,0,70);nightGlow.position.set(0,6,2);
@@ -2041,19 +2113,19 @@ function buildWorld(){
   cyl(scene,1.5,1.6,.45,0x9b8b7a,-6,.22,-2.5,18); // sitting ring
 
   // river + banks + foam
-  const sand=new THREE.Mesh(new THREE.PlaneGeometry(420,10.5),texMat("sand",0xffffff,60,2));
+  const sand=new THREE.Mesh(new THREE.PlaneGeometry(420,11.2),texMat("sand",0xffffff,60,2));
   sand.rotation.x=-Math.PI/2;sand.position.set(0,.01,32);sand.receiveShadow=true;scene.add(sand);
-  riverMat=waterShaderMaterial(0x1d6f9e,0x7fd4f2); // animated water shader
-  riverMesh=new THREE.Mesh(new THREE.PlaneGeometry(420,7),riverMat);
-  riverMesh.rotation.x=-Math.PI/2;riverMesh.position.set(0,.06,32);riverMesh.renderOrder=2;riverMesh.frustumCulled=false;scene.add(riverMesh);
+  riverMat=waterShaderMaterial(0x0b6fae,0x63d7f7); // clear blue animated water
+  riverMesh=new THREE.Mesh(new THREE.PlaneGeometry(420,9.6),riverMat);
+  riverMesh.rotation.x=-Math.PI/2;riverMesh.position.set(0,.14,32);riverMesh.renderOrder=2;riverMesh.frustumCulled=false;scene.add(riverMesh);
   for(let i=0;i<30;i++){
     const f=new THREE.Mesh(new THREE.PlaneGeometry(rand(1.6,3.4),.22),
       new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.5}));
-    f.rotation.x=-Math.PI/2;f.position.set(rand(-190,190),.1,32+rand(-2.4,2.4));
+    f.rotation.x=-Math.PI/2;f.position.set(rand(-190,190),.2,32+rand(-3.6,3.6));
     scene.add(f);foamStrips.push(f);
   }
   for(let i=0;i<46;i++){
-    const sx=rand(-190,190),sz=32+(i%2?4.6:-4.6)+rand(-.5,.5);
+    const sx=rand(-190,190),sz=32+(i%2?5.4:-5.4)+rand(-.5,.5);
     const st=ball(scene,rand(.28,.7),texMat("rock",0xffffff,1,1),sx,.16,sz);
     st.scale.y=.55;st.rotation.y=rand(0,3);
   }
@@ -3023,16 +3095,26 @@ function textSprite(w,h,scaleX,scaleY){
   sp.scale.set(scaleX,scaleY,1);sp.userData={canvas:c,tex:tex};
   return sp;
 }
+function staffRoleShort(a){
+  return {"Jail Warden":"Warden","Prison Guard":"Guard",
+    "Police Officer":"Police",Doctor:"Doctor",Nurse:"Nurse",
+    Teacher:"Teacher",Surgeon:"Surgeon","Ward Boy":"Ward Boy"}[a.job]||"";
+}
 function drawLabel(a){
   const sp=a._label;if(!sp)return;
   const c=sp.userData.canvas,g=c.getContext("2d");
+  const role=staffRoleShort(a);
+  const text=a.name+(role?" \u00b7 "+role:"");
   g.clearRect(0,0,c.width,c.height);
-  g.font="bold 34px system-ui,sans-serif";
-  const tw=Math.min(240,g.measureText(a.name).width+34);
-  g.fillStyle=a.sick?"rgba(120,60,10,.88)":"rgba(10,16,36,.78)";
+  g.font="bold "+(text.length>15?27:34)+"px system-ui,sans-serif";
+  const tw=Math.min(248,g.measureText(text).width+34);
+  g.fillStyle=a.sick?"rgba(120,60,10,.92)":
+    role?"rgba(30,41,59,.92)":"rgba(10,16,36,.85)";
   g.beginPath();g.roundRect((256-tw)/2,8,tw,48,24);g.fill();
+  if(role){g.strokeStyle="#ffc93c";g.lineWidth=3;
+    g.beginPath();g.roundRect((256-tw)/2+2,10,tw-4,44,22);g.stroke();}
   g.fillStyle="#fff";g.textAlign="center";g.textBaseline="middle";
-  g.fillText(a.name,128,33);
+  g.fillText(text,128,33);
   sp.userData.tex.needsUpdate=true;
 }
 function drawBubble(a,text){
@@ -3109,6 +3191,13 @@ function buildPerson(a){
     if(a.job==="Police Officer")ball(a._head,.07,0xffc93c,0,.3,.36);
   }
   if(a.job==="Judge")box(g,.3,.5,.06,0xffffff,0,1.28,.2); // judge's white bands
+  if(staffRoleShort(a))box(g,.17,.17,.05,0xffc93c,.18,1.34,.21).castShadow=false; // staff badge
+  if(a.job==="Jail Warden"||a.job==="Prison Guard"){
+    const capCol=a.job==="Jail Warden"?0x1e293b:0x475569;
+    const cap=ball(a._head,.37,capCol,0,.17,-.02);cap.scale.set(1,.55,1);
+    box(a._head,.42,.06,.3,capCol,0,.2,.34);
+    ball(a._head,.07,0xffc93c,0,.3,.36);
+  }
   // selected ring
   a._ring=new THREE.Mesh(new THREE.RingGeometry(.55,.72,28),
     new THREE.MeshBasicMaterial({color:0xffc93c,transparent:true,opacity:.95,side:THREE.DoubleSide}));
@@ -3149,9 +3238,17 @@ function buildPerson(a){
   a._splash.visible=false;g.add(a._splash);
   a._eyeL=box(a._head,.07,.1,.04,0x1c1410,-.13,.06,.335);
   a._eyeR=box(a._head,.07,.1,.04,0x1c1410,.13,.06,.335);
-  a._label=textSprite(256,64,2.15,.54);a._label.position.y=2.52;g.add(a._label);
+  a._label=textSprite(256,64,2.15,.54);a._label.position.y=2.52;
+  a._label.renderOrder=999;
+  if(a._label.material){a._label.material.depthTest=false;
+    a._label.material.depthWrite=false;a._label.material.fog=false;
+    a._label.material.opacity=1;}
+  g.add(a._label);
   drawLabel(a);
   a._bubble=textSprite(320,112,3.45,1.21);a._bubble.position.y=3.38;
+  a._bubble.renderOrder=998;
+  if(a._bubble.material){a._bubble.material.depthTest=false;
+    a._bubble.material.depthWrite=false;a._bubble.material.fog=false;}
   a._bubble.visible=false;g.add(a._bubble);
   g.position.set(a.x,0,a.z);
   g.rotation.y=a.faceA;
@@ -3223,7 +3320,14 @@ function chooseTarget(a){
     setActivity(a,"market",a.doing,"help");return;
   }
   if(typeof dailyLifeTarget==="function"&&dailyLifeTarget(a,h))return;
-  if(typeof isRaining==="function"&&isRaining()&&a.injuredUntil<=simNow){
+  const _sp=((age>=6&&age<18)||a.job==="Teacher")&&!a.sick?schoolPlan(a):null;
+  if(_sp&&h>=_sp.departHour&&h<16){
+    zone=_sp.key;
+    doing=a.job==="Teacher"?"is teaching children at school":
+      h<8?"is arriving for morning assembly at school":
+      "is studying at school in "+districtOf(a);
+  }
+  else if(typeof isRaining==="function"&&isRaining()&&a.injuredUntil<=simNow){
     const childPlay=age>=5&&age<13&&chance(.22);
     if(childPlay){zone="playground";doing="is playing happily in the rain";}
     else if(chance(.78)){
@@ -3263,7 +3367,7 @@ function chooseTarget(a){
   else if(h>=20&&h<22.5){zone="homes";doing="is having dinner with family";}
   else if(age<6){zone=chance(.55)?"playground":"homes";doing="is playing with other children";}
   else if(age<18){
-    if(h>=7.3&&h<16){zone=a.homePlot>=44?"twinschool":a.homePlot>=32?"cityschool":"school";
+    if(h>=(schoolPlan(a)?schoolPlan(a).departHour:7.3)&&h<16){zone=a.homePlot>=44?"twinschool":a.homePlot>=32?"cityschool":"school";
       doing=h<8?"is arriving for morning assembly at school":"is studying at school in "+districtOf(a);}
     else{zone=chance(.55)?"homes":"playground";
       doing=h<8?"is getting ready for school at home":
@@ -3419,20 +3523,39 @@ function computeRoute(a){
 }
 function updatePeople(dt){
   const moveDt=dt*moveScale();
-  /* name labels: nearest 14 to camera only, so labels never pile up */
+  /* Name labels: nearest 14 to the camera target at EVERY zoom
+     (Whole World included). Reselect on toggle, camera move/zoom,
+     or every 12 frames; scale grows with camRadius. */
   let labelSet=updatePeople._labelSet||null;
-  if(showNames&&camTarget&&camRadius<165){
-    if(!labelSet||frameCount%15===0){
-      labelSet=new Set(agents.filter(a=>a.alive)
-        .sort((p,q)=>Math.hypot(p.x-camTarget.x,p.z-camTarget.z)-
-          Math.hypot(q.x-camTarget.x,q.z-camTarget.z))
-        .slice(0,camRadius>90?8:14).map(a=>a.id));
+  if(showNames&&camTarget){
+    const lc=updatePeople._labelCam;
+    const moved=!lc||Math.hypot(camTarget.x-lc.x,camTarget.z-lc.z)>4||
+      Math.abs(camRadius-lc.r)>6;
+    if(labelDirty||moved||!labelSet||frameCount%12===0){
+      const redraw=labelDirty;
+      labelSet=new Set(selectLabelIds(agents.filter(a=>a.alive),
+        camTarget.x,camTarget.z,14));
       updatePeople._labelSet=labelSet;
+      updatePeople._labelCam={x:camTarget.x,z:camTarget.z,r:camRadius};
+      labelDirty=false;
+      if(redraw)agents.forEach(a=>{if(a.alive&&labelSet.has(a.id)&&a._label)drawLabel(a);});
     }
   }else labelSet=null;
   agents.forEach(a=>{
     if(!a.alive)return;
     if(a._stageKey!==stageOf(a.age)+"_"+(a.age>=58?1:0)+"_"+a.job)buildPerson(a);
+    /* dance starts only on arrival inside the square, daytime */
+    if(a._animPending){
+      const hh=hourNow();
+      if(isSquareNightHour(hh)||simNow>(a._animPendingUntil||0)){
+        a._animPending=null;
+        if(a._anim&&["dance","clap","wave"].indexOf(a._anim)>=0)a._anim=null;
+      }else if(a.x>=-9&&a.x<=9&&a.z>=-6&&a.z<=10&&!a.sleeping){
+        a._anim=a._animPending;a._animUntil=simNow+30;a._animPending=null;
+      }
+    }
+    if(a._anim&&["dance","clap","wave"].indexOf(a._anim)>=0&&
+       isSquareNightHour(hourNow()))a._anim=null;
     const talking=a.talkUntil>simNow&&!a.sleeping&&!!a.talkText;
     if(a._bubble){
       if(a.sleeping){
@@ -3452,10 +3575,12 @@ function updatePeople(dt){
         if(a.talkText&&a.talkUntil<=simNow)a.talkText="";
       }
     }
-    if(a._label){a._label.visible=(labelSet&&labelSet.has(a.id)&&
-      Math.hypot(a.x-camTarget.x,a.z-camTarget.z)<(camRadius>90?105:42))||
-      a.id===selectedId||a.id===followId;
-      const ls=clamp(camRadius/40,1,3.4);a._label.scale.set(2.15*ls,.54*ls,1);}
+    if(a._label){a._label.visible=!!((labelSet&&labelSet.has(a.id))||
+      a.id===selectedId||a.id===followId);
+      const ls=labelScaleForRadius(camRadius);
+      a._label.scale.set(2.15*ls,.54*ls,1);
+      a._label.position.y=2.38+.30*ls;
+      a._label.renderOrder=999;}
     if(a._ring)a._ring.visible=a.id===selectedId||a.id===followId;
     if(a._belly){a._belly.visible=a.pregnant>0;
       if(a.pregnant>0){const s=.55+a.pregnant*.75;a._belly.scale.set(s,s*.9,s*.8);}}
@@ -3468,6 +3593,11 @@ function updatePeople(dt){
       }
     }else if(a.wait>0){
       a.wait-=moveDt;
+      /* school departure never waits: leave on time, arrive before 8 */
+      if(a.wait>0&&((a.age>=6&&a.age<18)||a.job==="Teacher")){
+        const hh=hourNow(),sp=schoolPlan(a);
+        if(sp&&hh>=sp.departHour&&hh<16&&a.placeKey!==sp.key)a.wait=0;
+      }
       if(a.wait<=0)chooseTarget(a);
     }else{
       if(a._routeTx!==a.tx||a._routeTz!==a.tz)computeRoute(a);
@@ -3496,7 +3626,7 @@ function updatePeople(dt){
     }
     // gentle separation so people do not stand inside each other
     // (skipped for far-away people on low quality: no lag, same movement)
-    if(frameCount%2===0&&(qualityLevel>0||!camTarget||Math.hypot(a.x-camTarget.x,a.z-camTarget.z)<95))
+    if(frameCount%(qualityLevel===0?4:2)===0&&(qualityLevel>0||!camTarget||Math.hypot(a.x-camTarget.x,a.z-camTarget.z)<70))
     agents.forEach(b=>{
       if(b===a||!b.alive)return;
       const dx=a.x-b.x,dz=a.z-b.z,d2=dx*dx+dz*dz;
@@ -3569,7 +3699,10 @@ function updatePeople(dt){
       }
     }else if(a._head)a._head.rotation.x=a.age>=60?.14:0;
     if(a.sick)a._head.rotation.z=.16;else a._head.rotation.z=0;
-    if(typeof animatePerson==="function")
+    if(typeof animatePerson==="function"&&
+       !(qualityLevel===0&&camTarget&&
+         Math.hypot(a.x-camTarget.x,a.z-camTarget.z)>95&&
+         (frameCount+a.id)%2===0))
       animatePerson(a,dt,moving,talking);
   });
 }
@@ -3661,7 +3794,7 @@ function updateSky(dt){
     if(f.position.x>135)f.position.x=-135;
   });
   WATER_UNIFORMS.uTime.value=simNow;
-  WATER_UNIFORMS.uDay.value=.45+clamp(daylight,0,1)*.55;
+  WATER_UNIFORMS.uDay.value=.62+clamp(daylight,0,1)*.38; // water stays blue at night
   WIND_UNIFORMS.uWindTime.value=simNow;
   WIND_UNIFORMS.uWindStrength.value=
     weather==="Storm"?2.6:weather==="Windy"?1.8:qualityLevel===0?.4:1;
@@ -3670,9 +3803,9 @@ function updateSky(dt){
   if(specials.festival&&typeof refreshEventDecor==="function")refreshEventDecor();
   if(riverMesh){
     const flood=(disasterOn&&(S.disaster.type==="flood"||S.disaster.type==="tsunami"))||weather==="Rain";
-    riverMesh.scale.set(1,flood?1.65:1,1);
-    riverMesh.position.z=flood?30.6:32;
-    riverMesh.position.y=flood?.22:.06;
+    riverMesh.scale.set(1,flood?1.35:1,1);
+    riverMesh.position.z=flood?31:32;
+    riverMesh.position.y=flood?.24:.14;
   }
   if(specials.windmillBlades)
     specials.windmillBlades.rotation.z+=dt*(weather==="Storm"?3.2:weather==="Windy"?2:1.1)*Math.min(speed,2);
@@ -4397,6 +4530,10 @@ function isNightShift(a){
 function isSleepTime(a){
   const h=hourNow();
   if(isNightShift(a))return h>=8&&h<16;
+  if(((a.age>=6&&a.age<18)||a.job==="Teacher")&&h>=5.3&&h<8){
+    const sp=schoolPlan(a);
+    if(sp&&h>=sp.departHour)return false; // up early, walk to school
+  }
   if(a.age<13)return h>=20||h<6;
   if(a.age<18)return h>=21.5||h<6;
   if(a.age>=62||a.sick)return h>=21||h<5.5;
@@ -5213,7 +5350,7 @@ function tickSim(dt){
   });
   // slower social / family logic
   logicAcc+=dt;
-  if(logicAcc>=.9){
+  if(logicAcc>=(typeof qualityLevel!=="undefined"&&qualityLevel===0?1.6:.9)){
     const step=logicAcc;logicAcc=0;
     const alive=aliveAgents();
     // conversations between neighbours
@@ -6093,22 +6230,36 @@ function placeCount(key){
     const d=Math.hypot(a.x-p.x,a.z-p.z);
     let isIn=false,isNear=false;
     if(key==="homes"){
-      isIn=a.inside==="home";
-      isNear=!isIn&&d<=18&&!inOtherFoot(a);
+      /* Physical: inside = at own home plot now. A stale inside flag
+         while standing in the square counts in the square, not home. */
+      const hp=(typeof homePlotPos==="function")?homePlotPos(a):{x:p.x,z:p.z};
+      const hd=Math.hypot(a.x-hp.x,a.z-hp.z);
+      isIn=hd<=3;
+      isNear=!isIn&&hd<=5&&!inOtherFoot(a);
     }else if(foot){
-      isIn=inBox(a,foot,0)&&!(a.inside==="home");
+      isIn=inBox(a,foot,0);
       /* Nearby = physical apron around this place only. A radius
          ring used to count people inside homes/school/other places,
          so square counts disagreed with person cards. */
-      isNear=!isIn&&inBox(a,foot,4.5)&&!inOtherFoot(a)&&a.inside!=="home";
+      isNear=!isIn&&inBox(a,foot,4.5)&&!inOtherFoot(a);
     }else{
-      isIn=d<=p.r*.55&&!inOtherFoot(a)&&a.inside!=="home";
-      isNear=!isIn&&d<=p.r&&!inOtherFoot(a)&&a.inside!=="home";
+      isIn=d<=p.r*.55&&!inOtherFoot(a);
+      isNear=!isIn&&d<=p.r&&!inOtherFoot(a);
     }
     if(isIn)inside.push(a);
     else if(isNear)outside.push(a);
-    else if((a.duty&&simNow<a.duty.until&&a.duty.placeKey===key)||
-      (a._wfPlace===key&&a._wfUntil>simNow))travelling.push(a);
+    else{
+      const targetHere=foot?(a.tx>=foot[0]-2&&a.tx<=foot[1]+2&&
+        a.tz>=foot[2]-2&&a.tz<=foot[3]+2):
+        Math.hypot((a.tx||0)-p.x,(a.tz||0)-p.z)<=p.r;
+      if((a.duty&&simNow<a.duty.until&&a.duty.placeKey===key)||
+        (a._wfPlace===key&&a._wfUntil>simNow)||
+        (a.placeKey===key&&targetHere)||
+        (key==="jail"&&a.inJail)||
+        (key==="hospital"&&a._hjPatient&&simNow<a._hjPatient.until)||
+        (key==="homes"&&(a.inside==="home"||a.placeKey==="homes")))
+        travelling.push(a);
+    }
   });
   const CLOSED_KEYS=["school","cityschool","twinschool","college","bank",
     "market","shops","cityshops","twinshops","industry","dam","waste",
@@ -6121,7 +6272,9 @@ function placeCount(key){
   inside.sort(sortFn);outside.sort(sortFn);travelling.sort(sortFn);
   const people=inside.concat(outside);
   return {key:key,label:p.label,x:p.x,z:p.z,people:people,inside:inside,
-    outside:outside,travelling:travelling,total:people.length};
+    outside:outside,travelling:travelling,total:people.length,
+    dancing:key==="square"?dancingInSquare(inside,hourNow()):[],
+    jail:key==="jail"?jailBreakdown(people,inside,travelling):null};
 }
 function peopleAtPlace(key){return placeCount(key).people;}
 function subjectNow(){
@@ -6134,7 +6287,7 @@ function cropWorkNow(){
     c<.68?"weeding and caring for growing crops":c<.9?
     "crops are tall; farmers are checking them":"harvesting ripe crops";
 }
-function placeStatusDetail(key,people,inside){
+function placeStatusDetail(key,people,inside,travelling){
   const h=hourNow(),n=people.length;
   const names=people.slice(0,3).map(a=>a.name).join(", ");
   const activeCase=(S.cases||[]).find(c=>c.stage!=="done");
@@ -6161,7 +6314,7 @@ function placeStatusDetail(key,people,inside){
         "No serious patient right now. Doctor and nurse are checking records, cleaning beds and keeping medicine ready.";
     case "hospital":return typeof hjHospitalStatus==="function"?hjHospitalStatus(people,inside):
       "Hospital: emergency ward, ICU, operation theatre and ambulance bay are ready.";
-    case "jail":return typeof hjJailStatus==="function"?hjJailStatus(people,inside):
+    case "jail":return typeof hjJailStatus==="function"?hjJailStatus(people,inside,travelling):
       "Jail: humane cells, exercise yard, library and reform classes.";
     case "farm":
       return "Crop stage "+Math.round((S.eco?S.eco.cropStage:.4)*100)+"%: farmers are "+cropWorkNow()+". Tractor and tools are in the field, irrigation water is flowing.";
@@ -6244,6 +6397,8 @@ function personRow(a,ctxKey,ctxWhere){
   const role=a.age<16?stageOf(a.age):a.job;
   const jailBadge=a.inJail?' <span class="tag jail">'+
     ((a.x>=26&&a.x<=38&&a.z>=-8&&a.z<=3)?"In jail":"Going to jail")+'</span>':"";
+  const staffBadge=(!a.inJail&&staffRoleShort(a))?
+    ' <span class="tag jail">'+esc(staffRoleShort(a))+" badge</span>":"";
   let where=ctxWhere||(a.bathroomUntil>simNow?"inside bathroom (privacy)":
     a.duty&&simNow<a.duty.until&&a.duty.placeKey&&
       Math.hypot(a.x-a.duty.x,a.z-a.duty.z)>=3.2?"travelling":
@@ -6256,12 +6411,12 @@ function personRow(a,ctxKey,ctxWhere){
   }else if(ctxKey&&["school","cityschool","twinschool"].indexOf(ctxKey)>=0&&
       typeof wfIsOpen==="function"&&!wfIsOpen(ctxKey)){
     doingTxt="is near the closed school, going home / resting — not studying inside";
-  }else if(ctxKey==="square"&&a._anim&&
-      ["dance","clap","wave"].indexOf(a._anim)>=0&&where!=="travelling"){
+  }else if(ctxKey==="square"&&where==="inside"&&
+      dancingInSquare([a],hourNow()).length){
     doingTxt="is dancing and celebrating in Village Square";
   }else doingTxt=(a.activity||a.doing);
   return '<button type="button" class="person" data-person="'+a.id+'"><b>'+
-    esc(a.name)+'</b> · '+esc(role)+' · '+where+jailBadge+'<small>'+
+    esc(a.name)+'</b> · '+esc(role)+' · '+where+jailBadge+staffBadge+'<small>'+
     esc(a.name+" "+doingTxt)+'</small></button>';
 }
 function renderPlacePanel(){
@@ -6288,12 +6443,12 @@ function renderPlacePanel(){
     (d.travelling.length?', '+d.travelling.length+' travelling':'')+')</h3>'+
     '<div class="status">'+esc(d.status)+'</div>'+extra+
     '<div class="status"><b>Inside ('+d.inside.length+')</b></div><div class="who">'+
-    (d.inside.length?d.inside.slice(0,14).map(a=>personRow(a,selectedPlace,"inside")).join(""):'<span class="role">Nobody inside right now.</span>')+'</div>'+
+    (d.inside.length?d.inside.map(a=>personRow(a,selectedPlace,"inside")).join(""):'<span class="role">Nobody inside right now.</span>')+'</div>'+
     '<div class="status" style="margin-top:9px"><b>Outside / nearby ('+d.outside.length+')</b></div><div class="who">'+
-    (d.outside.length?d.outside.slice(0,14).map(a=>personRow(a,selectedPlace,"outside")).join(""):'<span class="role">Nobody outside right now.</span>')+'</div>'+
+    (d.outside.length?d.outside.map(a=>personRow(a,selectedPlace,"outside")).join(""):'<span class="role">Nobody outside right now.</span>')+'</div>'+
     (d.travelling.length?'<div class="status" style="margin-top:9px"><b>Travelling here ('+
       d.travelling.length+')</b></div><div class="who">'+
-      d.travelling.slice(0,14).map(a=>personRow(a,selectedPlace,"travelling")).join("")+'</div>':"");
+      d.travelling.map(a=>personRow(a,selectedPlace,"travelling")).join("")+'</div>':"");
 }
 function nowItems(){
   const keys=["school","police","hospital","jail","industry","dam","waste","farm","market","bank","clinic","square","temple","busstop","homes"];
@@ -6338,6 +6493,10 @@ function renderNowPanel(){
    door/privacy screen closed, steam for bath, handwash after. */
 function maybeBathroom(a,h){
   if(a.age<3||a.inJail||a.duty&&simNow<a.duty.until)return false;
+  if(((a.age>=6&&a.age<18)||a.job==="Teacher")&&h>=5.3&&h<8){
+    const sp=schoolPlan(a);
+    if(sp&&h>=sp.departHour-.5)return false; // no bath delay before school
+  }
   if(a.bathroomUntil>simNow)return false;
   const morning=h>=5.8&&h<8.2, evening=h>=18&&h<21.5;
   const need=(a.hygiene!=null&&a.hygiene<42);
@@ -7006,8 +7165,10 @@ const DAILY_ACTS=[
 ];
 function dailyLifeTarget(a,h){
   if(a.age<5||a.sleeping||a.inJail||(a.duty&&simNow<a.duty.until))return false;
-  if(a.age>=6&&a.age<18&&h>=7.3&&h<16)return false; // school first
-  if(a.job==="Teacher"&&h>=7.4&&h<16)return false;
+  if(((a.age>=6&&a.age<18)||a.job==="Teacher")&&h<16){
+    const sp=schoolPlan(a);
+    if(sp&&h>=sp.departHour-.3)return false; // school first, leave on time
+  }
   if(chance(.62))return false; // keep normal routine most of the time
   const opts=DAILY_ACTS.filter(d=>h>=d[3]&&h<d[4]&&
     (d[0]!=="homework"||(a.age>=6&&a.age<18))&&
@@ -7269,7 +7430,8 @@ function buildIndustryDamWaste(){
   const damG=new THREE.Group();scene.add(damG);
   reservoirMesh=new THREE.Mesh(new THREE.PlaneGeometry(46,11.5),
     new THREE.MeshStandardMaterial({map:canvasTex("water",TEX.water,16,3),
-      color:0x9fd8ef,roughness:.18,transparent:true,opacity:.95}));
+      color:0x7fd4f7,roughness:.15,transparent:true,opacity:.98,
+      emissive:0x0b5f8e,emissiveIntensity:.5}));
   reservoirMesh.rotation.x=-Math.PI/2;reservoirMesh.position.set(120,.32,32);
   damG.add(reservoirMesh);
   const resBank=new THREE.Mesh(new THREE.PlaneGeometry(48,14),
@@ -8704,11 +8866,15 @@ function applyQuality(level){
   qualityLevel=clamp(level,0,2);
   if(!renderer)return;
   const dpr=window.devicePixelRatio||1;
-  renderer.setPixelRatio(qualityLevel===2?Math.min(dpr,1.6):
-    qualityLevel===1?Math.min(dpr,1.15):.85);
+  renderer.setPixelRatio(qualityLevel===2?Math.min(dpr,1.35):
+    qualityLevel===1?Math.min(dpr,1):.7);
   if(sunLight){
     sunLight.castShadow=qualityLevel>0;
-    const size=qualityLevel===2?1536:1024;
+    const size=qualityLevel===2?1024:512;
+    const ext=qualityLevel===2?150:qualityLevel===1?110:80;
+    sunLight.shadow.camera.left=-ext;sunLight.shadow.camera.right=ext;
+    sunLight.shadow.camera.top=ext;sunLight.shadow.camera.bottom=-ext;
+    sunLight.shadow.camera.updateProjectionMatrix();
     if(sunLight.shadow.mapSize.x!==size){
       sunLight.shadow.mapSize.set(size,size);
       if(sunLight.shadow.map){sunLight.shadow.map.dispose();
@@ -8718,10 +8884,14 @@ function applyQuality(level){
   decorGroups.forEach((g,i)=>{
     const cloudIdx=clouds.indexOf(g);
     const qv=cloudIdx>=0?
-      (qualityLevel===2||cloudIdx<(qualityLevel===1?10:6)):qualityLevel>0;
+      (qualityLevel===2||cloudIdx<(qualityLevel===1?8:4)):qualityLevel>0;
     g.userData.qualityVisible=qv;
     if(!g.userData.chunk)g.visible=qv;
   });
+  if(typeof foamStrips!=="undefined")foamStrips.forEach((f,i)=>{
+    f.visible=qualityLevel>0||i<8;});
+  if(typeof rainPoints!=="undefined"&&rainPoints&&rainPoints.geometry)
+    rainPoints.geometry.setDrawRange(0,qualityLevel===0?350:900);
   chunkTimer=0;
   if(typeof refreshEventDecor==="function")refreshEventDecor();
   if(typeof applyInfiniteVisuals==="function")applyInfiniteVisuals();
@@ -8730,12 +8900,13 @@ function applyQuality(level){
 let qualityCooldown=0;
 function fpsTick(dt){
   fpsAcc+=dt;fpsFrames++;fpsTimer+=dt;qualityCooldown-=dt;
-  if(fpsTimer>=1){
+  if(fpsTimer>=.5){
     fpsNow=fpsFrames/Math.max(fpsTimer,.001);
     fpsAcc=0;fpsFrames=0;fpsTimer=0;
     if(qualityMode==="auto"&&qualityCooldown<=0){
-      if(fpsNow<38&&qualityLevel>0){applyQuality(qualityLevel-1);qualityCooldown=2;}
-      else if(fpsNow>52&&qualityLevel<2){applyQuality(qualityLevel+1);qualityCooldown=6;}
+      if(fpsNow<22&&qualityLevel>0){applyQuality(0);qualityCooldown=3;}
+      else if(fpsNow<38&&qualityLevel>0){applyQuality(qualityLevel-1);qualityCooldown=2;}
+      else if(fpsNow>55&&qualityLevel<2){applyQuality(qualityLevel+1);qualityCooldown=8;}
     }
   }
 }
@@ -9013,7 +9184,7 @@ function init(){
   };
   setupMinimap();drawMinimap();
   $("btnNames").onclick=()=>{
-    showNames=!showNames;
+    showNames=!showNames;labelDirty=true;
     $("btnNames").textContent="Names: "+(showNames?"On":"Off");
   };
   $("btnRelease").onclick=()=>{
@@ -9161,17 +9332,22 @@ function init(){
        still runs x1. Sub-stepped so movement/logic stay stable. */
     const dt=clamp((now-last)/1000,.001,.25);last=now;
     frameCount++;fpsTick(dt);
-    let leftDt=dt;
-    while(leftDt>0){
-      const step=Math.min(.05,leftDt);leftDt-=step;
+    /* Cap per-frame work: at most 2-3 substeps however slow the
+       frame is, so low FPS cannot multiply the simulation cost.
+       Total dt (and the 210s day) is unchanged. */
+    const subSteps=qualityLevel===0?2:3;
+    const step=dt/subSteps;
+    for(let si=0;si<subSteps;si++){
       simNow+=step;
       safeStep("tickSim",()=>tickSim(step));
       safeStep("updatePeople",()=>updatePeople(step));
-      safeStep("updateVehicles",()=>updateVehicles(step));
+      if(si===subSteps-1)safeStep("updateVehicles",()=>updateVehicles(dt));
     }
     safeStep("chunks",()=>updateChunks(dt));
-    safeStep("updateAnimals",()=>updateAnimals(dt));
-    safeStep("updatePets",()=>updatePets(dt));
+    if(qualityLevel>0||frameCount%2===0){
+      safeStep("updateAnimals",()=>updateAnimals(qualityLevel===0?dt*2:dt));
+      safeStep("updatePets",()=>updatePets(qualityLevel===0?dt*2:dt));
+    }
     if(movieMode){
       camTheta+=dt*.045;
       // Keep the movie camera framing ground/buildings/people:
@@ -9192,14 +9368,15 @@ function init(){
       }
       sanitizeCamera();
     }
-    if(typeof updateInteriorsWeather==="function")safeStep("interiors",()=>updateInteriorsWeather(dt));
+    if(typeof updateInteriorsWeather==="function"&&(qualityLevel>0||frameCount%2===0))
+      safeStep("interiors",()=>updateInteriorsWeather(qualityLevel===0?dt*2:dt));
     [2,3,4].forEach(n=>{
       const cg=constructionGroups[n];
       if(cg&&cg.visible&&cg.userData.crane)
         cg.userData.crane.rotation.y=Math.sin(now/2400+n)*.7;
     });
     if(frameCount%30===0)safeStep("resize",resizeWorld);
-    safeStep("sky",()=>updateSky(dt));
+    if(qualityLevel>0||frameCount%2===0)safeStep("sky",()=>updateSky(qualityLevel===0?dt*2:dt));
     safeStep("camera",()=>updateCamera(dt));
     if(S.disaster&&S.disaster.phase==="active"&&S.disaster.type==="earthquake"){
       camera.position.x+=Math.sin(now*.09)*.35;
@@ -9207,7 +9384,7 @@ function init(){
     }
     if(S.disaster&&S.disaster.phase==="active"&&S.disaster.type==="cyclone")
       camTheta+=dt*.012;
-    safeStep("sound",()=>updateSound(dt));
+    if(qualityLevel>0||frameCount%3===0)safeStep("sound",()=>updateSound(dt));
     if(typeof updateNewWorldVisuals==="function")
       safeStep("newworld",()=>updateNewWorldVisuals(dt));
     if(typeof updateInfiniteVisuals==="function")
@@ -9219,13 +9396,14 @@ function init(){
       try{renderer.render(scene,camera);}catch(e2){}
     }
     uiAcc+=dt;listAcc+=dt;saveAcc+=dt;cardAcc+=dt;clockAcc+=dt;
-    if(clockAcc>.25){clockAcc=0;try{updateClockHUD();}catch(e){}}
-    if(uiAcc>1){uiAcc=0;try{if(frameCount%3===0)lastHomes=applyUnlocks(false);renderStats();
+    const lowQ=qualityLevel===0;
+    if(clockAcc>(lowQ?.5:.25)){clockAcc=0;try{updateClockHUD();}catch(e){}}
+    if(uiAcc>(lowQ?2:1)){uiAcc=0;try{if(frameCount%3===0)lastHomes=applyUnlocks(false);renderStats();
       drawMinimap();if(selectedPlace)renderPlacePanel();}catch(e){
       try{updateClockHUD(true);}catch(e2){}}}
-    if(cardAcc>2.5){cardAcc=0;safeStep("card",renderCard);safeStep("now",renderNowPanel);
+    if(cardAcc>(lowQ?5:2.5)){cardAcc=0;safeStep("card",renderCard);safeStep("now",renderNowPanel);
       if(typeof renderCalendar==="function")safeStep("calendar",renderCalendar);}
-    if(listAcc>4){listAcc=0;safeStep("agents",renderAgents);}
+    if(listAcc>(lowQ?8:4)){listAcc=0;safeStep("agents",renderAgents);}
     if(saveAcc>8){saveAcc=0;safeStep("save",serialize);}
   }
   updateClockHUD(true);
@@ -9436,7 +9614,7 @@ function placeStatus(key,people,inside,travelling){
     return label+" is closed now ("+o[0]+":00-"+o[1]+":00). "+
       (n?n+" people are nearby (not inside): "+names+".":"Nobody is here; everyone is home resting.");
   if(typeof CIV_PLACES!=="undefined"&&CIV_PLACES.indexOf(key)>=0)
-    return placeStatusDetail(key,people,inside)+travTxt;
+    return placeStatusDetail(key,people,inside,travelling)+travTxt;
   if(n===0)return label+" is empty right now."+(trav?" "+trav+
     " travelling here, not arrived yet.":" Nobody is here at this hour.");
   const byJob=j=>people.filter(a=>a.job===j).length;
@@ -9462,7 +9640,7 @@ function placeStatus(key,people,inside,travelling){
       hjHospitalStatus(people,inside)+travTxt:
       n+" people at the hospital now.";
     case "jail":return typeof hjJailStatus==="function"?
-      hjJailStatus(people,inside)+travTxt:
+      hjJailStatus(people,inside,travelling):
       n+" people at the jail now.";
     case "bank":
       return "Bank is open: "+(byJob("Bank Manager")+byJob("Bank Clerk"))+
@@ -9496,11 +9674,17 @@ function placeStatus(key,people,inside,travelling){
         Math.round((S.eco?S.eco.cropStage:.4)*100)+"%: "+cropWorkNow()+".";}
     case "square":{
       const ev=currentEvent();
-      const cel=people.filter(a=>(a._anim&&["dance","clap","wave"].indexOf(a._anim)>=0)||/dancing and celebrating|celebrating .* with everyone/i.test(a.doing||"")).length;
+      const cel=dancingInSquare(inside||[],h).length;
       if(cel)return (ev?ev.name:"Celebration")+" in the square: "+cel+
-        " people celebrating, dancing and clapping ("+n+" people here).";
-      return "Village Square: "+n+" people here now ("+names+
-        "). Neighbours meet, talk and pass through here.";}
+        " people dancing inside ("+inN+" inside + "+(n-inN)+
+        " nearby = "+n+" here"+(trav?"; "+trav+" travelling, not counted":"")+").";
+      if(isSquareNightHour(h))return "Village Square at night: "+n+
+        " people here ("+inN+" inside, "+(n-inN)+" nearby); everyone else is home sleeping."+
+        (trav?" "+trav+" travelling home.":"");
+      return "Village Square: "+n+" people here now ("+inN+" inside, "+
+        (n-inN)+" nearby"+(names?": "+names:"")+
+        "). Neighbours meet, talk and pass through here."+
+        (trav?" "+trav+" travelling here, not counted.":"");}
     case "pasture":{
       const an=S.eco?S.eco.animals:{};
       return "Pasture: "+(an.cow||0)+" cows, "+(an.goat||0)+" goats, "+
@@ -9511,7 +9695,7 @@ function placeStatus(key,people,inside,travelling){
         "washing and resting with family."+
         (isNight()?" Most are sleeping in their beds.":"");
     default:
-      return placeStatusDetail(key,people,inside)+travTxt;
+      return placeStatusDetail(key,people,inside,travelling)+travTxt;
   }
 }
 /* Dam gates are the orange boxes at x=93.9, z=28.4/32/35.6 on the
@@ -9745,13 +9929,22 @@ function wfSend(a,x,z,doing,key,anim){
   /* inside only when physically arrived — travelling stays honest */
   a.inside=Math.hypot(a.x-x,a.z-z)<3.2?key:null;
   a.activity=a.doing;
-  if(anim){a._anim=anim;a._animUntil=simNow+30;}
+  if(anim){
+    const arrived=Math.hypot(a.x-x,a.z-z)<3.2;
+    if(arrived&&!isSquareNightHour(hourNow())){
+      a._anim=anim;a._animUntil=simNow+30;a._animPending=null;
+    }else{
+      /* travelling: dance is pending, not assigned/counted yet */
+      a._animPending=anim;a._animPendingUntil=simNow+45;
+      if(a._anim&&["dance","clap","wave"].indexOf(a._anim)>=0)a._anim=null;
+    }
+  }
   return true;
 }
 function wfRelease(a){
   if(!a)return;
   if(a._wfPlace&&a.duty&&a.duty.placeKey===a._wfPlace)a.duty=null;
-  a._wfPlace=null;a._wfUntil=0;
+  a._wfPlace=null;a._wfUntil=0;a._animPending=null;
   if(a._anim&&["dance","clap","wave"].indexOf(a._anim)>=0)a._anim=null;
   a.wait=Math.min(a.wait||0,.4);
 }
@@ -9804,8 +9997,18 @@ function wfStaffing(h){
     "is checking dam gates and turbines","dam",6,20);
   sendJob("Waste Worker",[[80,80],[84,81],[88,80]],
     "is sorting waste and loading the garbage truck","waste",6,18);
-  sendJob("Teacher",[[-8,-20],[-4,-20]],
-    "is teaching children at school","school",7.4,16);
+  { /* teachers leave home by travel time, inside before 8:00 */
+    const counters={};
+    alive.filter(a=>a.job==="Teacher"&&a.age>=18).forEach(a=>{
+      const sp=schoolPlan(a);
+      if(h>=sp.departHour&&h<16){
+        const i=counters[sp.key]=(counters[sp.key]||0)+1;
+        wfSend(a,sp.baseX-3+(i%4)*2,sp.baseZ+3.2,
+          "is teaching children at school",sp.key);
+      }else if(["school","cityschool","twinschool"].indexOf(a._wfPlace)>=0)
+        wfRelease(a);
+    });
+  }
   sendJob("Doctor",[[54,-19.5],[62,-19.5]],"is doing hospital rounds, checking patients in the wards","hospital",0,24);
   sendJob("Surgeon",[[58,-20.5]],"is working in the hospital operation theatre team","hospital",8,20);
   sendJob("Nurse",[[56,-18.8],[60,-18.8],[52,-21]],"is caring for patients in the hospital ward","hospital",0,24);
@@ -9830,18 +10033,28 @@ function wfStaffing(h){
   const police=alive.filter(a=>a.job==="Police Officer"&&a.age>=18);
   if(police.length)wfSend(police[0],26,-10.5,
     "is on duty at the police station","police");
-  /* school children inside during school hours, home at night */
+  /* School children: depart home by travel time (distance/speed,
+     route factor included) so they are INSIDE before 8:00, at the
+     nearest school for their district. Home after 16:00. */
   const kids=alive.filter(a=>a.age>=6&&a.age<18&&!a.sick&&!a.inJail);
-  if(h>=7.3&&h<16){
-    kids.slice(0,16).forEach((a,i)=>wfSend(a,
-      -11+(i%4)*3.2,-25+Math.floor(i/4)*2.6,
-      h<8?"is arriving for morning assembly at school":"is studying at school","school"));
-  }else kids.forEach(a=>{if(a._wfPlace==="school"){wfRelease(a);a.wait=0;}});
+  const kidCounters={};
+  kids.forEach(a=>{
+    const sp=schoolPlan(a);
+    if(h>=sp.departHour&&h<16){
+      const i=kidCounters[sp.key]=(kidCounters[sp.key]||0)+1;
+      const slot=(i-1)%20;
+      wfSend(a,sp.baseX-5+(slot%5)*2.5,sp.baseZ-2+Math.floor(slot/5)*2.2,
+        h<8?"is arriving for morning assembly at school":"is studying at school",
+        sp.key);
+    }else if(["school","cityschool","twinschool"].indexOf(a._wfPlace)>=0){
+      wfRelease(a);a.wait=0;
+    }
+  });
 }
 function wfEventCrowd(h){
   const ev=currentEvent(),info=nextEventInfo();
   const alive=aliveAgents();
-  const daytime=h>=8&&h<20.5;
+  const daytime=h>=8&&h<19.5;
   /* Pre-gather up to 6 calendar days ahead (about 2 minutes) so the
      crowd is already dancing at the square centre when it starts. */
   const gathering=daytime&&(ev||info.inDays<=6);
@@ -9850,8 +10063,9 @@ function wfEventCrowd(h){
     alive.forEach(a=>{
       if(a._wfPlace&&a.duty&&/celebrat|preparing for/.test(a.duty.doing||""))
         wfRelease(a);
-      if((h>=20.5||h<8)&&a._anim&&
+      if((h>=19.5||h<8)&&a._anim&&
          ["dance","clap","wave"].indexOf(a._anim)>=0)a._anim=null;
+      if(isSquareNightHour(h))a._animPending=null;
     });
     return;
   }
@@ -9867,7 +10081,7 @@ function wfEventCrowd(h){
   /* Nearest eligible people to Village Square first, so 10-12 of
      them really arrive and dance instead of travelling all event. */
   const crowd=alive.filter(a=>a.age>=5&&!a.sick&&!a.inJail&&!a.sleeping&&
-    a.inside!=="home"&&!onShift(a)&&!(a.age<18&&h>=7.3&&h<16)&&
+    a.inside!=="home"&&!onShift(a)&&!(a.age<18&&h>=6&&h<16)&&
     Math.hypot(a.x,a.z-2)<46)
     .sort((a,b)=>Math.hypot(a.x,a.z-2)-Math.hypot(b.x,b.z-2))
     .slice(0,12);
@@ -9907,6 +10121,18 @@ function wfScan(){
       if(a.age<18&&(h>=20||h<6)&&a._wfPlace)wfRelease(a);
       if((h>=20||h<7)&&a._anim&&
          ["dance","clap","wave"].indexOf(a._anim)>=0)a._anim=null;
+      /* Night: square clears. Event duty ends, dancers go home to
+         dinner/sleep; only night-shift/police/disaster shelter stay. */
+      if(isSquareNightHour(h)&&!S.disaster&&!S.fight){
+        a._animPending=null;
+        if(a._wfPlace==="square")wfRelease(a);
+        const inSquare=a.x>=-9&&a.x<=9&&a.z>=-6&&a.z<=10;
+        const exempt=a.inJail||a._hjPatient||isNightShift(a);
+        if(inSquare&&!exempt&&a.placeKey==="square"&&
+           !(a.duty&&simNow<a.duty.until&&a.duty.placeKey!=="square")){
+          a.duty=null;a.wait=0;chooseTarget(a);
+        }
+      }
       if(a.duty&&/celebrat/i.test(a.duty.doing||"")&&!currentEvent())
         wfRelease(a);
     });
@@ -9961,9 +10187,9 @@ function wfScan(){
   section("ui-quality",()=>{
     const lo=document.getElementById("wfLoading");
     if(lo&&typeof renderer!=="undefined"&&renderer)lo.style.display="none";
-    if(qualityMode==="auto"&&typeof fpsNow!=="undefined"&&fpsNow>0&&fpsNow<26
+    if(qualityMode==="auto"&&typeof fpsNow!=="undefined"&&fpsNow>0&&fpsNow<22
       &&qualityLevel>0&&typeof applyQuality==="function")
-      applyQuality(qualityLevel-1);
+      applyQuality(0);
   });
 }
 setInterval(wfScan,1400);
@@ -10105,18 +10331,24 @@ function hjHospitalStatus(people,inside){
     "%. Ambulance bay ready, baby ward, operation theatre, visitors 16:00-18:00. Treated so far "+
     H.treated+", discharged "+H.discharged+", health camps "+H.camps+".";
 }
-function hjJailStatus(people,inside){
+function hjJailStatus(people,inside,travelling){
   hjEnsure();
-  const J=S.jailSys,inmates=hjInmates();
-  const here=people||[];
-  const warden=here.filter(a=>a.job==="Jail Warden").length;
-  const guards=here.filter(a=>a.job==="Prison Guard").length;
-  const list=inmates.slice(0,4).map(a=>{
+  const J=S.jailSys;
+  const b=jailBreakdown(people||[],inside||[],travelling||[]);
+  const inmateList=(people||[]).filter(a=>a.inJail).map(a=>{
     const left=Math.max(0,Math.ceil((a.jailUntil-simNow)/DAY_SEC));
     return a.name+" ("+left+" day(s) left)";}).join(", ");
-  return "Jail (humane, no abuse): "+warden+" warden, "+guards+
-    " guard(s) here, "+inmates.length+" inmate(s) in "+J.cells+" cells"+
-    (list?": "+list:"")+". Library and reform classes 9:00-11:00, honest work, exercise yard 16:00-18:00, family visitors 18:00-19:30. Released so far "+
+  const staffList=(people||[]).filter(a=>a.job==="Jail Warden"||
+    a.job==="Prison Guard").map(a=>a.name+" ("+staffRoleShort(a)+")").join(", ");
+  return "Jail (humane, no abuse): "+b.total+" people here = "+
+    b.warden+" warden + "+b.guards+" guard(s) + "+b.inmatesHere+
+    " inmate(s) here ("+b.inmatesInside+" inside) + "+b.other+
+    " visitor/other, in "+J.cells+" cells"+
+    (staffList?". Staff: "+staffList:"")+
+    (inmateList?". Inmates here: "+inmateList:"")+
+    (b.travelling?". "+b.travelling+" travelling here ("+
+      b.travellingInmates+" inmate(s)), not counted":"")+
+    ". Library and reform classes 9:00-11:00, honest work, exercise yard 16:00-18:00, family visitors 18:00-19:30. Released so far "+
     J.released+", reform classes held "+J.reformClasses+", family visits "+J.visits+".";
 }
 function hjScan(){
