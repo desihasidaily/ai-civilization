@@ -1465,30 +1465,40 @@ function instanceStaticMeshes(){
   scene.traverse(o=>{if(o.isMesh)before++;});
   const candidates=[];
   scene.traverse(o=>{
-    if(!o.isMesh||o.isInstancedMesh||skip.has(o))return;
-    if(!o.parent||o.parent!==scene)return; /* top-level static only: safe */
+    if(!o.isMesh||o.isInstancedMesh||skip.has(o)||!o.parent)return;
     if(o.material&&o.material.transparent)return;
-    if(o.userData&&(o.userData.dynamic||o.userData.chunk))return;
+    /* Static descendants too (houses, stalls, trees, fences...), but
+       never anything under a toggled/animated/chunked group, and
+       never a labelled building (tap raycast needs its meshes). */
+    let n=o;
+    while(n&&n!==scene){
+      if(skip.has(n))return;
+      if(n.userData&&(n.userData.dynamic||n.userData.chunk||
+         n.userData.buildingLabel||n.userData.agentId))return;
+      n=n.parent;
+    }
+    if(n!==scene)return;
     candidates.push(o);
   });
   candidates.forEach(o=>{
-    const k=o.geometry.uuid+"|"+(o.material.uuid||"")+"|"+(o.castShadow?1:0);
+    const k=o.geometry.uuid+"|"+(o.material.uuid||"")+"|"+(o.castShadow?1:0)+"|"+(o.receiveShadow?1:0);
     if(!groups.has(k))groups.set(k,[]);
     groups.get(k).push(o);
   });
   let instanced=0;
   groups.forEach(list=>{
-    if(list.length<6)return;
+    if(list.length<4)return;
     const first=list[0];
     const im=new THREE.InstancedMesh(first.geometry,first.material,list.length);
     list.forEach((o,i)=>{im.setMatrixAt(i,o.matrixWorld);});
     im.castShadow=first.castShadow;im.receiveShadow=first.receiveShadow;
+    im.frustumCulled=false; /* instances span the map */
     im.instanceMatrix.needsUpdate=true;
     scene.add(im);
-    list.forEach(o=>{scene.remove(o);instanced++;});
+    list.forEach(o=>{if(o.parent)o.parent.remove(o);instanced++;});
   });
   let after=0;scene.traverse(o=>{if(o.isMesh)after++;});
-  perfStats={meshesBefore:before,meshesAfter:after,instanced:instanced,drawCalls:0};
+  perfStats={meshesBefore:before,meshesAfter:after,instanced:instanced,drawCalls:0,instanceGroups:groups.size};
   if(typeof window!=="undefined")window.__civPerf=perfStats;
   return perfStats;
 }
@@ -2938,9 +2948,24 @@ function syncAnimalVisibility(){
   });
   birds3d.forEach((b,i)=>{b.mesh.visible=i<(S.eco.animals.bird||0);});
   fish3d.forEach((f,i)=>{f.mesh.visible=i<(S.eco.animals.fish||0);});
+  animals3d.forEach(a=>{a._lodHidden=false;});
 }
 function updateAnimals(dt){
   const moveDt=dt*moveScale();
+  if(qualityLevel===0&&camTarget&&S&&S.eco&&S.eco.animals){
+    /* LOD only: counts unchanged, far meshes skip draw calls and
+       reappear as soon as the camera comes near again. */
+    const far=(x,z,r)=>Math.hypot(x-camTarget.x,z-camTarget.z)>r;
+    const seen={};
+    animals3d.forEach(a=>{seen[a.species]=(seen[a.species]||0)+1;
+      a._lodHidden=far(a.x,a.z,150);
+      a.mesh.visible=seen[a.species]<=(S.eco.animals[a.species]||0)&&!a._lodHidden;});
+    birds3d.forEach((b,i)=>{b._lodHidden=far(b.mesh.position.x,b.mesh.position.z,170);
+      b.mesh.visible=i<(S.eco.animals.bird||0)&&!b._lodHidden;});
+    fish3d.forEach((f,i)=>{f._lodHidden=far(f.mesh.position.x,f.mesh.position.z,150);
+      f.mesh.visible=i<(S.eco.animals.fish||0)&&!f._lodHidden;});
+    bugs3d.forEach(b=>{b.mesh.visible=!far(b.cx,b.cz,90);});
+  }
   animals3d.forEach(a=>{
     if(!a.mesh.visible)return;
     if(qualityLevel===0&&camTarget&&
@@ -3460,11 +3485,20 @@ function chooseTarget(a){
     else{zone=chance(.55)?"homes":"playground";
       doing=h<8?"is getting ready for school at home":
         "is doing homework and playing after school";}}
+  else if(isRetiredAge(a)){zone=pick(["square","library","homes","river","lake"]);
+    doing=zone==="library"?"is reading and sharing old stories in retirement":
+      "is enjoying a peaceful retired day";}
   else if(a.enrolledCollege){
     if(h>=8&&h<17){zone="college";doing="is studying at college";}
     else{zone="homes";doing="is resting and reading at home after college";}}
+  else if(a.job==="Student"){
+    if(h>=8&&h<16){zone=a.homePlot>=44?"twinschool":a.homePlot>=32?"cityschool":"school";
+      doing="is studying at school as an adult student";}
+    else{zone="homes";doing="is resting and reading at home after school";}}
   else if(age>=62){zone=pick(["square","library","homes","river","lake"]);
     doing=zone==="library"?"is reading and sharing old stories":"is enjoying a peaceful day";}
+  else if(a.job==="Homemaker"){zone=chance(.7)?"homes":pick(["market","shops","square"]);
+    doing=zone==="homes"?"is caring for home and family":"is shopping for the family";}
   else if(!a.employed){zone=pick(["hall","market","shops","square"]);
     doing="is looking for a job";}
   else if((a.job==="Teacher"&&!(h>=8&&h<16))||
@@ -3753,6 +3787,10 @@ function updatePeople(dt){
     a._mesh.rotation.y=a.faceA;
     a._mesh.rotation.x=lying?-Math.PI/2*.92:0;
     if(a._umbrella)a._umbrella.visible=!!a.umbrella&&!a.sleeping;
+    const _farLow=qualityLevel===0&&camTarget&&
+      Math.hypot(a.x-camTarget.x,a.z-camTarget.z)>80;
+    if(a._eyeL)a._eyeL.visible=!_farLow;
+    if(a._eyeR)a._eyeR.visible=!_farLow;
     const swing=moving?Math.sin(a.walkPhase)*.78:Math.sin(simNow*1.6+a.id)*.05;
     a._legL.rotation.x=swing;a._legR.rotation.x=-swing;
     a._armL.rotation.x=-swing*.85;a._armR.rotation.x=swing*.85;
@@ -4278,7 +4316,66 @@ const JOB_MIN_AGE={"Police Officer":21,Judge:28,Soldier:18,Doctor:25,
   "Factory Worker":18,"Waste Worker":18,Builder:18,Miner:18,Guard:18,
   Leader:25,Healer:21,Electrician:18,Plumber:18,Mechanic:18};
 function jobMinAge(job){return JOB_MIN_AGE[job]||16;}
+function isRetiredAge(a){return !!a&&wholeAge(a)>=65;}
+function displayRole(a){
+  if(!a)return "";
+  if(a.age<16)return stageOf(a.age);
+  if(isRetiredAge(a)||a.job==="Retired")return "Retired";
+  if(a.enrolledCollege||a.job==="Student")return "Student";
+  return a.job||"Looking for work";
+}
+function employmentLabel(a){
+  if(!a||a.age<16)return "growing up";
+  if(isRetiredAge(a)||a.job==="Retired")return "retired (pension)";
+  if(a.enrolledCollege)return "college student";
+  if(a.job==="Student")return "student";
+  if(a.job==="Homemaker")return "homemaker";
+  if(a.employed&&a.job&&a.job!=="Looking for work")
+    return "salary "+salaryFor(a)+" coins/year";
+  return "unemployed, looking for work";
+}
+function retireAgent(a){
+  if(!isRetiredAge(a))return false;
+  const wasWorking=a.employed||(a.job&&a.job!=="Retired");
+  if(a.job&&a.job!=="Retired")a.retiredFrom=a.job;
+  a.job="Retired";a.employed=false;a.enrolledCollege=false;
+  a._jailNight=false;a._guardNight=false;a.businessId=null;
+  if(typeof wfRelease==="function"&&a._wfPlace)wfRelease(a);
+  if(a.duty&&a.duty.placeKey&&
+     ["police","jail","hospital","school","college","bank","industry","dam","waste","market"].indexOf(a.duty.placeKey)>=0)
+    a.duty=null;
+  if(S){
+    (S.shops||[]).forEach(sh=>{
+      if(sh.ownerId===a.id)sh.ownerId=null;
+      if(sh.workerId===a.id)sh.workerId=null;});
+    (S.businesses||[]).forEach(b=>{
+      b.workers=(b.workers||[]).filter(id=>id!==a.id);
+      if(b.ownerId===a.id){
+        const heir=(b.workers||[]).map(id=>byId[id]).find(x=>x&&x.alive&&x.age>=18&&x.age<65)||
+          aliveAgents().find(x=>x.id!==a.id&&x.age>=21&&x.age<65&&!x.businessId);
+        if(heir){b.ownerId=heir.id;heir.businessId=b.id;}
+        else b.ownerId=null;
+      }});
+    if(S.industry&&S.industry.ownerId===a.id)S.industry.ownerId=null;
+    if(S.dam&&S.dam.engineerId===a.id)S.dam.engineerId=null;
+    if(S.leaderId===a.id)S.leaderId=null;
+  }
+  if(wasWorking&&typeof remember==="function")
+    remember(a,"I retired at 65 and handed my work to the next generation.");
+  return wasWorking;
+}
+function enforceRetirement(){
+  let changed=false;
+  aliveAgents().forEach(a=>{if(retireAgent(a))changed=true;});
+  /* Essential roles are handed over immediately, never left with a
+     retired person and never on night duty. */
+  if(typeof ensureRoles==="function")ensureRoles();
+  if(typeof wfEnsureStaff==="function")wfEnsureStaff();
+  if(typeof ensureEconomy==="function")ensureEconomy();
+  return changed;
+}
 function jobAllowedForAge(job,age){
+  if(age>=65)return job==="Retired";
   if(age<16)return job==="Child"||job==="Student";
   if(age<18)return ["Artist","Singer","Storyteller","Gardener","Tailor",
     "Baker","Cook","Student"].indexOf(job)>=0;
@@ -4289,7 +4386,7 @@ function chooseJob(a){
   if(age<16)return "Child";
   if(age<18)return pick(["Student","Artist","Singer","Storyteller","Gardener"]);
   const alive=aliveAgents();
-  if(age>=66)return pick(["Retired","Storyteller","Gardener","Artist","Singer"]);
+  if(age>=65)return "Retired";
   const needed=["Police Officer","Judge","Soldier","Electrician","Plumber","Nurse","Mechanic","Driver","Professor"];
   for(const job of needed){
     if(age<=60&&jobAllowedForAge(job,age)&&
@@ -4305,6 +4402,7 @@ function chooseJob(a){
 }
 function fixAgeJobs(){
   aliveAgents().forEach(a=>{
+    if(isRetiredAge(a)){retireAgent(a);return;}
     if(a.age<18&&!jobAllowedForAge(a.job,a.age)){
       a.job=a.age<16?"Child":"Student";a.employed=false;
     }else if(a.age>=18&&a.job&&a.job!=="Child"&&a.job!=="Student"&&
@@ -4422,6 +4520,9 @@ function thoughtFor(a){
   if(affair&&a.spouseId)return "I am hiding a secret from "+spouse.name+". My heart feels heavy and guilty.";
   if(a.age<13)return "I want to play, study and grow up strong like the elders.";
   if(a.age<18)return "I am thinking about my future. I want to "+a.goal+".";
+  if(isRetiredAge(a))return "I am retired now. I enjoy peace, family and sharing my experience.";
+  if(a.enrolledCollege||a.job==="Student")return "I am studying hard and thinking about my future.";
+  if(a.job==="Homemaker")return "Home and family need my care, and that work matters.";
   if(!a.employed)return "I need a job soon. Sitting without work makes me worried about coins.";
   if(a.coins<25)return "Coins are very low. I must work harder and spend carefully this month.";
   if(a.debt>60)return "I have a loan to repay. I must earn more and clear my debt honestly.";
@@ -4461,21 +4562,26 @@ function setDuty(a,x,z,doing,seconds,placeKey){
   a.activity=a.doing;
 }
 function rolePerson(job){
-  return aliveAgents().find(a=>a.job===job&&a.age>=18&&!isJailed(a)&&!a.sick);
+  return aliveAgents().find(a=>a.job===job&&a.age>=18&&a.age<65&&a.employed&&!isJailed(a)&&!a.sick);
 }
 function ensureRoles(){
+  aliveAgents().forEach(a=>{if(isRetiredAge(a))retireAgent(a);});
   const pop=aliveAgents().length;
-  const needed=[["Police Officer",pop>45?2:1],["Judge",1],["Soldier",2],
-    ["Electrician",1],["Plumber",1],["Nurse",1],["Mechanic",1],["Driver",1],
-    ["Farmer",2],["Teacher",pop>45?2:1],["Doctor",1],["Shopkeeper",1],
+  /* Critical roles first, so a retirement handover fills Doctor /
+     Nurse / Jail / Police before less urgent posts. */
+  const needed=[["Doctor",1],["Surgeon",1],["Nurse",1],["Ward Boy",1],
+    ["Jail Warden",1],["Prison Guard",1],["Police Officer",pop>45?2:1],
+    ["Teacher",pop>45?2:1],["Judge",1],["Soldier",2],
+    ["Electrician",1],["Plumber",1],["Mechanic",1],["Driver",1],
+    ["Farmer",2],["Shopkeeper",1],
     ["Bank Manager",1],["Bank Clerk",1],["Postman",1],["Barber",1],
     ["Sweeper",1],["Priest",1],["Factory Worker",pop>40?3:2],
-    ["Dam Engineer",1],["Waste Worker",1],["Surgeon",1],["Ward Boy",1],
-    ["Jail Warden",1],["Prison Guard",1]];
+    ["Dam Engineer",1],["Waste Worker",1]];
   needed.forEach(([job,count])=>{
     let have=aliveAgents().filter(a=>a.job===job&&a.age>=jobMinAge(job)&&a.age<65).length;
     while(have<count){
       const cand=aliveAgents().filter(a=>a.age>=Math.max(21,jobMinAge(job))&&a.age<=55&&!isJailed(a)&&
+        !a.enrolledCollege&&["Student","Homemaker","Retired"].indexOf(a.job)<0&&
         a.id!==S.leaderId&&
         (["Guard","Explorer","Office Worker","Trader","Builder","Artist","Singer","Storyteller","Astronomer","Inventor","Miner","Blacksmith"].indexOf(a.job)>=0||
         !a.employed))
@@ -4662,12 +4768,16 @@ function thoughtScan(step){
   if(sel&&sel.alive)updateThought(sel,false);
 }
 /* ---------- 24-hour routine, sleep and education ---------- */
-function hourNow(){return phaseNow()*24;}
+function hourNow(){
+  const h=phaseNow()*24,r=Math.round(h*3600)/3600;
+  return Math.abs(h-r)<1e-7?r:h; /* 08:00:00 exactly is open, not 07:59:59.999 */
+}
 function clockText(){
   const h=Math.floor(hourNow()),m=Math.floor((hourNow()-h)*60);
   return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
 }
 function isNightShift(a){
+  if(!a||isRetiredAge(a)||a.job==="Retired"||!a.employed)return false;
   if(a.job==="Jail Warden")return !!a._jailNight;
   if(["Police Officer","Nurse","Doctor","Soldier","Prison Guard"].indexOf(a.job)<0)return false;
   if(a.job==="Prison Guard")return !!a._guardNight;
@@ -4685,26 +4795,46 @@ function isSleepTime(a){
   if(a.age>=62||a.sick)return h>=21||h<5.5;
   return h>=22.5||h<6;
 }
+function allocatedPlace(a){
+  if(!a||typeof placeMembership!=="function")return null;
+  const m=placeMembership();
+  for(const key of Object.keys(m)){
+    for(const where of ["inside","outside","travelling"])
+      if(m[key][where].indexOf(a)>=0)return {key:key,where:where};
+  }
+  return null;
+}
 function routineStatus(a){
   const h=hourNow();
   if(a.bathroomUntil>simNow)return a.bathroomKind==="bath"?"Taking a bath (privacy screen)":"In the bathroom";
   if(a.inJail)return "In jail";
-  if(a.duty&&simNow<a.duty.until)return Math.hypot(a.x-a.duty.x,a.z-a.duty.z)<3.2?
-    a.duty.doing.replace(/^is /,"").replace(/^./,c=>c.toUpperCase()):
-    "Travelling to "+((PLACES[a.duty.placeKey]||{}).label||"work");
   if(a.sleeping||isSleepTime(a))return "Sleeping "+sleepArrangement(a).label;
+  const alloc=allocatedPlace(a);
+  if(alloc){
+    const label=(PLACES[alloc.key]||{}).label||alloc.key;
+    if(alloc.where==="travelling")return "Travelling to "+label;
+    if(alloc.key==="square")
+      return "At Village Square ("+alloc.where+") — "+
+        String(a.activity||a.doing||"meeting neighbours").replace(/^is /,"");
+    if(alloc.key==="school"||alloc.key==="cityschool"||alloc.key==="twinschool")
+      return "At "+label+" ("+alloc.where+") — "+
+        (a.job==="Teacher"?"teaching children":"studying");
+    if(alloc.key==="college")
+      return "At College Campus ("+alloc.where+") — "+
+        (a.job==="Professor"?"teaching students":"studying");
+    if(alloc.key==="homes")return "At home ("+alloc.where+")";
+    return "At "+label+" ("+alloc.where+") — "+
+      String(a.activity||a.doing||"").replace(/^is /,"").replace(/^./,c=>c.toUpperCase());
+  }
+  if(a.duty&&simNow<a.duty.until)return "Travelling to "+
+    ((PLACES[a.duty.placeKey]||{}).label||"work");
   if(a.injuredUntil>simNow)return "Resting in hospital";
   if(a.sick)return "Resting (sick)";
-  if(h>=6&&h<7.5)return "Washing and breakfast";
-  if(h>=13&&h<14)return "Lunch time";
-  if(h>=17&&h<20)return "Evening with family and friends";
-  if(h>=20&&h<21.5)return "Dinner and family time";
-  if(a.age>=6&&a.age<18)return h>=7.3&&h<16?"At school (assembly/class)":
-    h>=16&&h<20?"Homework / playing after school":"Resting at home";
-  if(a.enrolledCollege)return h>=8&&h<17?"Studying at college":
-    (a.doing||"Resting").replace(/^is /,"").replace(/^./,c=>c.toUpperCase());
-  if(a.age>=18&&a.employed)return h>=6&&h<22?"Working as a "+a.job:
-    (a.doing||"Resting").replace(/^is /,"").replace(/^./,c=>c.toUpperCase());
+  if(isRetiredAge(a))return "Retired — peaceful day with family and neighbours";
+  if(a.enrolledCollege)return h>=8&&h<17?"Studying at college":"Resting after college";
+  if(a.job==="Student")return h>=8&&h<16?"Studying at school":"Resting after school";
+  if(a.job==="Homemaker")return "Home and family care";
+  if(a.age>=18&&a.employed)return "Working as a "+a.job;
   if(a.age>=18)return "Looking for a job";
   return "Playing and learning";
 }
@@ -5018,16 +5148,18 @@ function ensureEconomy(){
   }
   if(!S.businesses)S.businesses=[];
   if(S.villageFund==null)S.villageFund=400;
-  const adults=aliveAgents().filter(isAdult);
+  const adults=aliveAgents().filter(a=>isAdult(a)&&a.age<65);
   S.shops.forEach(shop=>{
     if(!shop.ownerId||!byId[shop.ownerId]||!byId[shop.ownerId].alive){
       const owner=adults.find(a=>(a.job==="Shopkeeper"||a.job==="Trader")&&
         !S.shops.some(o=>o!==shop&&o.ownerId===a.id))||
-        adults.find(a=>!S.shops.some(o=>o!==shop&&o.ownerId===a.id));
+        adults.find(a=>!a.enrolledCollege&&["Student","Homemaker","Retired"].indexOf(a.job)<0&&
+          !S.shops.some(o=>o!==shop&&o.ownerId===a.id));
       if(owner)shop.ownerId=owner.id;
     }
     if(!shop.workerId||!byId[shop.workerId]||!byId[shop.workerId].alive){
       const worker=adults.find(a=>a.id!==shop.ownerId&&
+        !a.enrolledCollege&&["Student","Homemaker","Retired"].indexOf(a.job)<0&&
         !S.shops.some(o=>o!==shop&&(o.workerId===a.id||o.ownerId===a.id))&&
         (a.job==="Shopkeeper"||!a.employed));
       if(worker){shop.workerId=worker.id;worker.employed=true;worker.job="Shopkeeper";}
@@ -5060,8 +5192,8 @@ function economyScan(step){
   const yearFrac=step/YEAR_SEC;
   adults.forEach(a=>{
     ensurePersonality(a);
-    if(a.age>=62&&chance(1-Math.exp(-.25*yearFrac))){a.employed=false;if(a.age>=66)a.job="Retired";}
-    if(a.employed&&!isJailed(a)){
+    if(isRetiredAge(a)){retireAgent(a);}
+    if(a.employed&&a.age<65&&!isJailed(a)){
       const pay=salaryFor(a)*yearFrac*(a.education>=4?1.35:a.education>=2?1.12:1);
       const tax=pay*.08;
       earnCoins(a,pay-tax,a.job==="Farmer"?"Crop and farm income":
@@ -5072,7 +5204,7 @@ function economyScan(step){
       spendCoins(a,bills,"Food and living costs");
     }
     // promotion by ambition, intelligence and education
-    if(a.employed&&a.jobLevel<5&&
+    if(a.employed&&a.age<65&&a.jobLevel<5&&
       chance(1-Math.exp(-(.05+a.traits.ambition/900+a.traits.intelligence/1100)*yearFrac))){
       a.jobLevel++;a.mood=clamp(a.mood+12,0,100);
       remember(a,"I was promoted at work. My salary increased.");
@@ -5080,7 +5212,7 @@ function economyScan(step){
         ". Hard work and learning paid off.","big");
     }
     // job search
-    if(!a.employed&&a.age<62&&!isJailed(a)&&!a.enrolledCollege&&
+    if(!a.employed&&a.age>=18&&a.age<65&&!isJailed(a)&&!a.enrolledCollege&&a.job!=="Student"&&
       a.job!=="Homemaker"&&
       adults.filter(x=>x.age<65&&!x.enrolledCollege&&x.employed).length<
         Math.max(1,adults.filter(x=>x.age<65&&!x.enrolledCollege).length*.88)&&
@@ -5130,7 +5262,7 @@ function economyScan(step){
       const biz={id:(S.nextBizId=(S.nextBizId||10)+1),
         name:owner.name+"'s "+type+" business",type:type,ownerId:owner.id,
         workers:[],capital:invest,level:1,profit:0};
-      adults.filter(a=>!a.employed).slice(0,2).forEach(w=>{
+      adults.filter(a=>!a.employed&&a.age<65&&a.job!=="Student"&&a.job!=="Homemaker").slice(0,2).forEach(w=>{
         w.employed=true;biz.workers.push(w.id);});
       S.businesses.push(biz);owner.businessId=biz.id;
       remember(owner,"I invested coins and started my own "+type+" business.");
@@ -5148,7 +5280,7 @@ function economyScan(step){
     if(result>0){earnCoins(owner,result*.55,"Business profit from "+biz.name,.65);}
     if(biz.capital>650&&biz.level<4){
       biz.level++;biz.capital-=260;
-      const worker=adults.find(a=>!a.employed);
+      const worker=adults.find(a=>!a.employed&&a.age<65&&a.job!=="Student"&&a.job!=="Homemaker");
       if(worker){worker.employed=true;biz.workers.push(worker.id);}
       if(!catchingUp)logEvent(biz.name+" is growing and hired more workers.","big");
     }
@@ -5419,7 +5551,7 @@ function tickSim(dt){
     }
   }
   const pop=aliveAgents().length;
-  const hasDoctor=aliveAgents().some(a=>(a.job==="Doctor"||a.job==="Healer")&&a.age>=18&&!a.sick);
+  const hasDoctor=aliveAgents().some(a=>(a.job==="Doctor"||a.job==="Healer")&&a.age>=18&&a.age<65&&a.employed&&!a.sick);
   agents.slice().forEach(a=>{
     if(!a.alive)return;
     const beforeStage=stageOf(a.age);
@@ -5745,7 +5877,7 @@ function familyCareScan(step){
     if(b.coins>85||b.employed){
       b.beggar=false;b.homeless=false;b.sheltered=true;
       b.homePlot=vacantHomePlot();b.residentType="sheltered";
-      if(!b.employed){b.employed=true;b.job=chooseJob(b);}
+      if(!b.employed&&b.age>=18&&b.age<65&&!b.enrolledCollege&&["Student","Homemaker","Retired"].indexOf(b.job)<0){b.employed=true;b.job=chooseJob(b);}
       remember(b,"With everyone's help I found shelter and work again.");
       if(!catchingUp)logEvent(b.name+" has found shelter and work again with the village's help. "+
         "No one here is left alone.","big");
@@ -6593,7 +6725,7 @@ function placeSummary(key){
 }
 /* openPlace: single definition in watch-fix section */
 function personRow(a,ctxKey,ctxWhere){
-  const role=a.age<16?stageOf(a.age):a.job;
+  const role=displayRole(a);
   const jailBadge=a.inJail?' <span class="tag jail">'+
     ((a.x>=26&&a.x<=38&&a.z>=-8&&a.z<=3)?"In jail":"Going to jail")+'</span>':"";
   const staffBadge=(!a.inJail&&staffRoleShort(a))?
@@ -7010,9 +7142,13 @@ function incomeProfile(a){
     monthly=2;}
   else if(a.beggar){source="Donations and food help";how="Neighbours donate coins and food with respect";
     monthly=14;}
-  else if(a.age>=62&&!a.employed){source="Pension";how="Village pension credited in bank every month";
+  else if(isRetiredAge(a)){source="Pension";how="Village pension credited in bank every month";
     monthly=18;}
-  else if(a.employed){
+  else if(a.enrolledCollege||a.job==="Student"){source="Family / scholarship support";
+    how="Studying; family and scholarship help with costs";monthly=10;}
+  else if(a.job==="Homemaker"){source="Household work + family income";
+    how="Home and family care; income is shared at home";monthly=12;}
+  else if(a.employed&&a.age<65){
     monthly=Math.round(salaryFor(a)*(a.education>=4?1.35:a.education>=2?1.12:1)*.92/12);
     source=a.job+" salary";
     how=a.job==="Farmer"?"Crop sale, milk and eggs after harvest":
@@ -7029,7 +7165,7 @@ function incomeProfile(a){
   if(lodgers.length&&a.age>=25){monthly+=lodgers.length*8;
     source+=" + house rent";how+="; lodger pays monthly rent";}
   const spouse=byId[a.spouseId];
-  if(!a.employed&&spouse&&spouse.employed&&a.age>=18){
+  if(!a.employed&&spouse&&spouse.employed&&spouse.age<65&&a.age>=18){
     source=(monthly?source+" + ":"")+"Spouse support + household work";
     how=(how?how+"; ":"")+"Family income is shared at home";
     monthly+=Math.round(salaryFor(spouse)/24);
@@ -7245,7 +7381,7 @@ function bankScan(step){
     const interest=Math.round(a.bank.balance*.006);
     if(interest>0){bankTxn(a,"Savings interest credit",interest,true);
       if(S.bank)S.bank.interestPaid=(S.bank.interestPaid||0)+interest;}
-    if(a.age>=62&&!a.employed)earnCoins(a,18,"Pension",.85);
+    if(isRetiredAge(a))earnCoins(a,18,"Pension",.85);
     if(a.age<16)earnCoins(a,2,"Parents pocket money",.7);
     const lodgers=householdOf(a).filter(x=>x.lodger&&x.id!==a.id);
     lodgers.forEach(l=>{spendCoins(l,8,"House rent");
@@ -7556,10 +7692,15 @@ function currentEvent(){return eventAtDay(calendarDayNow());}
 function eventDayIndex(ev,day){
   let d=(day==null?calendarDayNow():day)-ev.day; if(d<0)d+=360; return d;
 }
+let _calSnapCache=null;
 function calendarSnapshot(at){
   /* ONE snapshot: header, calendar section, event tile and clock all
-     read day/season/current/next from this single object, computed
-     from one instant, so they can never disagree or lag each other. */
+     read day/season/current/next from this single object. The live
+     snapshot is cached for half a second so tiles rendered by
+     different timers at a rollover boundary still agree; the
+     rollover refresher then updates every tile together. */
+  if(typeof at!=="number"&&_calSnapCache&&simNow-_calSnapCache.at<.45&&
+     simNow>=_calSnapCache.at)return _calSnapCache;
   const t=(typeof at==="number"?at:simNow);
   const day=calendarDayNow(t),cur=eventAtDay(day);
   let best=null,bestIn=999;
@@ -7567,11 +7708,13 @@ function calendarSnapshot(at){
     let d=e.day-day; if(d<=0)d+=360;
     if(d<bestIn){bestIn=d;best=e;}
   });
-  return {at:t,day:day,
+  const snap={at:t,day:day,
     season:day<=90?"Spring":day<=180?"Summer":day<=270?"Monsoon":"Winter",
     current:cur,next:best,inDays:bestIn,
     endsIn:cur?EVENT_DAYS-eventDayIndex(cur,day):0,
     simSeconds:bestIn*(DAY_SEC*CAL_YEAR_WORLD_DAYS)/360};
+  if(typeof at!=="number")_calSnapCache=snap;
+  return snap;
 }
 function nextEventInfo(at){return calendarSnapshot(at);}
 function ensureNewSystems(){
@@ -8761,7 +8904,7 @@ function tagsFor(a){
     t+='<span class="tag jail">'+(_inJ?"In jail":"Going to jail")+'</span>';}
   if(a.record&&a.record.length)t+='<span class="tag record">Criminal record</span>';
   if(a.injuredUntil>simNow)t+='<span class="tag sick">Injured</span>';
-  if(["Police Officer","Soldier","Judge"].indexOf(a.job)>=0)
+  if(a.employed&&a.age<65&&["Police Officer","Soldier","Judge"].indexOf(a.job)>=0)
     t+='<span class="tag uniform">'+esc(a.job)+'</span>';
   if(S.leaderId===a.id)t+='<span class="tag love">Village Leader</span>';
   if(a.beggar)t+='<span class="tag sick">Needs help</span>';
@@ -8774,7 +8917,7 @@ function renderAgents(){
     '<button type="button" class="agent'+(a.id===selectedId?" sel":"")+'" data-id="'+a.id+'">'+
     '<span class="top"><img alt="" src="'+portraitURL(a)+'"><span><h3>'+esc(a.name)+'</h3>'+
     '<span class="role">'+stageOf(a.age)+' · age '+wholeAge(a)+' · '+
-    (a.age<16?"growing up":esc(a.job))+'</span></span></span>'+
+    esc(displayRole(a))+'</span></span></span>'+
     '<span class="doing">'+esc(a.name)+" "+esc(a.doing)+'.</span>'+
     (selectedId&&selectedId!==a.id&&byId[selectedId]&&relationLabel(byId[selectedId],a)?
       '<span class="relto">'+esc(relationLabel(byId[selectedId],a))+' of '+
@@ -8810,7 +8953,7 @@ function renderCard(){
   $("agentBody").innerHTML=
     '<div class="top"><img alt="Portrait of '+esc(a.name)+'" src="'+portraitURL(a)+'">'+
     '<div><h3>'+esc(a.name)+'</h3><div class="role">'+stageOf(a.age)+' · age '+wholeAge(a)+
-    ' · generation '+a.gen+'<br>'+(a.age<16?"Growing up in the village":esc(a.job))+
+    ' · generation '+a.gen+'<br>'+esc(displayRole(a))+
     (a.sick?" · sick, resting":"")+(a.pregnant>0?" · expecting a baby":"")+'</div>'+tagsFor(a)+'</div></div>'+
     '<p class="doing">'+esc(a.name)+" "+esc(a.doing)+'.</p>'+
     '<div class="mini"><span>Health</span><span>'+Math.round(a.health)+'%</span></div>'+
@@ -8825,8 +8968,9 @@ function renderCard(){
     (a.affairId&&byId[a.affairId]?' · secret affair with '+esc(byId[a.affairId].name):"")+'<br>'+
     '<b>Routine now:</b> '+esc(routineStatus(a))+' · '+clockText()+'<br>'+
     '<b>Education:</b> '+esc(educationName(a))+'<br>'+
-    (a.age>=16?'<b>Job:</b> '+esc(a.job)+' (level '+a.jobLevel+') · '+
-      (a.employed?"salary "+salaryFor(a)+" coins/year":"unemployed, looking for work")+'<br>':"")+
+    (a.age>=16?'<b>Job:</b> '+esc(displayRole(a))+
+      (a.employed&&a.age<65?' (level '+a.jobLevel+')':"")+' · '+
+      esc(employmentLabel(a))+'<br>':"")+
     '<b>Coins:</b> '+Math.round(a.coins)+(a.debt>1?' · loan debt '+Math.round(a.debt):"")+
     (biz?' · owns '+esc(biz.name):"")+(a.vehicle?' · vehicle: '+esc(a.vehicle):"")+'<br>'+
     '<b>Household:</b> '+esc(householdLabel(a))+'<br>'+
@@ -9671,7 +9815,7 @@ function init(){
       perfStats.fps=Math.round(fpsNow);perfStats.quality=qualityLevel;}
   }
   updateClockHUD(true);
-  setInterval(()=>{try{updateClockHUD();if(typeof updateCounterTiles==="function")updateCounterTiles();if(typeof renderCalendar==="function")renderCalendar();if(typeof refreshSyncStatus==="function")refreshSyncStatus();}catch(e){}},500);
+  setInterval(()=>{try{if(typeof refreshCalendarTiles==="function")refreshCalendarTiles();else{updateClockHUD();if(typeof renderCalendar==="function")renderCalendar();}if(typeof updateCounterTiles==="function")updateCounterTiles();if(typeof refreshSyncStatus==="function")refreshSyncStatus();}catch(e){}},500);
   requestAnimationFrame(frame);
 }
 
@@ -10294,6 +10438,7 @@ function wfRelease(a){
   a.wait=Math.min(a.wait||0,.4);
 }
 function wfEnsureStaff(){
+  aliveAgents().forEach(a=>{if(isRetiredAge(a))retireAgent(a);});
   ensureNewSystems();
   const alive=aliveAgents();
   const essential=["Police Officer","Doctor","Nurse","Teacher","Judge",
@@ -10302,13 +10447,14 @@ function wfEnsureStaff(){
   const need=[["Factory Worker",2],["Dam Engineer",1],["Waste Worker",1],
     ["Jail Warden",2],["Prison Guard",2],["Ward Boy",1]];
   need.forEach(([job,count])=>{
-    let have=alive.filter(a=>a.job===job&&a.age>=18&&a.age<=60);
+    let have=alive.filter(a=>a.job===job&&a.age>=18&&a.age<65&&a.employed);
     if(job==="Dam Engineer"&&S.dam.engineerId&&byId[S.dam.engineerId]&&
        byId[S.dam.engineerId].alive&&essential.indexOf(byId[S.dam.engineerId].job)<0)
       byId[S.dam.engineerId].job="Dam Engineer";
-    have=alive.filter(a=>a.job===job&&a.age>=18&&a.age<=60);
+    have=alive.filter(a=>a.job===job&&a.age>=18&&a.age<65&&a.employed);
     while(have.length<count){
       const cand=alive.filter(a=>a.age>=21&&a.age<=55&&!a.inJail&&!a.sick&&
+        !a.enrolledCollege&&["Student","Homemaker","Retired"].indexOf(a.job)<0&&
         essential.indexOf(a.job)<0&&
         ["Factory Worker","Dam Engineer","Waste Worker","Jail Warden",
          "Prison Guard","Ward Boy"].indexOf(a.job)<0&&
@@ -10328,7 +10474,7 @@ function wfStaffing(h){
   /* visible work spots inside each footprint (front yard / crest /
      sorting yard), so workers are seen, not hidden under a roof */
   const sendJob=(job,spots,doing,key,h0,h1)=>{
-    const workers=alive.filter(a=>a.job===job&&a.age>=18);
+    const workers=alive.filter(a=>a.job===job&&a.age>=18&&a.age<65&&a.employed);
     if(h<h0||h>=h1){workers.forEach(wfRelease);return;}
     workers.forEach((a,i)=>{
       if(i<spots.length)wfSend(a,spots[i][0],spots[i][1],doing,key);
@@ -10346,7 +10492,7 @@ function wfStaffing(h){
     "is sorting waste and loading the garbage truck","waste",6,18);
   { /* teachers leave home by travel time, inside before 8:00 */
     const counters={};
-    alive.filter(a=>a.job==="Teacher"&&a.age>=18).forEach(a=>{
+    alive.filter(a=>a.job==="Teacher"&&a.age>=18&&a.age<65&&a.employed).forEach(a=>{
       const sp=schoolPlan(a);
       if(h>=sp.departHour&&h<16){
         const i=counters[sp.key]=(counters[sp.key]||0)+1;
@@ -10357,7 +10503,7 @@ function wfStaffing(h){
     });
   }
   const shiftJob=(job,spots,doing,key,dayH,nightH)=>{
-    alive.filter(a=>a.job===job&&a.age>=18).forEach((a,i)=>{
+    alive.filter(a=>a.job===job&&a.age>=18&&a.age<65&&a.employed).forEach((a,i)=>{
       const night=isNightShift(a),win=night?nightH:dayH;
       const on=win[0]<win[1]?(h>=win[0]&&h<win[1]):(h>=win[0]||h<win[1]);
       if(on&&i<spots.length)wfSend(a,spots[i][0],spots[i][1],
@@ -10370,7 +10516,7 @@ function wfStaffing(h){
   shiftJob("Nurse",[[56,-18.8],[60,-18.8],[52,-21]],"is caring for patients in the hospital ward","hospital",[7,19],[19,7]);
   sendJob("Ward Boy",[[64,-19],[53,-27]],"is helping patients and moving beds in the hospital","hospital",6,22);
   /* Two wardens rotate day/night so warden count is never 0. */
-  const wardens=alive.filter(a=>a.job==="Jail Warden"&&a.age>=18);
+  const wardens=alive.filter(a=>a.job==="Jail Warden"&&a.age>=18&&a.age<65&&a.employed);
   wardens.forEach((a,i)=>{
     const night=i%2===1;a._jailNight=night;
     const onDuty=night?(h>=18||h<6):(h>=6&&h<18);
@@ -10379,7 +10525,7 @@ function wfStaffing(h){
       "is managing the jail, checking cells, food and reform classes","jail");
     else wfRelease(a);
   });
-  alive.filter(a=>a.job==="Prison Guard"&&a.age>=18).forEach((a,i)=>{
+  alive.filter(a=>a.job==="Prison Guard"&&a.age>=18&&a.age<65&&a.employed).forEach((a,i)=>{
     const night=i%2===1;a._guardNight=night;
     const on=night?(h>=18||h<6):(h>=6&&h<18);
     if(on)wfSend(a,i%2?32:35.5,i%2?2.2:1.2,night?
@@ -10393,7 +10539,7 @@ function wfStaffing(h){
     "is working in the farm fields","farm",6,18);
   sendJob("Shopkeeper",[[52,16],[58,16]],
     "is selling at the stocked market stall","market",8,20);
-  alive.filter(a=>a.job==="Police Officer"&&a.age>=18).forEach((a,i)=>{
+  alive.filter(a=>a.job==="Police Officer"&&a.age>=18&&a.age<65&&a.employed).forEach((a,i)=>{
     const night=isNightShift(a);
     const on=night?(h>=22||h<6):(h>=6&&h<22);
     if(on)wfSend(a,26+i*2.2,-13.5,night?
@@ -10416,6 +10562,29 @@ function wfStaffing(h){
         sp.key);
     }else if(["school","cityschool","twinschool"].indexOf(a._wfPlace)>=0){
       wfRelease(a);a.wait=0;
+    }
+  });
+  /* Adult students are allocated, not just counted: college students
+     to College Campus 08:00-17:00, adult Student job to their school
+     08:00-16:00. Travelling still counts in that place bucket. */
+  let collegeSlot=0;const adultSchoolCounters={};
+  alive.filter(a=>a.age>=18&&a.age<65&&!a.sick&&!a.inJail&&
+    (a.enrolledCollege||a.job==="Student")).forEach(a=>{
+    if(a.enrolledCollege){
+      if(h>=8&&h<17){
+        const i=collegeSlot++,slot=i%20;
+        wfSend(a,-46+(slot%5)*3.2,-50+Math.floor(slot/5)*2.4,
+          "is studying at college","college");
+      }else if(a._wfPlace==="college")wfRelease(a);
+    }else{
+      const sp=schoolPlan(a);
+      if(h>=8&&h<16){
+        const i=adultSchoolCounters[sp.key]=(adultSchoolCounters[sp.key]||0)+1;
+        const slot=(i+9)%20;
+        wfSend(a,sp.baseX-5+(slot%5)*2.5,sp.baseZ+4.6+Math.floor(slot/5)*1.4,
+          "is studying at school as an adult student",sp.key);
+      }else if(["school","cityschool","twinschool"].indexOf(a._wfPlace)>=0)
+        wfRelease(a);
     }
   });
 }
@@ -10444,7 +10613,9 @@ function wfEventCrowd(h){
     if(a.job==="Dam Engineer")return h>=6&&h<20;
     if(a.job==="Waste Worker")return h>=6&&h<18;
     if(a.job==="Teacher")return h>=8&&h<16;
-    if(a.employed&&a.age>=18&&h>=8&&h<17)return true;
+    if(a.enrolledCollege&&h>=8&&h<17)return true;
+    if(a.job==="Student"&&a.age>=18&&h>=8&&h<16)return true;
+    if(a.employed&&a.age>=18&&a.age<65&&h>=8&&h<17)return true;
     return false;
   };
   const schoolEvent=["school","playground"].indexOf(target.place)>=0;
@@ -10681,7 +10852,7 @@ function hjRelease(a,early){
   S.jailSys.released++;
   const home=typeof homePos==="function"?homePos(a):{x:0,z:-8};
   setDuty(a,home.x,home.z,"is returning home after jail, ready for honest work and family",28,"homes");
-  if(!a.employed)a.employed=true; // fresh start: village gives work
+  if(!a.employed&&a.age>=18&&a.age<65&&!a.enrolledCollege&&["Student","Homemaker","Retired"].indexOf(a.job)<0)a.employed=true; // fresh start
   if(!catchingUp)logEvent(a.name+" was released from Jail"+
     (early?" early for good behaviour":" after completing the sentence")+
     ". Family and neighbours welcomed "+a.name+" back for a fresh start.","justice");
@@ -11672,8 +11843,7 @@ function populationAgent(id,cOpt){
   const goal=pickR(GOALS),belief=pickR(BELIEFS);
   const age=4+Math.floor((rnd()*76+yearNow())%76);
   const jobPool=age<16?["Student"]:age<18?
-    ["Student","Artist","Singer","Storyteller","Gardener"]:age>=66?
-    ["Retired","Storyteller","Gardener","Artist","Singer","Priest"]:
+    ["Student","Artist","Singer","Storyteller","Gardener"]:age>=65?["Retired"]:
     JOBS.filter(j=>(typeof jobAllowedForAge!=="function"||
       jobAllowedForAge(j,age))&&
       (c.tech>=3||["Coder","Astronomer","Scientist","Inventor"].indexOf(j)<0)&&
@@ -12100,13 +12270,41 @@ function renderNowPanel(){
   const _m=placeMembership();let _alloc=0;
   Object.values(_m).forEach(v=>{_alloc+=v.inside.length+v.outside.length+v.travelling.length;});
   const _ah=$("nowAlloc");if(_ah)_ah.textContent="Place allocation: "+_alloc+" of "+aliveAgents().length+" visible people allocated exactly once across all place buckets (inside + nearby + travelling). Cards below show the main places; tap any card for its people and status.";
-  const html=nowItems().map(it=>{
+  const items=nowItems();
+  const shownKeys=new Set(items.map(it=>it.key));
+  let shownAlloc=0;
+  const cards=items.map(it=>{
     const d=it.d||placeDetails(it.key);
+    shownAlloc+=d.inside.length+d.outside.length+d.travelling.length;
     const head=d.label+" · "+d.total+" here ("+d.inside.length+" inside + "+
       d.outside.length+" nearby"+(d.travelling.length?"; "+d.travelling.length+" travelling":"")+")";
     return '<button type="button" class="nowitem" data-place="'+it.key+'"><b>'+
       esc(head)+'</b>'+esc(it.text)+'</button>';
-  }).join("");
+  });
+  /* Other bucket: every remaining allocation bucket, so the cards
+     on screen sum exactly to the allocation header. */
+  const otherParts=[];let otherIn=0,otherOut=0,otherTrav=0;
+  Object.keys(_m).forEach(k=>{
+    if(shownKeys.has(k))return;
+    const v=_m[k],n=v.inside.length+v.outside.length+v.travelling.length;
+    if(!n)return;
+    otherIn+=v.inside.length;otherOut+=v.outside.length;
+    otherTrav+=v.travelling.length;
+    otherParts.push(((PLACES[k]||{}).label||k)+" "+n+
+      " ("+v.inside.length+" inside + "+v.outside.length+" nearby"+
+      (v.travelling.length?"; "+v.travelling.length+" travelling":"")+")");
+  });
+  const otherTotal=otherIn+otherOut+otherTrav;
+  if(otherTotal||_alloc!==shownAlloc){
+    cards.push('<div class="nowitem"><b>Other places · '+otherTotal+
+      ' here ('+otherIn+' inside + '+otherOut+' nearby'+
+      (otherTrav?'; '+otherTrav+' travelling':'')+')</b>'+
+      esc(otherParts.length?otherParts.join(" · "):
+        "No one is allocated outside the places above.")+
+      '<br><span class="role">Cards above + this other bucket = '+
+      (shownAlloc+otherTotal)+' of '+_alloc+' allocated people.</span></div>');
+  }
+  const html=cards.join("");
   if(box._html!==html){box._html=html;box.innerHTML=html;}
 }
 function renderPlacePanel(){
@@ -12186,6 +12384,23 @@ function renderCalendar(){
       '<br><span class="role">People: '+esc(ev.people)+'</span></button>';
   }).join("");
   if(box._html!==html){box._html=html;box.innerHTML=html;}
+}
+let _lastCalDayRendered=null;
+function refreshCalendarTiles(){
+  if(!S)return calendarSnapshot();
+  let snap=calendarSnapshot();
+  if(_lastCalDayRendered!==null&&snap.day!==_lastCalDayRendered){
+    /* Rollover: drop the cached snapshot and repaint clock, event
+       tile, calendar list and place cards in one synchronous pass,
+       all reading the same fresh snapshot. */
+    _calSnapCache=null;snap=calendarSnapshot();
+    _lastCalDayRendered=snap.day;
+    updateClockHUD(true);renderStats();renderCalendar();renderNowPanel();
+    return snap;
+  }
+  _lastCalDayRendered=snap.day;
+  updateClockHUD();renderCalendar();
+  return snap;
 }
 /* legacy records: kept in All history, hidden from current-era filter */
 function recordRequiredLevel(r){
@@ -12353,6 +12568,11 @@ window.__civAudit={worldCounters:worldCounters,placeMembership:placeMembership,
   samplePopulationAgents:samplePopulationAgents,currentInventions:currentInventions,
   isStudentAgent:isStudentAgent,isWorkerAgeAgent:isWorkerAgeAgent,hasJobAgent:hasJobAgent,
   wholeAge:wholeAge,calendarSnapshot:calendarSnapshot,shopOpenNow:shopOpenNow,
+  wfIsOpen:wfIsOpen,routineStatus:routineStatus,allocatedPlace:allocatedPlace,
+  displayRole:displayRole,employmentLabel:employmentLabel,
+  isRetiredAge:isRetiredAge,retireAgent:retireAgent,
+  enforceRetirement:enforceRetirement,isNightShift:isNightShift,
+  refreshCalendarTiles:refreshCalendarTiles,
   placeStatus:placeStatus,
   nightFactorAt:nightFactorAt,labelScaleForRadius:labelScaleForRadius};
 
