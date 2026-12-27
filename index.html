@@ -34,19 +34,19 @@ h1 .ai{color:var(--cyan)}h1 .civ{color:var(--gold)}
 .worldbox{position:relative;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#87bfe8}
 #world{display:block;width:100%;height:min(66vh,640px);min-height:380px;touch-action:none;cursor:grab}
 #world:active{cursor:grabbing}
-.hud{position:absolute;left:10px;top:10px;max-width:min(78%,420px);overflow-wrap:anywhere;background:rgba(10,16,36,.72);border:1px solid rgba(120,150,255,.35);border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.45;pointer-events:none;max-width:78%}
+.hud{position:absolute;left:10px;top:10px;max-width:min(calc(100% - 190px),420px);overflow-wrap:anywhere;background:rgba(10,16,36,.72);border:1px solid rgba(120,150,255,.35);border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.45;pointer-events:none;max-width:78%}
 .hud b{color:var(--gold)}
 .hud .small{color:#c6d2f5;font-size:11.5px}
-.controls{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:7;pointer-events:auto;max-height:calc(100% - 20px);overflow-y:auto;padding-right:2px;scrollbar-width:thin}
+.controls{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:7;pointer-events:auto;max-height:calc(100% - 148px);overflow-y:auto;padding-right:2px;scrollbar-width:thin}
 .controls button,.btn{background:rgba(18,26,51,.88);color:var(--text);border:1px solid var(--line);padding:10px 14px;min-height:40px;border-radius:999px;font-size:13px;cursor:pointer;font-weight:600;touch-action:manipulation;-webkit-tap-highlight-color:transparent;pointer-events:auto;position:relative;z-index:7}
 .controls button:hover,.btn:hover{border-color:var(--cyan)}
 .btn.gold{background:var(--gold);color:#231a00;border-color:var(--gold)}
-.hint{position:absolute;left:10px;bottom:10px;background:rgba(10,16,36,.66);border-radius:999px;padding:6px 12px;font-size:11.5px;color:#dbe4ff;pointer-events:none}
+.hint{position:absolute;left:10px;right:168px;bottom:10px;background:rgba(10,16,36,.66);border-radius:999px;padding:6px 12px;font-size:11.5px;color:#dbe4ff;pointer-events:none}
 #minimap{position:absolute;right:10px;bottom:10px;width:148px;height:116px;border-radius:12px;border:1px solid rgba(120,150,255,.45);background:#3f7d3a;cursor:pointer;opacity:.94;z-index:6;touch-action:none;-webkit-tap-highlight-color:transparent}
 .soundrow{display:flex;align-items:center;gap:6px;background:rgba(18,26,51,.88);border:1px solid var(--line);border-radius:999px;padding:5px 10px;touch-action:manipulation;pointer-events:auto;position:relative;z-index:7}
 .soundrow input{width:64px;accent-color:var(--gold)}
-@media(max-width:640px){#minimap{width:104px;height:82px}.hint{display:none}.controls button{padding:7px 10px;min-height:34px;font-size:12px}.hud{max-width:calc(100% - 150px)!important}.placepanel{top:118px!important;max-height:52%!important}.subtitle{bottom:104px!important}}
-#wfLoading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#87c5eb,#cfe6f7);color:#123;font-weight:700;font-size:17px;z-index:4;text-align:center;padding:20px}
+@media(max-width:640px){.controls{max-height:calc(100% - 112px)}#minimap{width:104px;height:82px}.hint{display:none}.controls button{padding:7px 10px;min-height:34px;font-size:12px}.hud{max-width:calc(100% - 150px)!important}.placepanel{top:118px!important;max-height:52%!important}.subtitle{bottom:104px!important}}
+#wfLoading{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:linear-gradient(#87c5eb,#cfe6f7);color:#123;font-weight:700;font-size:17px;z-index:4;text-align:center;padding:20px}
 #fallback{display:none;padding:34px 20px;text-align:center;color:#123;background:#cfe6f7;font-size:15px;line-height:1.6}
 .grid{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin-top:12px}
 @media(max-width:860px){.grid{grid-template-columns:1fr}#world{height:58vh;min-height:340px}}
@@ -122,6 +122,7 @@ h1 .ai{color:var(--cyan)}h1 .civ{color:var(--gold)}
 .nowitem:hover,.placepanel .person:hover{border-color:var(--cyan)}
 footer{text-align:center;color:var(--muted);font-size:12.5px;padding:20px 14px 34px;line-height:1.65;max-width:900px;margin:0 auto}
 a{color:var(--cyan)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:rgba(10,16,36,.94);color:#fff;border:1px solid var(--gold);border-radius:999px;padding:10px 16px;font-size:13.5px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:999;max-width:92vw;text-align:center}#toast.show{opacity:1;transform:translate(-50%,0)}
 
 </style>
 <meta name="keywords" content="AI civilization, living 3D world, life simulation, village simulation, AI agents world">
@@ -152,50 +153,50 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
 <header>
   <h1><span class="ai">AI</span> <span class="civ">CIVILIZATION</span></h1>
   <p class="sub">A living 3D world. Agents talk, make friends, fall in love, marry, raise children,<br>grow old — and their village grows and upgrades with them.</p>
-  <div class="live"><span class="dot"></span> LIVE WORLD · <span id="clock">Year 1</span></div>
+  <div class="live"><span class="dot"></span> LIVE WORLD · <span id="clock">Loading your world...</span></div>
 </header>
 
 <div class="wrap">
   <div class="stats">
-    <div class="stat"><b id="sPop">25</b><span>Visible people</span></div>
-    <div class="stat"><b id="sEra">Settlement</b><span>Era</span></div>
-    <div class="stat"><b id="sStage">Stage 1</b><span>Map stage</span></div>
-    <div class="stat"><b id="sBirth">0</b><span>Babies born</span></div>
-    <div class="stat"><b id="sMarry">0</b><span>Marriages</span></div>
-    <div class="stat"><b id="sDeath">0</b><span>Deaths</span></div>
-    <div class="stat"><b id="sSick">0</b><span>Sick now</span></div>
-    <div class="stat"><b id="sGen">1</b><span>Generations</span></div>
-    <div class="stat"><b id="sHomes">0</b><span>Occupied homes</span></div>
-    <div class="stat"><b id="sDivorce">0</b><span>Divorces</span></div>
-    <div class="stat"><b id="sCrime">0</b><span>Crimes reported</span></div>
-    <div class="stat"><b id="sSolved">0</b><span>Cases solved</span></div>
-    <div class="stat"><b id="sJobs">0</b><span>Jobs (age 18-64)</span></div>
-    <div class="stat"><b id="sBiz">0</b><span>Businesses</span></div>
-    <div class="stat"><b id="sVehicles">0</b><span>Vehicles owned</span></div>
-    <div class="stat"><b id="sFund">0</b><span>Village fund (coins)</span></div>
+    <div class="stat"><b id="sPop">-</b><span>Visible people</span></div>
+    <div class="stat"><b id="sEra">Loading</b><span>Era</span></div>
+    <div class="stat"><b id="sStage">Loading</b><span>Map stage</span></div>
+    <div class="stat"><b id="sBirth">-</b><span>Babies born</span></div>
+    <div class="stat"><b id="sMarry">-</b><span>Marriages</span></div>
+    <div class="stat"><b id="sDeath">-</b><span>Deaths</span></div>
+    <div class="stat"><b id="sSick">-</b><span>Sick now</span></div>
+    <div class="stat"><b id="sGen">-</b><span>Generations</span></div>
+    <div class="stat"><b id="sHomes">-</b><span>Occupied homes</span></div>
+    <div class="stat"><b id="sDivorce">-</b><span>Divorces</span></div>
+    <div class="stat"><b id="sCrime">-</b><span>Crimes reported</span></div>
+    <div class="stat"><b id="sSolved">-</b><span>Cases solved</span></div>
+    <div class="stat"><b id="sJobs">-</b><span>Jobs (age 18-64)</span></div>
+    <div class="stat"><b id="sBiz">-</b><span>Businesses</span></div>
+    <div class="stat"><b id="sVehicles">-</b><span>Vehicles owned</span></div>
+    <div class="stat"><b id="sFund">-</b><span>Village fund (coins)</span></div>
     <div class="stat"><b id="sPower">100%</b><span>Electricity supply</span></div>
     <div class="stat"><b id="sWater">100%</b><span>Water supply</span></div>
-    <div class="stat"><b id="sOutage">0</b><span>Blackouts</span></div>
+    <div class="stat"><b id="sOutage">-</b><span>Blackouts</span></div>
     <div class="stat"><b id="sWeather">Sunny</b><span>Weather</span></div>
     <div class="stat"><b id="sTemp">28°C</b><span>Temperature</span></div>
     <div class="stat"><b id="sForest">78%</b><span>Forest health</span></div>
     <div class="stat"><b id="sAir">82%</b><span>Air quality</span></div>
-    <div class="stat"><b id="sAnimals">0</b><span>Animals (all areas)</span></div>
+    <div class="stat"><b id="sAnimals">-</b><span>Animals (all areas)</span></div>
     <div class="stat"><b id="sFoodSupply">60</b><span>Food supply</span></div>
-    <div class="stat"><b id="sStudents">0</b><span>Students</span></div>
-    <div class="stat"><b id="sGraduates">0</b><span>Graduates alive</span></div>
+    <div class="stat"><b id="sStudents">-</b><span>Students</span></div>
+    <div class="stat"><b id="sGraduates">-</b><span>Graduates alive</span></div>
     <div class="stat"><b id="sLiteracy">0%</b><span>Literacy</span></div>
     <div class="stat"><b id="sEvent">-</b><span id="sEventLabel">Next event</span></div>
     <div class="stat"><b id="sClean">76%</b><span>Cleanliness</span></div>
     <div class="stat"><b id="sDam">62%</b><span>Dam water</span></div>
     <div class="stat"><b id="sPopTotal">-</b><span>Settlement population</span></div>
     <div class="stat"><b id="sTech">-</b><span>Technology era</span></div>
-    <div class="stat"><b id="sInvent">0</b><span>Inventions</span></div>
-    <div class="stat"><b id="sSpacePop">0</b><span>Space population</span></div>
+    <div class="stat"><b id="sInvent">-</b><span>Inventions</span></div>
+    <div class="stat"><b id="sSpacePop">-</b><span>Space population</span></div>
   </div>
 
   <div class="stagepanel" id="stagePanel">
-    <div class="row"><span>Map growth: <b id="stageName">Stage 1 - Settlement</b></span><span class="next" id="stageNext">Next: Stage 2 Town at population 38</span></div>
+    <div class="row"><span>Map growth: <b id="stageName">Loading</b></span><span class="next" id="stageNext">Loading shared world...</span></div>
     <div class="stagebar"><i id="stageFill" style="width:10%"></i></div>
   </div>
 
@@ -207,8 +208,9 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
   <div class="worldbox">
     <canvas id="world"></canvas>
     <div id="wfLoading">Loading your living world...</div><div id="fallback">The 3D world needs internet once to load its 3D engine (Three.js).<br>Please check your connection and reload the page.</div>
-    <div class="hud" id="hud"><b>Year 1</b> · Morning<br><span class="small">Drag to rotate the world</span></div>
+    <div class="hud" id="hud"><b>Loading your world...</b><br><span class="small">Checking the shared saved world</span></div>
     <div class="controls">
+      <div class="soundrow"><button id="btnSound" type="button" style="border:none;background:none;padding:2px 2px">Sound: Off</button><input id="volSound" type="range" min="0" max="100" value="75" aria-label="Sound volume"></div>
       <button id="btnNames" type="button">Names: On</button>
       <button id="btnRelease" type="button" style="display:none">Stop following</button>
       <button id="btnMovie" type="button">Watch Movie</button>
@@ -217,7 +219,6 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
       <button id="btnWhole" type="button">Whole World</button>
       <button id="btnResetView" type="button">Reset view</button>
       <button id="btnQuality" type="button">Quality: Auto</button>
-      <div class="soundrow"><button id="btnSound" type="button" style="border:none;background:none;padding:2px 2px">Sound: Off</button><input id="volSound" type="range" min="0" max="100" value="75" aria-label="Sound volume"></div>
     </div>
     <canvas id="minimap" width="296" height="232" title="World map - tap a place to go there"></canvas>
     <div class="hint">Drag = rotate · Pinch / scroll = zoom (sound gets louder when you zoom in) · Tap a person = follow · Tap a building/place = live details · Tap the map = go there</div>
@@ -271,7 +272,7 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
       <button type="button" data-rec="civilization">Civilization</button>
       <input id="recSearch" type="search" placeholder="Search a name...">
     </div>
-    <div id="records"></div>
+    <p class="role" id="recNote" style="margin-bottom:8px"></p><div id="records"></div>
   </div>
 
   <div class="card" style="margin-top:12px">
@@ -294,7 +295,7 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
 <footer>
   This world is saved on this device and synced to the shared server when it answers, so it keeps growing between your visits.<br>
   Honest note: the agents are a living simulation with memory, family and feelings made in code — stylised 3D, not real people and not conscious AI. No real money is involved.
-</footer>
+</footer><div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js"></script>
 <script>
@@ -330,7 +331,7 @@ function labelScaleForRadius(r){return clamp((r||40)/27,1,7.6);}
 function selectLabelIds(list,cx,cz,limit){
   return (list||[]).filter(a=>a&&a.alive!==false)
     .slice().sort((p,q)=>(Math.hypot(p.x-cx,p.z-cz)-Math.hypot(q.x-cx,q.z-cz))||p.id-q.id)
-    .slice(0,Math.min(limit||14,(typeof qualityLevel!=="undefined"&&qualityLevel===0)?8:14)).map(a=>a.id);
+    .slice(0,(typeof qualityLevel!=="undefined"&&qualityLevel===0)?Math.min(limit||14,8):(limit||14)).map(a=>a.id);
 }
 function isSquareNightHour(h){return h>=20||h<6.5;}
 /* Physical occupancy only: sleeping / inside-home people are never
@@ -625,8 +626,9 @@ function remember(a,text){
 function stampNow(){
   const h=typeof hourNow==="function"?hourNow():8;
   const hh=Math.floor(h),mm=Math.floor((h-hh)*60);
-  return "Year "+yearNow()+", Day "+dayNow()+", "+
-    String(hh).padStart(2,"0")+":"+String(mm).padStart(2,"0");
+  return "Year "+yearNow()+", Day "+dayNow()+" (calendar day "+
+    calendarDayNow()+"), "+String(hh).padStart(2,"0")+":"+
+    String(mm).padStart(2,"0");
 }
 const RECORD_TYPES=["birth","death","marriage","divorce","crime","education",
   "business","disaster","election","village","civilization"];
@@ -671,7 +673,7 @@ function normaliseRecords(){
   S.records=S.records.filter(r=>r&&typeof r==="object").map(r=>({
     type:normaliseRecordType(r),
     detail:String(r.detail||r.msg||r.text||""),
-    stamp:String(r.stamp||r.time||"Earlier")
+    stamp:String(r.stamp||r.time||"Earlier"),legacy:!!r.legacy
   })).filter(r=>r.detail);
 }
 function backfillRecordsFromStats(){
@@ -2104,7 +2106,7 @@ function buildWorld(){
     powerPreference:"high-performance"});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,.9));
   renderer.shadowMap.enabled=true;
-  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type=THREE.PCFShadowMap;
   renderer.outputEncoding=THREE.sRGBEncoding;
   renderer.setClearColor(0x87c5eb,1);
   canvas.addEventListener("webglcontextlost",e=>{
@@ -3616,8 +3618,26 @@ function updatePeople(dt){
       Math.abs(camRadius-lc.r)>6;
     if(labelDirty||moved||!labelSet||frameCount%12===0){
       const redraw=labelDirty;
-      labelSet=new Set(selectLabelIds(agents.filter(a=>a.alive),
-        camTarget.x,camTarget.z,14));
+      const _cand=selectLabelIds(agents.filter(a=>a.alive),
+        camTarget.x,camTarget.z,22);
+      labelSet=new Set();
+      if(camera&&typeof THREE!=="undefined"){
+        const _boxes=[],_cv=$("world"),_r=_cv?_cv.getBoundingClientRect():{width:900,height:560};
+        const _ordered=_cand.slice().sort((x,y)=>
+          ((y===selectedId||y===followId)-(x===selectedId||x===followId))||
+          Math.hypot(byId[x].x-camTarget.x,byId[x].z-camTarget.z)-
+          Math.hypot(byId[y].x-camTarget.x,byId[y].z-camTarget.z));
+        _ordered.forEach(id=>{
+          if(labelSet.size>=14)return;
+          const a=byId[id];if(!a)return;
+          const v=new THREE.Vector3(a.x,2.7*scaleOf(a.age),a.z).project(camera);
+          if(v.z>1)return;
+          const px=(v.x*.5+.5)*_r.width,py=(-v.y*.5+.5)*_r.height;
+          const box={x:px-52,y:py-15,w:104,h:30};
+          if(_boxes.some(b=>box.x<b.x+b.w&&box.x+box.w>b.x&&box.y<b.y+b.h&&box.y+box.h>b.y))return;
+          _boxes.push(box);labelSet.add(id);
+        });
+      }else _cand.slice(0,14).forEach(id=>labelSet.add(id));
       updatePeople._labelSet=labelSet;
       updatePeople._labelCam={x:camTarget.x,z:camTarget.z,r:camRadius};
       labelDirty=false;
@@ -5058,8 +5078,10 @@ function economyScan(step){
         ". Hard work and learning paid off.","big");
     }
     // job search
-    if(!a.employed&&a.age<62&&!isJailed(a)&&
-      adults.filter(x=>x.employed).length<adults.length*.88&&
+    if(!a.employed&&a.age<62&&!isJailed(a)&&!a.enrolledCollege&&
+      a.job!=="Homemaker"&&
+      adults.filter(x=>x.age<=64&&!x.enrolledCollege&&x.employed).length<
+        Math.max(1,adults.filter(x=>x.age<=64&&!x.enrolledCollege).length*.88)&&
       chance(1-Math.exp(-(0.35+a.traits.ambition/240)*yearFrac))){
       a.employed=true;
       if(a.job==="Child"||!a.job)a.job=chooseJob(a);
@@ -6913,7 +6935,8 @@ function moveHousehold(person,newPlot,reason){
 }
 function ensureBank(a){
   if(!a.bank||typeof a.bank!=="object"){
-    const seed=a.age<18?irand(2,12):Math.round(clamp((a.coins||40)*.55,0,900));
+    const seed=Math.min(Math.max(0,a.coins||0),
+      a.age<18?irand(2,12):Math.round(clamp((a.coins||0)*.55,0,900)));
     a.coins=Math.max(0,(a.coins||0)-seed);
     a.bank={balance:seed,loan:Math.round(a.debt||0),emi:0,rate:.09,
       transactions:[{stamp:stampNow(),label:a.age<18?"Children savings account opened by parents":"Bank account opened",
@@ -8535,7 +8558,7 @@ let layoutAuditCache=null,layoutAuditAt=0;
 function layoutAudit(){
   const stageKey=mapStageNow()+"-"+((S.civ&&S.civ.geo)||0);
   if(layoutAuditCache&&layoutAuditCache.stageKey===stageKey&&
-     Date.now()-layoutAuditAt<60000)return layoutAuditCache.result;
+     Date.now()-layoutAuditAt<300000)return layoutAuditCache.result;
   const issues=[];
   const houses=HOUSE_PLOTS.map((p,i)=>["House "+(i+1),p[0],p[1],4.2,4.0]);
   const all=LAYOUT_OBJECTS.concat(houses);
@@ -8730,7 +8753,7 @@ function tagsFor(a){
 }
 function renderAgents(){
   const alive=aliveAgents().slice().sort((x,y)=>x.gen-y.gen||y.age-x.age);
-  $("agents").innerHTML=alive.map(a=>
+  const _html=alive.map(a=>
     '<button type="button" class="agent'+(a.id===selectedId?" sel":"")+'" data-id="'+a.id+'">'+
     '<span class="top"><img alt="" src="'+portraitURL(a)+'"><span><h3>'+esc(a.name)+'</h3>'+
     '<span class="role">'+stageOf(a.age)+' · age '+Math.floor(a.age)+' · '+
@@ -8740,6 +8763,7 @@ function renderAgents(){
       '<span class="relto">'+esc(relationLabel(byId[selectedId],a))+' of '+
       esc(byId[selectedId].name)+'</span><br>':"")+
     tagsFor(a)+'</button>').join("");
+  const _box=$("agents");if(_box._html!==_html){_box._html=_html;_box.innerHTML=_html;}
 }
 function bestFriendName(a){
   let best=null,bestScore=24;
@@ -8845,7 +8869,7 @@ function selectAgent(id,follow){
     $("btnRelease").style.display="";
     if(camRadius>36)camRadius=27;
   }
-  renderCard();renderAgents();renderStats();
+  renderCard();setTimeout(()=>{renderAgents();renderStats();},0);
 }
 
 /* ============================ sound (procedural WebAudio) ============================
@@ -9057,8 +9081,8 @@ function applyQuality(level){
   qualityLevel=clamp(level,0,2);
   if(!renderer)return;
   const dpr=window.devicePixelRatio||1;
-  renderer.setPixelRatio(qualityLevel===2?Math.min(dpr,1.2):
-    qualityLevel===1?Math.min(dpr,.9):.55);
+  renderer.setPixelRatio(qualityLevel===2?Math.min(dpr,1.1):
+    qualityLevel===1?Math.min(dpr,.75):.5);
   if(sunLight){
     sunLight.castShadow=qualityLevel>0;
     const size=qualityLevel===2?1024:512;
@@ -9095,9 +9119,9 @@ function fpsTick(dt){
     fpsNow=fpsFrames/Math.max(fpsTimer,.001);
     fpsAcc=0;fpsFrames=0;fpsTimer=0;
     if(qualityMode==="auto"&&qualityCooldown<=0){
-      if(fpsNow<24&&qualityLevel>0){applyQuality(0);qualityCooldown=4;}
-      else if(fpsNow<42&&qualityLevel>0){applyQuality(qualityLevel-1);qualityCooldown=2;}
-      else if(fpsNow>55&&qualityLevel<2){applyQuality(qualityLevel+1);qualityCooldown=8;}
+      if(fpsNow<30&&qualityLevel>0){applyQuality(0);qualityCooldown=6;}
+      else if(fpsNow<48&&qualityLevel>0){applyQuality(qualityLevel-1);qualityCooldown=3;}
+      else if(fpsNow>58&&qualityLevel<2){applyQuality(qualityLevel+1);qualityCooldown=12;}
     }
   }
 }
@@ -9207,7 +9231,7 @@ function setupControls(){
     }
   });
   function endPointer(e){
-    const wasTap=pointers.size===1&&Date.now()-downAt<380&&moved<9;
+    const wasTap=pointers.size===1&&Date.now()-downAt<650&&moved<16;
     pointers.delete(e.pointerId);
     if(wasTap)tapSelect(e);
   }
@@ -9226,11 +9250,24 @@ function setupControls(){
       -((e.clientY-rect.top)/rect.height)*2+1);
     const ray=new THREE.Raycaster();
     ray.setFromCamera(mouse,camera);
-    const hits=ray.intersectObjects(peopleGroup.children,true);
+    /* Forgiving touch target: nearest visible person within 46px
+       on screen wins, even if a label/building is in front. */
+    let bestPerson=null,bestPx=46;
+    aliveAgents().forEach(a=>{
+      if(a.sleeping&&a.inside==="home")return;
+      const v=new THREE.Vector3(a.x,1.25*scaleOf(a.age),a.z).project(camera);
+      if(v.z>1)return;
+      const px=(v.x*.5+.5)*rect.width,py=(-v.y*.5+.5)*rect.height;
+      const d=Math.hypot(px-(e.clientX-rect.left),py-(e.clientY-rect.top));
+      if(d<bestPx){bestPx=d;bestPerson=a;}
+    });
+    if(bestPerson){selectAgent(bestPerson.id,true);return;}
+    const hits=ray.intersectObjects(peopleGroup.children,true)
+      .filter(h=>h.object.visible&&!h.object.isSprite);
     for(const hit of hits){
-      let o=hit.object;
-      while(o&&!o.userData.agentId)o=o.parent;
-      if(o&&o.userData.agentId){selectAgent(o.userData.agentId,true);return;}
+      let o=hit.object,vis=true;
+      while(o){if(o.visible===false)vis=false;if(o.userData.agentId)break;o=o.parent;}
+      if(vis&&o&&o.userData.agentId){selectAgent(o.userData.agentId,true);return;}
     }
     const bhits=ray.intersectObjects(scene.children,true);
     for(const hit of bhits){
@@ -9336,10 +9373,6 @@ function init(){
   if(typeof ensureNewSystems==="function")ensureNewSystems();
   if(typeof renderCalendar==="function")safeStep("calendar",renderCalendar);
   $("placeClose").onclick=()=>{selectedPlace=null;$("placePanel").style.display="none";};
-  const _cal=$("calendarList");
-  if(_cal)_cal.addEventListener("click",e=>{
-    const btn=e.target.closest("[data-place]");
-    if(btn)openPlace(btn.dataset.place);});
   const _era=$("eraBody");
   if(_era)_era.addEventListener("click",e=>{
     const btn=e.target.closest("[data-civplace]");
@@ -9353,7 +9386,7 @@ function init(){
   if(agents.length)selectAgent(agents[0].id,false);
   setupControls();
   try{instanceStaticMeshes();}catch(e){}
-  applyQuality(1);
+  applyQuality(window.innerWidth<760?0:1);
   window.addEventListener("resize",resizeWorld);
   window.addEventListener("orientationchange",()=>setTimeout(resizeWorld,80));
   if(window.visualViewport)window.visualViewport.addEventListener("resize",resizeWorld);
@@ -9485,12 +9518,15 @@ function init(){
     const data={title:"AI Civilization",
       text:"Watch a living 3D civilization — friendship, love, marriage, children and a growing village, live.",
       url:location.href};
-    if(navigator.share){try{await navigator.share(data);}catch(e){}}
-    else{
+    if(navigator.share){
+      try{await navigator.share(data);showToast("Share opened — thank you!");}
+      catch(e){if(e&&e.name!=="AbortError"){try{await navigator.clipboard.writeText(data.text+" "+data.url);showToast("Link copied — share it!");}catch(e2){showToast("Share was cancelled.");}}}
+    }else{
       try{await navigator.clipboard.writeText(data.text+" "+data.url);
         $("btnShare").textContent="Link copied — share it!";
+        showToast("Link copied — share it!");
         setTimeout(()=>$("btnShare").textContent="Share this world",2600);
-      }catch(e){prompt("Copy this link:",data.url);}
+      }catch(e){showToast("Copy this link: "+data.url);prompt("Copy this link:",data.url);}
     }
   };
   window.addEventListener("beforeunload",serialize);
@@ -9533,7 +9569,7 @@ function init(){
     /* Cap per-frame work: at most 2-3 substeps however slow the
        frame is, so low FPS cannot multiply the simulation cost.
        Total dt (and the 210s day) is unchanged. */
-    const subSteps=dt>.25?4:(qualityLevel===0||fpsNow<24)?1:2;
+    const subSteps=1;
     const step=dt/subSteps;
     for(let si=0;si<subSteps;si++){
       simNow+=step;
@@ -9583,10 +9619,12 @@ function init(){
     if(S.disaster&&S.disaster.phase==="active"&&S.disaster.type==="cyclone")
       camTheta+=dt*.012;
     if(qualityLevel>0||frameCount%3===0)safeStep("sound",()=>updateSound(dt));
-    if(typeof updateNewWorldVisuals==="function")
-      safeStep("newworld",()=>updateNewWorldVisuals(dt));
-    if(typeof updateInfiniteVisuals==="function")
-      safeStep("infinite",()=>updateInfiniteVisuals(dt));
+    if(qualityLevel>0||frameCount%3===0){
+      if(typeof updateNewWorldVisuals==="function")
+        safeStep("newworld",()=>updateNewWorldVisuals(qualityLevel===0?dt*3:dt));
+      if(typeof updateInfiniteVisuals==="function")
+        safeStep("infinite",()=>updateInfiniteVisuals(qualityLevel===0?dt*3:dt));
+    }
     try{renderer.render(scene,camera);}
     catch(e){
       lastCanvasW=0;lastCanvasH=0;resizeWorld();sanitizeCamera();
@@ -9596,18 +9634,18 @@ function init(){
     uiAcc+=dt;listAcc+=dt;saveAcc+=dt;cardAcc+=dt;clockAcc+=dt;
     const lowQ=qualityLevel===0;
     if(clockAcc>(lowQ?1:.4)){clockAcc=0;try{updateClockHUD();}catch(e){}}
-    if(uiAcc>(lowQ?3:1.5)){uiAcc=0;try{if(frameCount%3===0)lastHomes=applyUnlocks(false);renderStats();
+    if(uiAcc>(lowQ?4:2.5)){uiAcc=0;try{if(frameCount%3===0)lastHomes=applyUnlocks(false);renderStats();
       drawMinimap();if(selectedPlace)renderPlacePanel();}catch(e){
       try{updateClockHUD(true);}catch(e2){}}}
-    if(cardAcc>(lowQ?6:3)){cardAcc=0;safeStep("card",renderCard);safeStep("now",renderNowPanel);
+    if(cardAcc>(lowQ?8:5)){cardAcc=0;safeStep("card",renderCard);safeStep("now",renderNowPanel);
       if(typeof renderCalendar==="function")safeStep("calendar",renderCalendar);}
-    if(listAcc>(lowQ?12:6)){listAcc=0;safeStep("agents",renderAgents);}
+    if(listAcc>(lowQ?15:10)){listAcc=0;safeStep("agents",renderAgents);}
     if(saveAcc>(lowQ?20:10)){saveAcc=0;safeStep("save",serialize);}
     if(renderer&&renderer.info){perfStats.drawCalls=renderer.info.render.calls;
       perfStats.fps=Math.round(fpsNow);perfStats.quality=qualityLevel;}
   }
   updateClockHUD(true);
-  setInterval(()=>{try{updateClockHUD();}catch(e){}},500);
+  setInterval(()=>{try{updateClockHUD();if(typeof updateCounterTiles==="function")updateCounterTiles();}catch(e){}},500);
   requestAnimationFrame(frame);
 }
 
@@ -9762,6 +9800,10 @@ async function syncRecheckAndUpload(){
 async function bootWorld(){
   setSyncStatus("Loading your world from server...");
   const local=peekLocalClock();
+  const _ly=local.existed?Math.floor(local.clock/YEAR_SEC)+1:null;
+  const _lt=_ly?"Year "+_ly+" · loading shared world...":"Loading shared world...";
+  const _ce=$("clock");if(_ce)_ce.textContent=_lt;
+  const _hud=$("hud");if(_hud)_hud.innerHTML="<b>"+_lt+"</b><br><span class='small'>Checking the shared saved world</span>";
   const got=await fetchServerSnapshot();
   let decision=syncDecision(local.clock,
     got.snap?got.snap.simTime:-1,got.reachable,local.existed);
@@ -10015,10 +10057,14 @@ function drawMinimap(){
   dots.forEach(pl=>{
     g.fillStyle="#ffd98a";g.beginPath();g.arc(mx(pl[0]),mz(pl[1]),4,0,6.29);g.fill();
   });
+  aliveAgents().forEach(a=>{
+    g.fillStyle=a.id===selectedId?"#ffc93c":"#ffffff";
+    g.beginPath();g.arc(clamp(mx(a.x),3,W-3),clamp(mz(a.z),3,H-3),a.id===selectedId?4.4:2.7,0,6.29);g.fill();
+  });
   const labels=[[0,2,"Village"],[55,13,"Market"],[84,48,"Industry"],
     [102,34,"Dam"],
     stage>=3?[155,-35,"City"]:[58,-24,"Hospital"]];
-  g.font="700 17px system-ui,sans-serif";g.textAlign="center";
+  g.font="700 20px system-ui,sans-serif";g.textAlign="center";
   /* Collision-checked labels: try spread anchor offsets around each
      dot, keep the first pill that fits the canvas and overlaps no
      earlier label; hide a label rather than let it collide. */
@@ -10039,10 +10085,6 @@ function drawMinimap(){
       g.fillStyle="#ffffff";g.fillText(pl[2],tx,ty);
       break;
     }
-  });
-  aliveAgents().forEach(a=>{
-    g.fillStyle=a.id===selectedId?"#ffc93c":"#ffffff";
-    g.beginPath();g.arc(clamp(mx(a.x),3,W-3),clamp(mz(a.z),3,H-3),a.id===selectedId?4.4:2.7,0,6.29);g.fill();
   });
   if(camTarget){
     g.strokeStyle="#ffc93c";g.lineWidth=2.4;
@@ -10075,13 +10117,12 @@ function renderCalendar(){
 document.addEventListener("click",e=>{
   const btn=e.target&&e.target.closest?e.target.closest("[data-event]"):null;
   if(!btn)return;
-  const ev=EVENT_CALENDAR.find(x=>x.key===btn.dataset.event);
+  const ev=calendarEventsSorted().find(x=>x.key===btn.dataset.event);
   if(!ev)return;
+  selectedCalendarEventKey=ev.key;
   openPlace(ev.place,ev.x,ev.z);
   freeTarget={x:ev.x,z:ev.z};camRadius=Math.max(camRadius,44);
-  const head=$("calendarHead");
-  if(head)head.innerHTML="<b>"+esc(ev.name)+"</b> — "+esc(ev.look)+
-    ". People: "+esc(ev.people)+". Place: "+esc((PLACES[ev.place]||{}).label||ev.place)+".";
+  renderCalendar();
   const wb=document.querySelector(".worldbox");
   if(wb)wb.scrollIntoView({behavior:"smooth",block:"center"});
 },true);
@@ -10461,9 +10502,7 @@ function wfScan(){
   section("ui-quality",()=>{
     const lo=document.getElementById("wfLoading");
     if(lo&&typeof renderer!=="undefined"&&renderer)lo.style.display="none";
-    if(qualityMode==="auto"&&typeof fpsNow!=="undefined"&&fpsNow>0&&fpsNow<22
-      &&qualityLevel>0&&typeof applyQuality==="function")
-      applyQuality(0);
+    /* quality changes only via fpsTick (cooldown-guarded) */
   });
 }
 setInterval(wfScan,1400);
@@ -11695,11 +11734,12 @@ function renderEraPanel(){
   const inv=c.inventions.slice(0,5).map(i=>"<li><b>"+esc(i.name)+
     "</b> — "+esc(i.scientist)+", Year "+i.year+" ("+esc(i.era)+"): "+
     esc(i.effect)+"</li>").join("");
-  const ladder=CIV_GEO.map((g,i)=>(i<c.geo?"✓ ":i===c.geo?"▶ ":"○ ")+
-    g.name).join(" → ");
+  const ladder=["Village","Town"].concat(CIV_GEO.slice(1).map(g=>g.name))
+    .map((name,i)=>((c.geo===0?(name==="Village"?"✓ ":name==="Town"?"▶ ":"○ "):
+      i<=c.geo?"✓ ":"○ ")+name)).join(" → ");
   box.innerHTML="<p class='next'><b>Full ladder:</b> "+esc(ladder)+
     " → Galactic eras forever</p><div class='row'><span>Geography: <b>"+
-    CIV_GEO[c.geo].name+"</b></span><span>Technology: <b>"+
+    (c.geo===0?eraNow():CIV_GEO[c.geo].name)+"</b></span><span>Technology: <b>"+
     civTechName(c.tech)+"</b></span><span>Progress: <b>"+civScore()+
     "</b></span></div><p class='next'>Visible people are the named core families you can follow. Settlement population also counts nearby hamlets and town homes, growing slowly from births and migration.</p>"+
     (c.realismNote?"<p class='next'>"+esc(c.realismNote)+"</p>":"")+
@@ -11743,6 +11783,492 @@ function renderEraPanel(){
       "'>"+esc((PLACES[k]||{}).label||k)+"</button>").join("")+"</div>";
 }
 
+
+/* ===== live-audit fix: one source for counters/places/money ===== */
+function showToast(msg){
+  const t=$("toast");if(!t)return;
+  t.textContent=msg;t.classList.add("show");
+  clearTimeout(showToast._timer);
+  showToast._timer=setTimeout(()=>t.classList.remove("show"),3200);
+}
+function isStudentAgent(a){
+  return !!(a&&a.alive&&!a.inJail&&((a.age>=6&&a.age<18)||a.enrolledCollege||(a.job==="Student"&&a.age<25)));
+}
+function isWorkerAgeAgent(a){
+  return !!(a&&a.alive&&a.age>=18&&a.age<=64&&!a.enrolledCollege&&a.job!=="Student");
+}
+function hasJobAgent(a){
+  return !!(isWorkerAgeAgent(a)&&a.employed&&
+    ["Homemaker","Looking for work","Retired","Student","Child",""].indexOf(a.job||"")<0);
+}
+function currentInventions(){
+  const c=ensureInfinite();if(!c)return [];
+  return (c.inventions||[]).filter(inv=>{
+    if(inv.year&&inv.year>yearNow())return false;
+    const ei=CIV_TECH.indexOf(inv.era);
+    return ei<0||ei<=c.tech;
+  }).slice().sort((x,y)=>(y.year||0)-(x.year||0));
+}
+function syncBankTotals(){
+  if(!S)return {deposits:0,loans:0,fund:0,reserve:0};
+  if(!S.bank)S.bank={deposits:0,loans:0,interestPaid:0};
+  const alive=aliveAgents();
+  alive.forEach(a=>{
+    if(a.bank){
+      a.bank.balance=clamp(Math.round(Number(a.bank.balance)||0),0,
+        a.age<18?60:900);
+      a.bank.loan=clamp(Math.round(Number(a.bank.loan)||0),0,900);
+      a.debt=a.bank.loan;
+    }
+    a.coins=clamp(Math.round(Number(a.coins)||0),0,5000);
+  });
+  S.bank.deposits=alive.reduce((t,a)=>t+(a.bank?a.bank.balance:0),0);
+  S.bank.loans=alive.reduce((t,a)=>t+(a.bank?a.bank.loan:0),0);
+  S.bank.interestPaid=clamp(Math.round(Number(S.bank.interestPaid)||0),0,100000);
+  const pop=(S.civ&&S.civ.popTotal)||alive.length||300;
+  const publicCap=Math.max(1200,Math.round(pop*12));
+  S.villageFund=clamp(Math.round(Number(S.villageFund)||0),0,publicCap);
+  S.developmentReserve=clamp(Math.round(Number(S.developmentReserve)||0),0,
+    Math.max(0,publicCap-S.villageFund));
+  return {deposits:S.bank.deposits,loans:S.bank.loans,
+    fund:S.villageFund,reserve:S.developmentReserve,publicCap:publicCap};
+}
+function bankTxn(a,label,amount,quiet){
+  ensureBank(a);amount=Math.round(amount);
+  if(!amount)return a.bank.balance;
+  const before=a.bank.balance;
+  a.bank.balance=clamp(before+amount,0,a.age<18?60:900);
+  const actual=a.bank.balance-before;
+  if(actual){
+    a.bank.transactions.unshift({stamp:stampNow(),label:label,amount:actual,
+      balance:a.bank.balance});
+    a.bank.transactions=a.bank.transactions.slice(0,14);
+  }
+  syncBankTotals();
+  return a.bank.balance;
+}
+function worldCounters(){
+  const alive=aliveAgents(),c=ensureInfinite(),pop=civPopulations();
+  const money=syncBankTotals();
+  const workers=alive.filter(isWorkerAgeAgent);
+  /* Records and tiles share one history: exact duplicate named
+     events are collapsed, then tile totals match primary records. */
+  if(Array.isArray(S.records)){
+    const seen=new Set(),deduped=[];
+    S.records.forEach(r=>{
+      const type=normaliseRecordType(r);
+      const detail=String(r.detail||"").replace(/\s*\(Record restored[^)]*\)/g,"").trim().toLowerCase();
+      const key=["birth","death","marriage","divorce","civilization"].indexOf(type)>=0?
+        type+"|"+detail:type+"|"+detail+"|"+(r.stamp||"");
+      if(seen.has(key))return;seen.add(key);deduped.push(r);
+    });
+    S.records=deduped;
+    const rc=t=>deduped.filter(r=>normaliseRecordType(r)===t).length;
+    S.stats.births=Math.max(S.stats.births||0,rc("birth"));
+    S.stats.deaths=Math.max(S.stats.deaths||0,rc("death"));
+    S.stats.marriages=Math.max(S.stats.marriages||0,rc("marriage"));
+    S.stats.divorces=Math.max(S.stats.divorces||0,rc("divorce"));
+    const primaryCrimes=deduped.filter(r=>normaliseRecordType(r)==="crime"&&
+      /reported|crime case was reported/i.test(r.detail||"")).length;
+    S.stats.crimes=Math.max(S.stats.crimes||0,primaryCrimes);
+  }
+  /* Legacy all-literate saves: deterministic realistic share. */
+  const _adults=alive.filter(a=>a.age>=18);
+  if(_adults.length>8&&_adults.every(a=>(a.education||0)>=1))
+    _adults.forEach(a=>{if(((a.id*37)%100)<17&&a.education<4)a.education=0;});
+  S.stats.solved=Math.min(S.stats.crimes||0,S.stats.solved||0);
+  return {alive:alive,visible:alive.length,settlement:pop.total,pop:pop,
+    births:S.stats.births||0,marriages:S.stats.marriages||0,
+    deaths:S.stats.deaths||0,divorces:S.stats.divorces||0,
+    crimes:S.stats.crimes||0,solved:S.stats.solved||0,
+    sick:alive.filter(a=>a.sick).length,
+    injured:alive.filter(a=>a.injuredUntil>simNow).length,
+    students:alive.filter(isStudentAgent).length,
+    graduates:alive.filter(a=>a.education>=4).length,
+    jobs:workers.filter(hasJobAgent).length,workers:workers.length,
+    inventions:currentInventions().length,
+    homes:new Set(alive.map(a=>a.homePlot)).size,
+    fund:money.fund,reserve:money.reserve,deposits:money.deposits,
+    loans:money.loans,tech:c?c.tech:0,geo:c?c.geo:0};
+}
+/* Exclusive place membership: every alive person is in exactly one
+   bucket (inside / nearby / travelling to one place), so the sum of
+   all place headers + travelling always equals visible people. */
+let _placeMembershipCache=null,_placeMembershipAt=-1;
+function placeMembership(){
+  if(_placeMembershipCache&&simNow-_placeMembershipAt<.45)
+    return _placeMembershipCache;
+  reconcileOccupancy();
+  const map={};
+  Object.keys(PLACES).forEach(k=>map[k]={inside:[],outside:[],travelling:[]});
+  const inBox=(a,b,pad)=>a.x>=b[0]-pad&&a.x<=b[1]+pad&&a.z>=b[2]-pad&&a.z<=b[3]+pad;
+  const footArea=k=>{const f=PLACE_FOOT[k];return f?(f[1]-f[0])*(f[3]-f[2]):1e9;};
+  const closed=k=>typeof wfIsOpen==="function"&&!wfIsOpen(k)&&
+    ["homes","hospital","jail","square","city","twincity","newtown","road"].indexOf(k)<0;
+  aliveAgents().forEach(a=>{
+    let key=null,where="outside";
+    const hp=(typeof homePlotPos==="function")?homePlotPos(a):{x:0,z:-8};
+    const homeDist=Math.hypot(a.x-hp.x,a.z-hp.z);
+    if(a._hjPatient&&simNow<a._hjPatient.until){
+      key="hospital";where=inBox(a,PLACE_FOOT.hospital,0)?"inside":"travelling";
+    }else if(a.inJail){
+      key="jail";where=inBox(a,PLACE_FOOT.jail,0)?"inside":"travelling";
+    }else if(a.sleeping||a.inside==="home"){
+      key="homes";where="inside"; /* night: sleeping = inside home */
+    }else{
+      /* physical footprint, smallest first (school inside farm area etc.) */
+      const foots=Object.keys(PLACE_FOOT).filter(k=>k!=="homes"&&inBox(a,PLACE_FOOT[k],0))
+        .sort((x,y)=>footArea(x)-footArea(y));
+      if(foots.length){key=foots[0];where=closed(key)?"outside":"inside";}
+      else if(squarePhysical(a)===2){key="square";where="inside";}
+      else if(homeDist<=3){key="homes";where="inside";}
+      else{
+        const target=(a.duty&&simNow<a.duty.until&&a.duty.placeKey)||
+          (a._wfPlace&&a._wfUntil>simNow&&a._wfPlace)||a.placeKey;
+        const tp=target&&PLACES[target];
+        const targetDist=tp?Math.hypot(a.x-tp.x,a.z-tp.z):1e9;
+        const moving=a.wait<=0&&Math.hypot((a.tx||a.x)-a.x,(a.tz||a.z)-a.z)>2.5;
+        if(tp&&moving&&targetDist>Math.max(4,tp.r*.55)){
+          key=target;where="travelling";
+        }else if(squarePhysical(a)===1){key="square";where="outside";}
+        else if(homeDist<=5.5){key="homes";where="outside";}
+        else{
+          let best="road",bestScore=1e9;
+          Object.keys(PLACES).forEach(k=>{
+            if(["homes","city","twincity"].indexOf(k)>=0)return;
+            const p=PLACES[k],score=Math.hypot(a.x-p.x,a.z-p.z)/Math.max(8,p.r);
+            if(score<bestScore){bestScore=score;best=k;}
+          });
+          key=bestScore<=1.35?best:"road";where="outside";
+        }
+      }
+    }
+    if(!map[key])map[key]={inside:[],outside:[],travelling:[]};
+    map[key][where].push(a);
+  });
+  const sortFn=(x,y)=>(y.age>=18)-(x.age>=18)||y.age-x.age;
+  Object.values(map).forEach(v=>{v.inside.sort(sortFn);
+    v.outside.sort(sortFn);v.travelling.sort(sortFn);});
+  _placeMembershipCache=map;_placeMembershipAt=simNow;
+  return map;
+}
+function placeCount(key){
+  const p=PLACES[key];
+  if(!p)return {key:key,label:key,people:[],inside:[],outside:[],travelling:[],total:0};
+  syncBankTotals();
+  const m=placeMembership()[key]||{inside:[],outside:[],travelling:[]};
+  const inside=m.inside.slice(),outside=m.outside.slice(),
+    travelling=m.travelling.slice(),people=inside.concat(outside);
+  return {key:key,label:p.label,x:p.x,z:p.z,people:people,inside:inside,
+    outside:outside,travelling:travelling,total:people.length,
+    dancing:key==="square"?dancingInSquare(inside,hourNow()):[],
+    jail:key==="jail"?jailBreakdown(people,inside,travelling):null};
+}
+function renderStats(){
+  updateClockHUD(true);
+  const c=worldCounters(),alive=c.alive;
+  $("sPop").textContent=c.visible;
+  $("sEra").textContent=eraNow();
+  const stageInfo=stageProgressInfo();
+  $("sStage").textContent="Stage "+stageInfo.stage;
+  $("stageName").textContent=stageInfo.label;
+  const audit=layoutAudit();
+  $("stageNext").textContent=stageInfo.nextLabel+" · Map "+audit.mapWidth+"×"+
+    audit.mapHeight+" · overlaps "+audit.issues.length;
+  $("stageFill").style.width=stageInfo.pct+"%";
+  $("sBirth").textContent=c.births;
+  $("sMarry").textContent=c.marriages;
+  $("sDeath").textContent=c.deaths;
+  $("sSick").textContent=c.sick;
+  $("sGen").textContent=alive.reduce((m,a)=>Math.max(m,a.gen),1);
+  $("sHomes").textContent=c.homes;
+  $("sDivorce").textContent=c.divorces;
+  $("sCrime").textContent=c.crimes;
+  $("sSolved").textContent=c.solved;
+  $("sJobs").textContent=c.jobs+"/"+c.workers;
+  const openShops=(S.shops||[]).filter(sh=>!sh.type||!SHOP_DEFS.find(d=>d.type===sh.type&&d.unlock&&S.unlocked.indexOf(d.unlock)<0)).length;
+  $("sBiz").textContent=(S.businesses||[]).filter(b=>byId[b.ownerId]&&byId[b.ownerId].alive).length+openShops;
+  $("sVehicles").textContent=alive.filter(a=>a.age>=16&&a.vehicle).length;
+  $("sFund").textContent=c.fund;
+  $("sPower").textContent=(S.power?S.power.level:100)+"%";
+  $("sWater").textContent=(S.water?S.water.level:100)+"%";
+  $("sOutage").textContent=S.stats.blackouts||0;
+  $("sWeather").textContent=S.weather?S.weather.type:"Sunny";
+  $("sTemp").textContent=(S.weather?S.weather.temp:28)+"°C";
+  $("sForest").textContent=Math.round(S.eco?S.eco.forest:78)+"%";
+  $("sAir").textContent=Math.round(S.eco?S.eco.air:82)+"%";
+  $("sAnimals").textContent=S.eco?Object.values(S.eco.animals).reduce((t,n)=>t+n,0):0;
+  $("sFoodSupply").textContent=Math.round(S.eco?S.eco.food:65);
+  $("sStudents").textContent=c.students;
+  $("sGraduates").textContent=c.graduates;
+  const adults=alive.filter(a=>a.age>=18);
+  $("sLiteracy").textContent=(adults.length?
+    Math.round(adults.filter(a=>(a.education||0)>=1).length/adults.length*100):0)+"%";
+  const _evEl=$("sEvent");
+  if(_evEl&&typeof nextEventInfo==="function"){
+    const _info=nextEventInfo();
+    _evEl.textContent=_info.current?
+      _info.current.name+" · today ("+_info.endsIn+" calendar days left)":
+      _info.next.name+" in "+_info.inDays+" calendar days";
+    const _evLab=$("sEventLabel");
+    if(_evLab)_evLab.textContent=_info.current?"Event today":"Next event";
+  }
+  const _cl=$("sClean");if(_cl)_cl.textContent=Math.round(S.waste?S.waste.cleanliness:76)+"%";
+  const _dm=$("sDam");if(_dm)_dm.textContent=Math.round(S.dam?S.dam.level:62)+"%";
+  const _pt=$("sPopTotal");if(_pt)_pt.textContent=c.settlement.toLocaleString();
+  const _te=$("sTech");if(_te)_te.textContent=civTechName(c.tech);
+  const _iv=$("sInvent");if(_iv)_iv.textContent=c.inventions;
+  const _sp=$("sSpacePop");if(_sp)_sp.textContent=
+    (c.pop.moon+c.pop.mars+c.pop.jupiter).toLocaleString();
+  if(typeof renderEraPanel==="function")renderEraPanel();
+  updateClockHUD(true);
+}
+/* now-list: header arithmetic once, no duplicated total */
+function renderNowPanel(){
+  const box=$("nowList");if(!box||!S)return;
+  const html=nowItems().map(it=>{
+    const d=placeDetails(it.key);
+    const head=d.label+" · "+d.total+" here ("+d.inside.length+" inside + "+
+      d.outside.length+" nearby"+(d.travelling.length?"; "+d.travelling.length+" travelling":"")+")";
+    return '<button type="button" class="nowitem" data-place="'+it.key+'"><b>'+
+      esc(head)+'</b>'+esc(it.text)+'</button>';
+  }).join("");
+  if(box._html!==html){box._html=html;box.innerHTML=html;}
+}
+function renderPlacePanel(){
+  if(!selectedPlace)return;
+  const d=placeDetails(selectedPlace);if(!d)return;
+  let extra="";
+  if(selectedPlace==="homes"&&selectedId&&byId[selectedId]){
+    const sel=byId[selectedId],res=householdOf(sel),pets=petsOfHouse(sel.homePlot);
+    extra='<div class="status"><b>Who lives here</b><br>'+
+      res.map(a=>esc(a.name)+" — "+esc(residentRole(a,res[0]))+
+        (a.sleeping||isNight()?" · Sleeping: "+esc(sleepArrangement(a).label):"")).join("<br>")+
+      '<br><b>Pet:</b> '+(pets.length?pets.map(p=>esc(petLabel(p))+
+        " · own bed and bowl").join("<br>"):"No pet in this house")+'</div>';
+  }
+  if(selectedPlace==="bank"){
+    const sel=selectedId?byId[selectedId]:null;
+    if(sel){const prof=incomeProfile(sel);
+      extra='<div class="status"><b>'+esc(sel.name)+' bank account</b><br>Balance '+
+      prof.balance+' coins · cash '+prof.cash+' · loan '+prof.loan+
+      ' · income '+prof.monthly+'/month from '+esc(prof.source)+'</div>';}
+  }
+  const html='<h3>'+esc(d.label)+' · '+d.total+' here ('+
+    d.inside.length+' inside, '+d.outside.length+' nearby'+
+    (d.travelling.length?', '+d.travelling.length+' travelling':'')+')</h3>'+
+    '<div class="status">'+esc(d.status)+'</div>'+extra+
+    '<div class="status"><b>Inside ('+d.inside.length+')</b></div><div class="who">'+
+    (d.inside.length?d.inside.map(a=>personRow(a,selectedPlace,"inside")).join(""):'<span class="role">Nobody inside right now.</span>')+'</div>'+
+    '<div class="status" style="margin-top:9px"><b>Outside / nearby ('+d.outside.length+')</b></div><div class="who">'+
+    (d.outside.length?d.outside.map(a=>personRow(a,selectedPlace,"outside")).join(""):'<span class="role">Nobody outside right now.</span>')+'</div>'+
+    (d.travelling.length?'<div class="status" style="margin-top:9px"><b>Travelling here ('+
+      d.travelling.length+')</b></div><div class="who">'+
+      d.travelling.map(a=>personRow(a,selectedPlace,"travelling")).join("")+'</div>':"");
+  const body=$("placeBody");
+  if(body._html!==html){body._html=html;body.innerHTML=html;}
+}
+/* calendar: chronological, season from the one calendar, place coords
+   from PLACES, selected event survives periodic re-render */
+let selectedCalendarEventKey=null;
+function seasonForCalendarDay(day){
+  return day<=90?"Spring":day<=180?"Summer":day<=270?"Monsoon":"Winter";
+}
+function calendarEventsSorted(){
+  return EVENT_CALENDAR.slice().sort((a,b)=>a.day-b.day).map(ev=>{
+    const p=PLACES[ev.place]||{x:ev.x,z:ev.z};
+    return Object.assign({},ev,{season:seasonForCalendarDay(ev.day),x:p.x,z:p.z});
+  });
+}
+function renderCalendar(){
+  const box=$("calendarList");if(!box||!S)return;
+  ensureNewSystems();
+  const info=nextEventInfo(),day=calendarDayNow(),events=calendarEventsSorted();
+  const sel=events.find(e=>e.key===selectedCalendarEventKey);
+  const head=$("calendarHead");
+  if(head)head.innerHTML=(sel?
+    "<b>"+esc(sel.name)+"</b> — "+esc(sel.look)+". People: "+esc(sel.people)+
+    ". Place: "+esc((PLACES[sel.place]||{}).label||sel.place)+".":
+    info.current?
+    "<b>Today: "+esc(info.current.name)+"</b> — "+esc(info.current.look)+
+    ". People: "+esc(info.current.people)+". Tap it to go there.":
+    "<b>No festival today.</b> Next: "+esc(info.next.name)+" in "+
+    info.inDays+" calendar days. Tap any event to see its place.")+
+    "<br><span class='role'>Calendar day "+day+" of 360 · "+seasonNow()+
+    " · Next event: "+esc(info.next.name)+" ("+info.inDays+" days)</span>";
+  const html=events.map(ev=>{
+    let d=ev.day-day;if(d<0)d+=360;
+    const now=info.current&&info.current.key===ev.key;
+    const when=now?"happening now, ends in "+info.endsIn+" calendar days":
+      d===0?"starts today":"in "+d+" calendar days";
+    return '<button type="button" class="nowitem" data-event="'+ev.key+
+      '" data-place="'+ev.place+'"><b>'+esc(ev.name)+(now?" · TODAY":"")+
+      '</b>Days '+ev.day+'-'+(ev.day+EVENT_DAYS-1)+' · '+esc(ev.season)+' · '+when+'<br>'+esc(ev.look)+
+      '<br><span class="role">People: '+esc(ev.people)+'</span></button>';
+  }).join("");
+  if(box._html!==html){box._html=html;box.innerHTML=html;}
+}
+/* legacy records: kept in All history, hidden from current-era filter */
+function recordRequiredLevel(r){
+  const t=(String(r.detail||"")+" "+String(r.stamp||"")).toLowerCase();
+  let geo=0,tech=0;
+  if(/district formed/.test(t))geo=Math.max(geo,1);
+  if(/state formed|state capital/.test(t))geo=Math.max(geo,2);
+  if(/country formed|national capital/.test(t))geo=Math.max(geo,3);
+  if(/second country|neighbour country|diplomacy:|war news/.test(t))geo=Math.max(geo,4);
+  if(/continent/.test(t))geo=Math.max(geo,5);
+  if(/global civilization|world council/.test(t))geo=Math.max(geo,6);
+  if(/space civilization/.test(t))geo=Math.max(geo,7);
+  if(/near planets|venus|jupiter|saturn|asteroid/.test(t))geo=Math.max(geo,8);
+  if(/far stars|generation ship/.test(t))geo=Math.max(geo,9);
+  CIV_TECH.forEach((name,i)=>{if(t.indexOf(name.toLowerCase())>=0)tech=Math.max(tech,i);});
+  if(/nuclear/.test(t))tech=Math.max(tech,2);
+  if(/computer|internet/.test(t))tech=Math.max(tech,3);
+  if(/ai & robot|ai study|care robot/.test(t))tech=Math.max(tech,4);
+  if(/satellite|space station|moon colony|mars colony|spaceship|alien|ufo|reusable rocket/.test(t))tech=Math.max(tech,5);
+  const ym=t.match(/year\s+(\d+)/);
+  return {geo:geo,tech:tech,year:ym?Number(ym[1]):0};
+}
+function isLegacyRecord(r){
+  if(r&&r.legacy)return true;
+  const c=ensureInfinite();if(!c)return false;
+  const req=recordRequiredLevel(r||{});
+  return req.geo>c.geo||req.tech>c.tech||req.year>yearNow();
+}
+function renderRecords(){
+  const box=$("records");if(!box)return;
+  const q=($("recSearch").value||"").toLowerCase();
+  const all=(S.records||[]).map(r=>({r:r,type:normaliseRecordType(r),
+    legacy:isLegacyRecord(r)}));
+  const legacyCount=all.filter(x=>x.legacy).length;
+  const note=$("recNote");
+  if(note)note.textContent=legacyCount?
+    "Current era: "+eraNow()+" / "+civTechName(ensureInfinite().tech)+
+    ". "+legacyCount+" older record(s) from before the realism recalculation are kept as legacy history in All; the Civilization filter shows current-era records only. They do not mean the village has reached that era yet.":
+    "Current era: "+eraNow()+" / "+civTechName(ensureInfinite().tech)+".";
+  const list=all.filter(x=>
+    (recFilterType==="all"||x.type===recFilterType)&&
+    !(recFilterType==="civilization"&&x.legacy&&!q)&&
+    (!q||(String(x.r.detail||"")+" "+String(x.r.stamp||"")+" "+x.type+
+      (x.legacy?" legacy":"")).toLowerCase().indexOf(q)>=0));
+  box.innerHTML=(list.length?'<div class="ev"><time>'+list.length+
+    ' record(s)'+(list.length>200?", showing newest 200":"")+'</time></div>':"")+
+    (list.length?list.slice(0,200).map(x=>
+    '<div class="ev"><time>'+esc(x.r.stamp)+' · '+(x.legacy?"legacy · ":"")+
+    esc(x.type)+'</time>'+esc(x.r.detail)+'</div>').join(""):
+    '<div class="ev">No records found for this search yet.</div>');
+}
+/* sample agents scaled to settlement population */
+function samplePopulationAgents(n){
+  const c=ensureInfinite(),pop=civPopulations();
+  const key=[c.geo,c.tech,Math.floor(Math.log10(Math.max(10,pop.total))),
+    Math.floor(yearNow()/5)].join("|");
+  const valid=Array.isArray(c.sampleAgents)&&c.sampleAgents.length>=6&&
+    c.sampleAgentsKey===key&&c.sampleAgents.every(a=>
+      a.id>pop.visible&&a.id<=pop.total);
+  if(!valid){
+    const lo=pop.visible+1,span=Math.max(6,pop.total-lo);
+    const ids=[1,2,3,4,5,6].map(i=>
+      Math.min(pop.total,lo+Math.floor(span*i/7)));
+    c.sampleAgents=ids.map(id=>populationAgent(id,c));
+    c.sampleAgentsKey=key;
+  }
+  return c.sampleAgents.slice(0,n||6);
+}
+function agentPopulationScan(step){
+  const c=ensureInfinite(),pop=civPopulations();
+  if(!c.agentSim||c.agentSim.cursor>pop.total)
+    c.agentSim={cursor:pop.visible+1,batches:0,processed:0,
+      decisions:{job:0,marriage:0,migration:0,vote:0,invention:0,help:0}};
+  const sim=c.agentSim,batch=120,total=Math.max(pop.total,pop.visible+1);
+  for(let i=0;i<batch;i++){
+    const id=pop.visible+1+((sim.cursor-pop.visible-1+i)%
+      Math.max(1,total-pop.visible));
+    const ag=populationAgent(id,c),t=ag.traits;
+    if(t.ambition>78)sim.decisions.job++;
+    else if(t.courage>80)sim.decisions.migration++;
+    else if(t.intelligence>82)sim.decisions.invention++;
+    else if(t.kindness>82)sim.decisions.help++;
+    else if(ag.age>=21&&ag.age<=45&&t.kindness>60)sim.decisions.marriage++;
+    else sim.decisions.vote++;
+  }
+  sim.cursor+=batch;sim.batches++;sim.processed+=batch;
+  agentDecisionScan(step);
+}
+/* era panel uses the same counters/inventions/money */
+function renderEraPanel(){
+  const box=document.getElementById("eraBody");if(!box||!S)return;
+  if(renderEraPanel._at&&simNow-renderEraPanel._at<12&&box.innerHTML)return;
+  renderEraPanel._at=simNow;
+  const c=ensureInfinite(),ctr=worldCounters(),pop=ctr.pop;
+  const inv=currentInventions().slice(0,5).map(i=>"<li><b>"+esc(i.name)+
+    "</b> — "+esc(i.scientist)+", Year "+i.year+" ("+esc(i.era)+"): "+
+    esc(i.effect)+"</li>").join("");
+  const ladder=CIV_GEO.map((g,i)=>(i<c.geo?"✓ ":i===c.geo?"▶ ":"○ ")+
+    g.name).join(" → ");
+  box.innerHTML="<p class='next'><b>Full ladder:</b> "+esc(ladder)+
+    " → Galactic eras forever</p><div class='row'><span>Geography: <b>"+
+    CIV_GEO[c.geo].name+"</b></span><span>Technology: <b>"+
+    civTechName(c.tech)+"</b></span><span>Progress: <b>"+civScore()+
+    "</b></span></div><p class='next'>Visible people are the named core families you can follow. Settlement population also counts nearby hamlets and town homes, growing slowly from births and migration.</p>"+
+    (c.realismNote?"<p class='next'>"+esc(c.realismNote)+"</p>":"")+
+    "<p class='next'>Next milestone: "+esc(civNextMilestone())+
+    " · Total population <b>"+pop.total.toLocaleString()+
+    "</b> (visible people "+pop.visible+" for smooth performance)"+
+    (pop.district?" · District "+pop.district.toLocaleString():"")+
+    (pop.state?" · State "+pop.state.toLocaleString():"")+
+    (pop.country?" · Country "+pop.country.toLocaleString():"")+
+    (pop.neighbour?" · Neighbour "+pop.neighbour.toLocaleString():"")+
+    (pop.continent?" · Continent "+pop.continent.toLocaleString():"")+
+    (pop.global?" · Global "+pop.global.toLocaleString():"")+
+    (pop.moon?" · Moon "+pop.moon:"")+(pop.mars?" · Mars "+pop.mars:"")+
+    (pop.jupiter?" · Jupiter moons "+pop.jupiter:"")+
+    " · Village fund "+ctr.fund+" coins · Development reserve "+
+    ctr.reserve+" coins · Bank deposits "+ctr.deposits+
+    " coins · Loans running "+ctr.loans+" coins</p>"+
+    "<p class='next'>Nuclear: "+(c.nuclear.plant?"peaceful power plant running":"research stage "+c.nuclear.stage)+
+    " · tests "+c.nuclear.tests+" · treaties "+c.nuclear.treaties+
+    " · Aliens: "+c.aliens.visits+" visits, language "+c.aliens.language+
+    "% · Space launches "+c.space.launches+"</p>"+
+    (inv?"<ul style='margin:6px 0 0 18px;padding:0'>"+inv+"</ul>":
+      "<p class='next'>No invention yet — real inventions take years. The first is expected around Year 7.</p>")+
+    "<p class='next'><b>Every population = one AI agent</b> with own traits, goal, belief, likes, memory, trust and thought. Visible people decide themselves; beyond the visible cap, agents are simulated in batches ("+
+    (c.agentSim?c.agentSim.processed.toLocaleString():"0")+" agent-decisions processed). Honest: simulated thinking in code, not real consciousness.</p>"+
+    "<div class='next'><b>Sample agents (inspect):</b><ul style='margin:4px 0 0 18px;padding:0'>"+
+    samplePopulationAgents(6).map(ag=>"<li><b>"+esc(ag.name)+"</b> (#"+ag.id+", "+
+      esc(ag.home)+", "+esc(ag.job)+", age "+ag.age+") — goal: "+esc(ag.goal)+
+      "; belief: "+esc(ag.belief)+"; likes "+esc(ag.likes)+", dislikes "+
+      esc(ag.dislikes)+"; trust "+ag.trust+"%; thought: “"+esc(ag.thought)+
+      "” Memory: "+esc(ag.memory)+"</li>").join("")+"</ul></div>"+
+    "<div style='margin-top:8px;display:flex;gap:6px;flex-wrap:wrap'>"+
+    CIV_PLACES.filter(k=>civPlaceUnlocked(k)).map(k=>"<button type='button' class='btn' data-civplace='"+k+
+      "'>"+esc((PLACES[k]||{}).label||k)+"</button>").join("")+"</div>";
+}
+function householdOf(a){
+  if(!a)return [];
+  const res=householdResidents(a.homePlot),ids=new Set(res.map(x=>x.id));
+  [a.spouseId,a.datingId].concat(a.children||[]).forEach(id=>{
+    const x=byId[id];
+    if(x&&x.alive&&!ids.has(x.id)&&(x.homePlot===a.homePlot||x.sleeping||x.inside==="home")){
+      res.push(x);ids.add(x.id);}
+  });
+  return res.sort((x,y)=>y.age-x.age);
+}
+function updateCounterTiles(){
+  if(!S||!agents.length)return;
+  const alive=aliveAgents(),workers=alive.filter(isWorkerAgeAgent);
+  const set=(id,v)=>{const e=$(id);if(e)e.textContent=v;};
+  set("sPop",alive.length);set("sSick",alive.filter(a=>a.sick).length);
+  set("sStudents",alive.filter(isStudentAgent).length);
+  set("sJobs",workers.filter(hasJobAgent).length+"/"+workers.length);
+  set("sBirth",S.stats.births||0);set("sMarry",S.stats.marriages||0);
+  set("sDeath",S.stats.deaths||0);set("sCrime",S.stats.crimes||0);
+  set("sSolved",Math.min(S.stats.crimes||0,S.stats.solved||0));
+}
+window.__civAudit={worldCounters:worldCounters,placeMembership:placeMembership,
+  placeCount:placeCount,calendarEventsSorted:calendarEventsSorted,
+  isLegacyRecord:isLegacyRecord,syncBankTotals:syncBankTotals,
+  samplePopulationAgents:samplePopulationAgents,currentInventions:currentInventions};
 
 bootWorld();
 </script>
