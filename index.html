@@ -180,6 +180,9 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
     <div class="stat"><b id="sStudents">0</b><span>Students</span></div>
     <div class="stat"><b id="sGraduates">0</b><span>Graduates</span></div>
     <div class="stat"><b id="sLiteracy">0%</b><span>Literacy</span></div>
+    <div class="stat"><b id="sEvent">-</b><span>Event today</span></div>
+    <div class="stat"><b id="sClean">76%</b><span>Cleanliness</span></div>
+    <div class="stat"><b id="sDam">62%</b><span>Dam water</span></div>
   </div>
 
   <div class="stagepanel" id="stagePanel">
@@ -217,6 +220,12 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
     <h2>What is happening now</h2>
     <p class="role" style="margin-bottom:10px">Live details from school, police, farm, market, hospital and other places. Tap any item to go there. You can also tap a building or place in the 3D world.</p>
     <div class="nowlist" id="nowList"></div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <h2>Event Calendar — whole year</h2>
+    <p class="role" id="calendarHead" style="margin-bottom:10px">Loading calendar...</p>
+    <div class="nowlist" id="calendarList"></div>
   </div>
 
   <div class="grid">
@@ -311,7 +320,8 @@ const FOUNDERS=[
  ["Yash","m","Leader",36]];
 const BOY_NAMES=["Vihaan","Advik","Reyansh","Krishna","Ayaan","Ishaan","Rudra","Kabir","Ansh","Dhruv","Veer","Arnav","Shaurya","Atharv","Advait","Rian","Yuvaan","Kiaan","Aarush","Devansh","Harsh","Naman","Parth","Rishi","Tejas","Varun","Om","Samar","Jai","Laksh"];
 const GIRL_NAMES=["Aadhya","Anika","Diya","Myra","Sara","Ira","Kiara","Aanya","Navya","Pihu","Saanvi","Anaya","Avni","Ishita","Meher","Naina","Ruhi","Siya","Tanya","Vanya","Zara","Amaira","Kavya","Mahika","Prisha","Rhea","Shanaya","Trisha","Vaani","Yashi"];
-const JOBS=["Farmer","Teacher","Builder","Doctor","Coder","Artist","Explorer","Trader","Blacksmith","Scientist","Fisher","Singer","Baker","Gardener","Engineer","Storyteller","Miner","Tailor","Guard","Healer","Astronomer","Architect","Inventor","Cook","Leader","Police Officer","Judge","Soldier","Shopkeeper","Driver","Mechanic","Nurse","Office Worker","Electrician","Plumber","Professor","Bank Manager","Bank Clerk","Postman","Barber","Sweeper","Priest"];
+const JOBS=["Farmer","Teacher","Builder","Doctor","Coder","Artist","Explorer","Trader","Blacksmith","Scientist","Fisher","Singer","Baker","Gardener","Engineer","Storyteller","Miner","Tailor","Guard","Healer","Astronomer","Architect","Inventor","Cook","Leader","Police Officer","Judge","Soldier","Shopkeeper","Driver","Mechanic","Nurse","Office Worker","Electrician","Plumber","Professor","Bank Manager","Bank Clerk","Postman","Barber","Sweeper","Priest",
+ "Factory Worker","Dam Engineer","Waste Worker"];
 const SKIN=["#f2c79b","#e8b184","#d99a68","#c07f4e","#9c6540","#7d4f30"];
 const HAIR=["#1c1410","#2b1a12","#3d2417","#101010","#4a2c18","#5d3a1e"];
 const CLOTHES=[0xe4572e,0x2e86ab,0xf2b134,0x5da85f,0x9b5de5,0xef476f,0x118ab2,0x06d6a0,0xff8c42,0x4361ee,0xd90429,0x2a9d8f,0xe9c46a,0x7f5539,0x577590,0xf15bb5];
@@ -337,7 +347,10 @@ const ZONES={
   bank:{x:36,z:-9,label:"Village Bank"}, temple:{x:-30,z:-2,label:"Temple"},
   postoffice:{x:8,z:20,label:"Post Office"}, salon:{x:-8,z:20,label:"Hair Salon"},
   tailor:{x:26,z:20,label:"Tailor Shop"}, teastall:{x:20,z:18,label:"Tea Stall"},
-  twinschool:{x:-170,z:42,label:"Twin City School"}
+  twinschool:{x:-170,z:42,label:"Twin City School"},
+  industry:{x:84,z:48,label:"Industry"},dam:{x:96,z:32,label:"River Dam"},
+  waste:{x:84,z:74,label:"Waste Centre"},recycling:{x:104,z:66,label:"Recycling Centre"},
+  landfill:{x:126,z:88,label:"Landfill"}
 };
 const ANIMAL_DEFAULTS={cow:14,goat:18,sheep:8,chicken:18,dog:12,horse:4,duck:10,rabbit:14,deer:8,fox:3,bird:46,fish:14};
 const JOB_ZONE={Farmer:"farm",Gardener:"farm",Teacher:"school",Doctor:"clinic",Healer:"clinic",
@@ -349,7 +362,8 @@ const JOB_ZONE={Farmer:"farm",Gardener:"farm",Teacher:"school",Doctor:"clinic",H
  Driver:"busstop",Mechanic:"garage",Nurse:"clinic","Office Worker":"hall",
  Electrician:"power",Plumber:"watertower",Professor:"college",Teacher:"school",
  "Bank Manager":"bank","Bank Clerk":"bank",Postman:"postoffice",Barber:"salon",
- Sweeper:"square",Priest:"temple"};
+ Sweeper:"square",Priest:"temple","Factory Worker":"industry",
+ "Dam Engineer":"dam","Waste Worker":"waste"};
 const TALK={
  greet:["Hello! Good to see you.","Namaste! How is your day?","Hi friend, how are you?","Good day! The village looks lovely.","Hello, I was just thinking of you.","Nice to meet you on this road."],
  friend:["We should eat together tonight.","You always make me smile.","Remember our walk by the river?","I am lucky to have a friend like you.","Come home sometime, tea is on me.","Friends like you make life easy."],
@@ -1098,6 +1112,11 @@ function isClearGround(x,z){
   if(Math.hypot(x+42,z+54)<18)return false;             // college campus
   if(Math.hypot(x,z-2)<13)return false;                 // village square/homes
   if(x>24&&x<44&&z>14&&z<28)return false;               // graveyard
+  if(x>72&&x<96&&z>39&&z<57)return false;              // industry
+  if(x>72&&x<96&&z>66&&z<82)return false;              // waste centre
+  if(x>95&&x<114&&z>58&&z<74)return false;             // recycling
+  if(x>112&&x<140&&z>78&&z<98)return false;            // landfill
+  if(x>88&&x<146&&z>23&&z<41)return false;             // dam + reservoir
   if(HOUSE_PLOTS.some(p=>Math.hypot(x-p[0],z-p[1])<4.6))return false;
   const built=[[16,-21],[-19,-15],[10,-27],[27,-15],[-27,-23],[32,-3],
     [-6,-26],[-13.5,-25],[37,-24],[38,4],[-25,25],[-14,23],[15,22.5],
@@ -2123,6 +2142,8 @@ function buildWorld(){
   festG.visible=false;specials.festival=festG;
   buildExpansion();
   buildStageDistricts();
+  buildIndustryDamWaste();
+  buildEventDecor();
   applyStageVisuals();
   buildVehicles();
   buildAnimals();
@@ -2673,7 +2694,7 @@ function buildPerson(a){
   const hairM=mat(a.age>=58?0xcfd2d8:hexNum(a.hair));
   const uniformColor=a.job==="Police Officer"?0x1e3a8a:
     a.job==="Judge"?0x1f2430:a.job==="Soldier"?0x4d6b35:a.clothes;
-  const clothM=mat(uniformColor);
+  const clothM=mat(uniformColor).clone();a._clothM=clothM;
   const pantsM=mat([0x33415c,0x5d4037,0x2f5233,0x6d597a][a.id%4]);
   // legs (pivot at hip so they can swing)
   function limb(x,y,w,len,d,material){
@@ -2729,6 +2750,37 @@ function buildPerson(a){
   const canopy=cone(a._umbrella,.78,.34,a.clothes,0,.12,0,12);canopy.castShadow=false;
   cyl(a._umbrella,.025,.025,.85,0x475569,0,-.3,0,6);
   a._umbrella.visible=false;g.add(a._umbrella);
+  // fun-animation accessories: event hat/scarf, elder cane, child ball,
+  // carry box, blink eyes
+  a._eventHat=new THREE.Group();a._eventHat.position.set(0,.3,0);
+  const hatTop=ball(a._eventHat,.37,0xffc93c,0,0,0);hatTop.scale.set(1,.55,1);
+  hatTop.material=hatTop.material.clone();
+  const hatBrim=box(a._eventHat,.5,.07,.34,0xffc93c,0,-.02,.36);
+  hatBrim.material=hatBrim.material.clone();
+  a._eventHat.visible=false;a._head.add(a._eventHat);
+  a._eventScarf=new THREE.Mesh(new THREE.TorusGeometry(.3,.11,8,16),
+    new THREE.MeshStandardMaterial({color:0xd90429,roughness:.8}));
+  a._eventScarf.rotation.x=Math.PI/2;a._eventScarf.position.y=1.56;
+  a._eventScarf.visible=false;g.add(a._eventScarf);
+  a._cane=new THREE.Group();a._cane.position.set(.52,.95,.18);
+  cyl(a._cane,.035,.045,1.05,0x6b4423,0,-.45,0,7);
+  ball(a._cane,.09,0x8a5a33,0,.1,0);
+  a._cane.visible=a.age>=62;g.add(a._cane);
+  a._ball=ball(g,.3,[0xe4572e,0x4361ee,0x06d6a0][a.id%3],.75,.3,.55);
+  a._ball.visible=false;
+  a._carryBox=box(g,.62,.5,.5,0xb08954,0,1.05,.48);a._carryBox.visible=false;
+  a._bike=new THREE.Group();
+  const bw1=cyl(a._bike,.34,.34,.07,0x1f2430,0,.34,.62,14);bw1.rotation.z=Math.PI/2;
+  const bw2=cyl(a._bike,.34,.34,.07,0x1f2430,0,.34,-.62,14);bw2.rotation.z=Math.PI/2;
+  const bframe=box(a._bike,.09,.09,1.1,a.clothes,0,.62,0);bframe.rotation.x=.22;
+  box(a._bike,.5,.07,.09,0x333333,0,.98,.62);
+  a._bike.visible=false;g.add(a._bike);
+  a._splash=new THREE.Mesh(new THREE.TorusGeometry(.62,.09,8,20),
+    new THREE.MeshStandardMaterial({color:0xbfe6ff,transparent:true,opacity:.8}));
+  a._splash.rotation.x=Math.PI/2;a._splash.position.y=.12;
+  a._splash.visible=false;g.add(a._splash);
+  a._eyeL=box(a._head,.07,.1,.04,0x1c1410,-.13,.06,.335);
+  a._eyeR=box(a._head,.07,.1,.04,0x1c1410,.13,.06,.335);
   a._label=textSprite(256,64,2.15,.54);a._label.position.y=2.52;g.add(a._label);
   drawLabel(a);
   a._bubble=textSprite(320,112,3.45,1.21);a._bubble.position.y=3.38;
@@ -2739,6 +2791,7 @@ function buildPerson(a){
   g.traverse(o=>{o.userData.agentId=a.id;});
   a._mesh=g;a._stageKey=stageOf(a.age)+"_"+(a.age>=58?1:0)+"_"+a.job;
   peopleGroup.add(g);
+  if(typeof applyPersonLook==="function")applyPersonLook(a);
 }
 function phaseNow(){return (simNow%DAY_SEC)/DAY_SEC;}
 function timeLabel(){
@@ -2821,7 +2874,7 @@ function chooseTarget(a){
   else if(h>=17&&h<20){
     zone=a.homePlot>=44?pick(["twinpark","twinshops","twincity","square"]):
       a.homePlot>=32?pick(["citypark","cityshops","city","square"]):
-      pick(["square","square","market","shops","river","playground","lake","newtown"]);
+      pick(["square","square","market","shops","river","playground","lake","newtown","industry","dam"]);
     doing=zone==="shops"||zone==="market"?"is shopping with family":
       zone==="lake"?"is walking by the lake with family":
       zone==="newtown"?"is visiting friends in Riverside Town":
@@ -2881,12 +2934,12 @@ function chooseTarget(a){
     setActivity(a,"homes",act[1],act[2]);
     return;
   }
-  if(["school","college","clinic","shops","police","hall","bank","temple","postoffice","salon","tailor","cityschool","cityhospital","cityshops","twinschool","twinshops"].indexOf(zone)>=0)
+  if(["school","college","clinic","shops","police","hall","bank","temple","postoffice","salon","tailor","cityschool","cityhospital","cityshops","twinschool","twinshops","industry","waste","recycling"].indexOf(zone)>=0)
     a.inside=zone;
   const z=ZONES[zone]||ZONES.square;
   const spot=activitySpot(a,zone,doing);
   a.tx=spot.x;a.tz=spot.z;
-  a.tz=clamp(a.tz,-95,105);a.tx=clamp(a.tx,-205,205);
+  a.tz=clamp(a.tz,-95,112);a.tx=clamp(a.tx,-205,205);
   a.doing=spot.doing||doing;
   setActivity(a,zone,a.doing,spot.kind||activityKindFor(a,a.doing));
 }
@@ -3022,6 +3075,8 @@ function updatePeople(dt){
       }
     }else if(a._head)a._head.rotation.x=a.age>=60?.14:0;
     if(a.sick)a._head.rotation.z=.16;else a._head.rotation.z=0;
+    if(typeof animatePerson==="function")
+      animatePerson(a,dt,moving,talking);
   });
 }
 function angDiff(target,current){
@@ -3513,7 +3568,8 @@ const SHOP_DEFS=[
 const SALARY_BASE={Doctor:620,Judge:640,"Police Officer":430,Soldier:410,Teacher:380,Nurse:400,
  Engineer:520,Coder:540,Scientist:500,Leader:560,Trader:420,Shopkeeper:360,Driver:330,
  Mechanic:350,"Office Worker":400,Electrician:390,Plumber:360,Farmer:300,Builder:340,
- "Bank Manager":560,"Bank Clerk":390,Postman:330,Barber:320,Sweeper:280,Priest:300,Tailor:340,Cook:330,Baker:340};
+ "Bank Manager":560,"Bank Clerk":390,Postman:330,Barber:320,Sweeper:280,Priest:300,Tailor:340,Cook:330,Baker:340,
+ "Factory Worker":380,"Dam Engineer":540,"Waste Worker":320};
 function isAdult(a){return a&&a.alive&&a.age>=18;}
 function isJailed(a){return a&&a.inJail&&a.jailUntil>simNow;}
 function related(a,b){
@@ -3605,7 +3661,8 @@ function ensureRoles(){
     ["Electrician",1],["Plumber",1],["Nurse",1],["Mechanic",1],["Driver",1],
     ["Farmer",2],["Teacher",pop>45?2:1],["Doctor",1],["Shopkeeper",1],
     ["Bank Manager",1],["Bank Clerk",1],["Postman",1],["Barber",1],
-    ["Sweeper",1],["Priest",1]];
+    ["Sweeper",1],["Priest",1],["Factory Worker",pop>40?3:2],
+    ["Dam Engineer",1],["Waste Worker",1]];
   needed.forEach(([job,count])=>{
     let have=aliveAgents().filter(a=>a.job===job&&a.age>=18).length;
     while(have<count){
@@ -4013,6 +4070,7 @@ function crimeScan(step){
     ["Police Officer","Judge","Soldier"].indexOf(a.job)<0);
   if(adults.length<6)return;
   Object.keys(CRIME_INFO).forEach(type=>{
+    if(type==="fight")return; // fights are non-graphic scuffles (fightScan)
     if(type==="murder"&&pop<35)return;
     let rate=CRIME_INFO[type].rate*(pop/45);
     if(S.fear>55)rate*=1.15;
@@ -4041,8 +4099,8 @@ function argumentScan(step){
   if(activeBubbles()<MAX_BUBBLES)
     pendingTalks.push({at:simNow+2.2,id:b.id,text:"Please calm down. We can talk properly."});
   a.partnerId=b.id;b.partnerId=a.id;
-  if(heat>118&&chance(.42)){
-    reportCrime(chance(.55)?"fight":"attack",a,b,0);
+  if(heat>118&&chance(.42)&&typeof startFight==="function"){
+    startFight(a,b,pick(FIGHT_CAUSES));
   }else if(!catchingUp&&chance(.6)){
     logEvent(a.name+" and "+b.name+" had a loud argument, but neighbours helped them calm down.","sad");
     a.mood=clamp(a.mood-6,0,100);b.mood=clamp(b.mood-6,0,100);
@@ -4326,6 +4384,7 @@ function utilityScan(step){
     (S.unlocked.indexOf("windmill")>=0?26:0)+
     (S.unlocked.indexOf("powerplant")>=0?55:0)+
     (mapStageNow()>=3?22:0)+(mapStageNow()>=4?26:0)+
+    (S.dam?S.dam.hydro:0)+
     Math.min(24,(S.villageFund||0)/90);
   if(S.weather&&S.weather.type==="Cloudy")supply-=S.unlocked.indexOf("solar")>=0?9:0;
   if(S.weather&&(S.weather.type==="Storm"))supply-=14;
@@ -4334,6 +4393,7 @@ function utilityScan(step){
   S.power.level=clamp(Math.round(supply/demand*100),8,100);
   if(simNow<S.power.outageUntil)S.power.level=Math.min(S.power.level,12);
   let waterSupply=38+(mapStageNow()>=3?14:0)+(mapStageNow()>=4?16:0)+
+    (S.dam?Math.round(S.dam.irrigation*.22):0)+
     (S.unlocked.indexOf("watertower")>=0?34:0)+
     (S.unlocked.indexOf("cleanwater")>=0?28:0)+
     (S.weather&&S.weather.type==="Rain"?18:0)-
@@ -4652,6 +4712,11 @@ function tickSim(dt){
     dailyLifeScan(step);
     economyScan(step);
     expansionScan(step);
+    if(typeof industryScan==="function")industryScan(step);
+    if(typeof damScan==="function")damScan(step);
+    if(typeof wasteScan==="function")wasteScan(step);
+    if(typeof fightScan==="function")fightScan(step);
+    if(typeof calendarScan==="function")calendarScan(step);
     utilityScan(step);
     ecoScan(step);
     // yearly village election for leader
@@ -4668,12 +4733,8 @@ function tickSim(dt){
          if(catchingUp)addRecord(m,"election");else logEvent(m,"big");}
       }
     }
-    // seasonal festival
-    if(chance(1-Math.exp(-1.4*(step/YEAR_SEC)))&&!catchingUp)
-      startFestival(pick(["Harvest festival in the square.",
-        "Spring festival with music and food stalls.",
-        "Village fair day with games for children.",
-        "Festival of lights in the evening."]),0,2);
+    // festivals now come from the Event Calendar (calendarScan):
+    // every event changes map look, object look and people look.
     applyUnlocks(!catchingUp);
   }
 }
@@ -5261,6 +5322,12 @@ function tourStops(){
   if(rich)add("income",rich.x,rich.z,24,rich.name+" earns about "+
     incomeProfile(rich).monthly+" coins a month from "+incomeProfile(rich).source+".");
   add("temple",-30,-3,30,placeSummary("temple"));
+  const _cev=(typeof currentEvent==="function")?currentEvent():null;
+  if(_cev)add("event",_cev.x,_cev.z,40,"Event Calendar: "+_cev.name+" — "+_cev.look+". People are wearing "+_cev.people+".");
+  if(S.fight)add("fight",S.fight.x,S.fight.z,26,"A fight over "+S.fight.cause+" — neighbours and police are separating them, nobody seriously hurt.");
+  add("industry",84,48,44,placeSummary("industry"));
+  add("dam",102,36,52,placeSummary("dam"));
+  add("waste",92,72,48,placeSummary("waste"));
   add("busstop",8,18,28,placeSummary("busstop"));
   add("market",55,13.5,40,placeSummary("market"));
   add("school",-6,-24,34,placeSummary("school"));
@@ -5289,7 +5356,7 @@ function nextMovieScene(force){
     stops=[{key:"square",x:0,z:2,radius:42,
       label:"Village Square — the heart of the civilization, where neighbours meet."}];
   let stop=stops[0];
-  const priority=stops.filter(s=>["disaster","festival","baby"].indexOf(s.key)>=0);
+  const priority=stops.filter(s=>["disaster","festival","baby","event","fight"].indexOf(s.key)>=0);
   if(priority.length&&chance(.75))stop=priority[0];
   else{
     const fresh=stops.filter(s=>s.key!==movieTour.lastKey);
@@ -5348,7 +5415,12 @@ const PLACES={
   cityhospital:{label:"City Hospital",x:172,z:-50,r:15},cityshops:{label:"City Shops",x:155,z:-17,r:15},
   citypark:{label:"City Park",x:138,z:-27,r:15},twincity:{label:"Twin City",x:-155,z:55,r:34},
   twinschool:{label:"Twin City School",x:-170,z:40,r:15},
-  twinshops:{label:"Twin City Shops",x:-150,z:73,r:15},twinpark:{label:"Twin City Park",x:-138,z:42,r:15}
+  twinshops:{label:"Twin City Shops",x:-150,z:73,r:15},twinpark:{label:"Twin City Park",x:-138,z:42,r:15},
+  industry:{label:"Industry / Factory",x:84,z:48,r:16},
+  dam:{label:"River Dam",x:102,z:36,r:20},
+  waste:{label:"Waste Management Centre",x:84,z:74,r:15},
+  recycling:{label:"Recycling Centre",x:104,z:66,r:14},
+  landfill:{label:"Landfill (far from homes)",x:126,z:88,r:17}
 };
 let selectedPlace=null;
 function setActivity(a,placeKey,text,kind){
@@ -5361,6 +5433,11 @@ function activityKindFor(a,text){
   if(/phone|message/.test(t))return "phone";
   if(/newspaper|radio|tv news/.test(t))return "news";
   if(/iron/.test(t))return "iron";
+  if(/swim|splash/.test(t))return "swim";
+  if(/cycl|pedal/.test(t))return "cycle";
+  if(/driving|drive/.test(t))return "drive";
+  if(/carry|loading|packing/.test(t))return "carry";
+  if(/factory|machine|dam|turbine|recycl|sorting|compost/.test(t))return "checking";
   if(/bank|deposit|withdraw|loan|emi/.test(t))return "bank";
   if(/bath/.test(t))return "bath";
   if(/bathroom|toilet/.test(t))return "toilet";
@@ -5490,6 +5567,18 @@ function placeStatus(key,people,inside){
     case "teastall":return "Tea stall gossip corner: hot tea, snacks, newspaper talk, cricket and village news.";
     case "busstop":return "Bus stop: people wait with bags, check the road, board the bus and travel to market, city and work.";
     case "garage":return "Garage work: mechanic repairs vehicles, fills fuel, checks tyres, brakes and engines.";
+    case "industry":{ensureNewSystems();const ind=S.industry;
+      const owner=byId[ind.ownerId];
+      return "Factory "+ind.shift+": workers make and pack goods, chimney smoke is controlled by filters ("+Math.round(ind.filterLevel)+"% clean), green-belt trees around. Stock "+Math.round(ind.stock)+" boxes, profit "+Math.round(ind.profit)+" coins, owner "+(owner?owner.name:"-")+". Safety score "+Math.round(ind.safety)+"%, pollution near factory "+Math.round(ind.pollution)+"%. Goods truck goes to Market Street.";}
+    case "dam":{ensureNewSystems();const dam=S.dam;
+      const eng=byId[dam.engineerId];
+      return "River Dam: reservoir "+Math.round(dam.level)+"% full, gates "+Math.round(dam.gates*100)+"% open by season/rain, hydro electricity bonus +"+dam.hydro+", irrigation water to farms "+dam.irrigation+"%, flood risk "+dam.floodRisk+"%."+(dam.warning>simNow?" WARNING: gates will open slowly, stay away from river bank below.":"")+" Engineer "+(eng?eng.name:"-")+" checks gates and turbines. Fishing is restricted near the dam (red/yellow buoys).";}
+    case "waste":{ensureNewSystems();const w=S.waste;
+      return "Waste Centre: dustbins everywhere, garbage truck rounds, wet/dry segregation "+Math.round(w.segregation)+"%, compost pits making farm manure ("+Math.round(w.compost)+"), cleanliness "+Math.round(w.cleanliness)+"% (Village "+Math.round(w.areas.Village)+"%, Market "+Math.round(w.areas.Market)+"%, Homes "+Math.round(w.areas.Homes)+"%, School "+Math.round(w.areas.School)+"%, Industry "+Math.round(w.areas.Industry)+"%). Smell "+w.smell+"%, flies "+w.flies+"% — cleanup drives keep it down.";}
+    case "recycling":{ensureNewSystems();
+      return "Recycling Centre: plastic, paper, metal and glass are sorted into piles and reused. Total recycled so far "+Math.round(S.waste.recycled)+" loads. This keeps the landfill small.";}
+    case "landfill":{ensureNewSystems();
+      return "Landfill far from homes: remaining waste is covered with soil, closed parts are planted with young trees. Landfill level "+Math.round(S.waste.landfill)+"%. Segregation and recycling slow its growth.";}
     default:return n?n+" people here now: "+names+".":"Quiet right now. People will come here in their routine time.";
   }
 }
@@ -5503,7 +5592,8 @@ function placeDetails(key){
   }
   const INDOOR={school:1,cityschool:1,twinschool:1,college:1,clinic:1,
     cityhospital:1,police:1,court:1,hall:1,bank:1,library:1,temple:1,
-    postoffice:1,salon:1,tailor:1,shops:1,cityshops:1,twinshops:1,garage:1};
+    postoffice:1,salon:1,tailor:1,shops:1,cityshops:1,twinshops:1,garage:1,
+    industry:1,waste:1,recycling:1};
   const inside=people.filter(a=>a.inside===key||
     (key==="homes"&&a.inside==="home")||
     (INDOOR[key]&&a.placeKey===key&&!a.sleeping));
@@ -5559,7 +5649,10 @@ function renderPlacePanel(){
     (d.outside.length?d.outside.slice(0,14).map(personRow).join(""):'<span class="role">Nobody outside right now.</span>')+'</div>';
 }
 function nowItems(){
-  const keys=["school","police","farm","market","bank","clinic","square","temple","busstop","homes"];
+  const keys=["school","police","industry","dam","waste","farm","market","bank","clinic","square","temple","busstop","homes"];
+  const _ev=(typeof currentEvent==="function")?currentEvent():null;
+  if(_ev)keys.unshift(_ev.place);
+  if(S.fight)keys.unshift("square");
   if(S.disaster)keys.unshift("square");
   if(isRaining())keys.unshift("homes");
   const seen={},items=[];
@@ -5571,7 +5664,7 @@ function nowItems(){
     if(k==="homes"&&isRaining())text="Rain outside: most people are safe inside homes, some walk with umbrellas. "+text;
     items.push({key:k,label:d.label,text:text,count:d.people.length});
   });
-  return items.slice(0,8);
+  return items.slice(0,10);
 }
 function renderNowPanel(){
   const box=$("nowList");if(!box||!S)return;
@@ -5662,7 +5755,7 @@ function activitySpot(a,zone,doing){
     const f=fields[a.id%3];
     x=f[0]+(slot%6)*1.7;zz=f[1]+Math.floor(slot/6)*2.2;kind="farming";
     text="is "+cropWorkNow()+" in the farm field (crop "+Math.round((S.eco?S.eco.cropStage:.4)*100)+"%)";
-    if(a.vehicle==="tractor"&&slot%3===0)text="is driving the tractor slowly in the farm field";
+    if(a.vehicle==="tractor"&&slot%3===0){kind="drive";text="is driving the tractor slowly in the farm field";}
   }else if(zone==="clinic"||zone==="cityhospital"){
     const bx=zone==="clinic"?16:172,bz=zone==="clinic"?-21:-52;
     if(a.job==="Doctor"||a.job==="Healer"){x=bx-1.5+(slot%3)*1.5;zz=bz+1.1;kind="care";
@@ -5687,7 +5780,10 @@ function activitySpot(a,zone,doing){
     text=kind==="milking"?"is milking a cow carefully in the pasture":
       "is feeding animals and chickens in the pasture";
   }else if(zone==="lake"||zone==="river"){
-    if(a.job==="Fisher"||slot%3===0){kind="fishing";
+    if(zone==="lake"&&a.age>=6&&a.age<40&&slot%4===0){
+      x=-58+rand(-6,6);zz=64+rand(-5,5);kind="swim";
+      text="is swimming and splashing happily in the lake";}
+    else if(a.job==="Fisher"||slot%3===0){kind="fishing";
       x=zone==="lake"?-46+rand(-3,3):6+rand(-6,6);
       zz=zone==="lake"?54+rand(-2,2):26.2;
       text="is fishing quietly with a rod at the water edge";}
@@ -5747,6 +5843,24 @@ function activitySpot(a,zone,doing){
     text="is waiting at the bus stop with bags, ready to board the bus";
   }else if(zone==="army"){
     kind="patrol";text="is on army duty, training and guarding the village";
+  }else if(zone==="industry"){
+    x=84+rand(-6,6);zz=48+rand(-3.5,3.5);
+    kind=slot%3===0?"carry":"checking";
+    text=a.job==="Factory Worker"?
+      pick(["is operating a factory machine carefully with a helmet",
+        "is packing factory goods into boxes for the market truck",
+        "is checking product quality in the factory"]):
+      "is visiting the industry area and watching goods being made";
+  }else if(zone==="dam"){
+    x=pick([96,102,90])+rand(-2,2);zz=pick([26,32,44])+rand(-2,2);
+    kind="checking";
+    text=a.job==="Dam Engineer"?"is checking dam gates, turbines and reservoir level":
+      "is looking at the dam and reservoir from the safe viewing side";
+  }else if(zone==="waste"||zone==="recycling"||zone==="landfill"){
+    x=z.x+rand(-5,5);zz=z.z+rand(-3,3);kind="sweep";
+    text=zone==="recycling"?"is sorting plastic, paper, metal and glass for recycling":
+      zone==="landfill"?"is covering landfill waste with soil and planting trees on closed parts":
+      "is sorting wet and dry waste and turning compost pits";
   }
   return {x:x,z:zz,doing:text,kind:kind};
 }
@@ -6313,6 +6427,935 @@ function dailyLifeScan(step){
    paths, boats on the lake, bridges over the river, paths/plazas on
    ground, interior furniture inside its building, pasture barn inside
    the pasture fence. Trees/flowers/rocks use isClearGround + spacing. */
+
+/* ===== industry, dam, waste, fights, event calendar, fun animation =====
+   Added 27 Dec 2026. All in-world coins, non-graphic fights only.
+   Calendar: 1 life-year = 3 world days, mapped to 360 calendar days so
+   every festival has a date; each event lasts 12 calendar days of look. */
+const EVENT_CALENDAR=[
+ {key:"newyear",name:"New Year Celebration",day:1,season:"Winter",place:"square",x:0,z:2,
+  look:"gold banners, string lights, balloons and a stage in the square",
+  people:"bright party clothes and golden caps",colors:[0xffc93c,0xef476f,0x4361ee],hat:0xffc93c},
+ {key:"village",name:"Village Day",day:28,season:"Winter",place:"square",x:0,z:2,
+  look:"tricolour-style banners, flower garlands and flags on homes",
+  people:"clean festive clothes with small flags",colors:[0xff9933,0xffffff,0x138808],hat:0xffffff},
+ {key:"spring",name:"Spring Festival",day:55,season:"Spring",place:"square",x:0,z:2,
+  look:"pink and yellow flowers, flower arches and colourful stalls",
+  people:"spring colours, flower garlands and light scarves",colors:[0xff6ec7,0xffd166,0x7bc950],hat:0xff6ec7},
+ {key:"plantation",name:"Tree Plantation Day",day:82,season:"Spring",place:"forest",x:-62,z:-30,
+  look:"new saplings, watering cans and green banners near the forest",
+  people:"green caps and work clothes, carrying saplings",colors:[0x2f7d3c,0xa7d7a0,0xf2b134],hat:0x2f7d3c},
+ {key:"school",name:"School Annual Day",day:108,season:"Spring",place:"school",x:-6,z:-22,
+  look:"a decorated school stage, curtains, trophies and paper chains",
+  people:"school uniforms, ribbons and proud parent clothes",colors:[0x2e86ab,0xffffff,0xffc93c],hat:0x2e86ab},
+ {key:"sports",name:"Sports Day",day:134,season:"Summer",place:"playground",x:-1,z:-18,
+  look:"race lines, flags, a trophy table and team banners at the playground",
+  people:"sports jerseys, caps and running shoes",colors:[0xe4572e,0x06d6a0,0x4361ee],hat:0xe4572e},
+ {key:"marketfair",name:"Market Fair",day:160,season:"Summer",place:"market",x:55,z:13,
+  look:"extra colourful market stalls, bunting, lamps and fair banners",
+  people:"bright shopping clothes and fair caps",colors:[0xef476f,0xf2b134,0x06d6a0],hat:0xf2b134},
+ {key:"monsoon",name:"Monsoon Festival",day:188,season:"Monsoon",place:"lake",x:-50,z:54,
+  look:"blue-green banners, paper boats, wet shining paths and umbrellas",
+  people:"raincoats, umbrellas and monsoon colours",colors:[0x118ab2,0x06d6a0,0xffd166],hat:0x118ab2},
+ {key:"cleanup",name:"Cleanup Drive",day:214,season:"Monsoon",place:"waste",x:84,z:74,
+  look:"segregation bins, gloves, brooms and clean-street banners everywhere",
+  people:"cleanup caps, gloves and bright work vests",colors:[0x06d6a0,0xffc93c,0xffffff],hat:0x06d6a0},
+ {key:"harvest",name:"Harvest Festival",day:240,season:"Monsoon",place:"farm",x:-56,z:14,
+  look:"golden crop bundles, hay decorations, drums and a harvest stage",
+  people:"harvest colours, turbans/scarves and garlands",colors:[0xf2c94c,0xe4572e,0x7bc950],hat:0xf2c94c},
+ {key:"wedding",name:"Wedding Season",day:266,season:"Winter",place:"temple",x:-26,z:0,
+  look:"marigold garlands on homes and temple, lights and a wedding stage",
+  people:"best wedding-guest clothes, garlands and shining scarves",colors:[0xd90429,0xffc93c,0xff8fb5],hat:0xffc93c},
+ {key:"lights",name:"Festival of Lights",day:292,season:"Winter",place:"square",x:0,z:2,
+  look:"rows of lamps on every home, temple and street, glowing at night",
+  people:"festival clothes in red, gold and purple",colors:[0xffc93c,0xd90429,0x9b5de5],hat:0xd90429},
+ {key:"election",name:"Election Day",day:318,season:"Winter",place:"hall",x:10,z:-23,
+  look:"voting booths, queue ropes, banners and a results board at Town Hall",
+  people:"clean formal clothes, voting slips in hand",colors:[0x4361ee,0xffffff,0xff9933],hat:0x4361ee},
+ {key:"winterfair",name:"Winter Fair",day:344,season:"Winter",place:"market",x:55,z:13,
+  look:"winter stalls, warm lights, snow-white decorations and a fair stage",
+  people:"warm coats, caps and scarves",colors:[0xffffff,0xd90429,0x2e86ab],hat:0xd90429}
+];
+const EVENT_DAYS=12;
+function calendarDayNow(at){
+  const t=(typeof at==="number"?at:simNow);
+  return Math.floor(((t/YEAR_SEC)%1)*360)+1;
+}
+function eventAtDay(day){
+  return EVENT_CALENDAR.find(e=>{
+    let d=day-e.day; if(d<0)d+=360;
+    return d<EVENT_DAYS;
+  })||null;
+}
+function currentEvent(){return eventAtDay(calendarDayNow());}
+function nextEventInfo(){
+  const day=calendarDayNow(),cur=currentEvent();
+  let best=null,bestIn=999;
+  EVENT_CALENDAR.forEach(e=>{
+    let d=e.day-day; if(d<=0)d+=360;
+    if(d<bestIn){bestIn=d;best=e;}
+  });
+  return {current:cur,next:best,inDays:bestIn,
+    simSeconds:bestIn/360*YEAR_SEC};
+}
+function ensureNewSystems(){
+  if(!S.industry)S.industry={ownerId:null,workers:[],production:0,stock:40,
+    profit:0,shift:"day",smoke:0,pollution:0,filterLevel:72,greenBelt:65,
+    safety:88,lastInspection:0,truckT:0,goods:0};
+  if(!S.dam)S.dam={level:62,gates:.25,hydro:18,irrigation:55,warning:0,
+    lastRelease:0,engineerId:null,floodRisk:12};
+  if(!S.waste)S.waste={bins:18,segregation:64,compost:30,recycled:0,
+    landfill:22,cleanliness:76,smell:10,flies:8,truckT:0,lastRound:0,
+    areas:{Village:78,Market:72,Homes:80,School:84,Industry:66}};
+  if(!S.calendar)S.calendar={lastEventKey:"",lastEventYear:0,celebrated:{}};
+  if(!S.fight)S.fight=null;
+  if(!S.stats)S.stats={};
+  if(S.stats.fights==null)S.stats.fights=0;
+  if(S.stats.mediated==null)S.stats.mediated=0;
+  // assign owners / key workers once, from real adults
+  const adults=aliveAgents().filter(a=>a.age>=21&&a.age<=58&&!isJailed(a));
+  if(adults.length){
+    if(!S.industry.ownerId||!byId[S.industry.ownerId]||!byId[S.industry.ownerId].alive){
+      const o=adults.slice().sort((x,y)=>y.traits.ambition+x.coins/9-
+        (x.traits.ambition+y.coins/9))[0]||adults[0];
+      S.industry.ownerId=o.id;
+    }
+    if(!S.dam.engineerId||!byId[S.dam.engineerId]||!byId[S.dam.engineerId].alive){
+      const e=adults.find(a=>a.job==="Engineer")||adults[0];
+      S.dam.engineerId=e.id;
+    }
+  }
+  return S;
+}
+/* ---------- 3D: industry / dam / waste ---------- */
+let industrySmoke=[],damGateMeshes=[],damFlowMesh=null,reservoirMesh=null;
+let goodsTruck=null,garbageTruck=null,eventDecorGroups={},eventLampMats=[];
+function signAt(x,z,text){districtSign(x,z,text);}
+function buildIndustryDamWaste(){
+  ensureNewSystems();
+  const asphalt=texMat("asphalt",0xffffff,2,18);
+  roadStrip(62,20,80,42,4.4,asphalt,.031);
+  roadStrip(80,56,84,68,4.2,asphalt,.031);
+  roadStrip(92,72,112,84,4,asphalt,.031);
+  footpath(66,26,90,28,1.8);
+  /* --- Industry: factory hall, warehouse, chimney, green belt --- */
+  const ind=new THREE.Group();ind.position.set(84,0,48);scene.add(ind);
+  box(ind,18,.25,12,texMat("concrete",0xffffff,6,4),0,.12,0).castShadow=false;
+  box(ind,13,5.2,8,texMat("plaster",0xd7dde6,5,2),-1.5,2.85,-1);
+  const indRoof=box(ind,13.8,.35,8.8,0x475569,-1.5,5.65,-1);indRoof.rotation.z=.05;
+  for(let i=0;i<5;i++)box(ind,1.7,1.5,.12,windowMat,-6.5+i*2.6,3.6,3.06);
+  box(ind,4.6,1,.14,0xe4572e,-1.5,4.9,3.08);
+  box(ind,3.4,3.2,.16,0x334155,2.8,1.85,3.06); // loading door
+  box(ind,5,3.4,6,texMat("brick",0xf3e2c2,3,2),6.2,1.95,1.5); // warehouse
+  cone(ind,3.6,1.5,0x7a3b2e,6.2,4.4,1.5,4).rotation.y=Math.PI/4;
+  cyl(ind,.85,1.05,10.5,0x9aa5b1,-7.6,5.25,-3.4,14); // chimney
+  cyl(ind,.95,.95,.7,0xd90429,-7.6,10.2,-3.4,14);
+  cyl(ind,1.5,1.5,3.6,0x2e86ab,5.8,1.8,-3.6,14); // water/chemical tank (safe, labelled in panel)
+  for(let i=0;i<6;i++)box(ind,1.1,1.1,1.1,[0xb08954,0xc9a06c,0x8a5a33][i%3],
+    3.4+(i%3)*1.3,.8+(i>2?1.1:0),4.6);
+  for(let i=0;i<9;i++){ // green belt trees around factory
+    const gx=-9+i*2.25;
+    cyl(ind,.13,.18,1.5,0x6b4423,gx,.75,6.6,7);
+    ball(ind,.95,i%2?0x2f7d3c:0x3e9e4f,gx,2.1,6.6);
+  }
+  fenceRun(74,41,94,41);fenceRun(74,41,74,55);fenceRun(94,41,94,55);
+  specials.industry=ind;
+  industrySmoke=[];
+  for(let i=0;i<10;i++){
+    const puff=ball(scene,1,0xe8edf2,76.4,11+i*.9,44.6);
+    puff.material=puff.material.clone();puff.material.transparent=true;
+    puff.material.opacity=.5;puff.castShadow=false;
+    puff.userData.phase=i/10;industrySmoke.push(puff);
+  }
+  signAt(72,39.5,"Industry");
+  /* goods truck: factory -> market */
+  goodsTruck=buildVehicleMesh("truck",0xe4572e);scene.add(goodsTruck);
+  /* --- Dam on the east river + reservoir + powerhouse --- */
+  const damG=new THREE.Group();scene.add(damG);
+  reservoirMesh=new THREE.Mesh(new THREE.PlaneGeometry(46,11.5),
+    new THREE.MeshStandardMaterial({map:canvasTex("water",TEX.water,16,3),
+      color:0x9fd8ef,roughness:.18,transparent:true,opacity:.95}));
+  reservoirMesh.rotation.x=-Math.PI/2;reservoirMesh.position.set(120,.32,32);
+  damG.add(reservoirMesh);
+  const resBank=new THREE.Mesh(new THREE.PlaneGeometry(48,14),
+    texMat("sand",0xffffff,18,3));
+  resBank.rotation.x=-Math.PI/2;resBank.position.set(120,.015,32);damG.add(resBank);
+  box(damG,3.2,4.6,14.5,texMat("concrete",0xffffff,2,5),96,2.3,32); // dam wall
+  box(damG,4.2,.5,15.5,0x64748b,96,4.85,32); // crest road
+  for(let i=0;i<7;i++)box(damG,.14,1,.14,0x475569,94.4,5.6,25.6+i*2.15);
+  box(damG,.12,.12,14.5,0x475569,94.4,6.05,32);
+  damGateMeshes=[];
+  [-3.6,0,3.6].forEach(off=>{
+    const gate=box(damG,.5,2.6,2.6,0x1d4ed8,94.2,1.6,32+off);
+    damGateMeshes.push(gate);
+    cyl(damG,.16,.16,2.2,0x334155,96,5.9,32+off,8);
+  });
+  damFlowMesh=new THREE.Mesh(new THREE.PlaneGeometry(15,6.4),
+    new THREE.MeshStandardMaterial({color:0xbfe6ff,transparent:true,opacity:.55,roughness:.15}));
+  damFlowMesh.rotation.x=-Math.PI/2;damFlowMesh.position.set(86,.14,32);
+  damFlowMesh.visible=false;damG.add(damFlowMesh);
+  for(let i=0;i<5;i++){ // white foam below gates
+    const f=ball(damG,.7,0xffffff,92.5-i*1.6,.35,29.5+i*1.3);
+    f.scale.y=.4;f.castShadow=false;f.userData.foam=true;
+  }
+  const powerHouse=bigBuilding(102,44,0,8,3.8,6,0xe0e7ff,0x14406e);
+  specials.damPowerhouse=powerHouse;
+  cyl(damG,.5,.65,5.5,0x9aa5b1,106.5,2.75,44,10);
+  // restricted fishing zone buoys + warning sign poles
+  for(let i=0;i<6;i++){
+    ball(damG,.34,0xd90429,99+i*3,.45,26.8).castShadow=false;
+    ball(damG,.34,0xffc93c,99+i*3,.45,37.2).castShadow=false;
+  }
+  specials.dam=damG;
+  signAt(90,23.5,"River Dam");
+  /* --- Waste management centre + recycling + landfill --- */
+  const wasteG=new THREE.Group();wasteG.position.set(84,0,74);scene.add(wasteG);
+  box(wasteG,16,.22,11,texMat("concrete",0xffffff,6,4),0,.11,0).castShadow=false;
+  box(wasteG,9,3.6,6,texMat("plaster",0xdff2e2,4,2),-2,2,-1.5);
+  cone(wasteG,5.6,1.7,0x2a9d8f,-2,4.65,-1.5,4).rotation.y=Math.PI/4;
+  box(wasteG,4.4,.85,.14,0x14532d,-2,3.15,1.56);
+  // segregation bins: green wet, blue dry, red hazardous-separate
+  [[0x2f7d3c,-6.5],[0x2563eb,-4.8],[0xd90429,-3.1],[0xf2b134,-1.4]].forEach(b=>{
+    cyl(wasteG,.62,.52,1.25,b[0],b[1],.85,3.6,12);
+    cyl(wasteG,.68,.68,.14,0x334155,b[1],1.55,3.6,12);});
+  // compost pits
+  for(let i=0;i<3;i++){
+    box(wasteG,2.6,.7,1.9,0x6b4423,3.4+i*2.9,.55,3.4);
+    const heap=cone(wasteG,1.05,.9,0x5d7a35,3.4+i*2.9,1.25,3.4,9);heap.scale.z=.75;}
+  specials.waste=wasteG;
+  const recG=new THREE.Group();recG.position.set(104,0,66);scene.add(recG);
+  box(recG,13,.22,10,texMat("concrete",0xffffff,5,4),0,.11,0).castShadow=false;
+  box(recG,9.5,4,6.5,texMat("plaster",0xe2ecff,4,2),0,2.2,-1);
+  const recRoof=box(recG,10.2,.32,7.2,0x2563eb,0,4.4,-1);recRoof.rotation.z=-.05;
+  for(let i=0;i<4;i++)box(recG,1.5,1.3,.12,windowMat,-3.6+i*2.4,2.9,2.31);
+  // sorted material piles: plastic, paper, metal, glass
+  [[0x38e1ff,-4.5],[0xffffff,-1.8],[0x9aa5b1,.9],[0x7bc950,3.6]].forEach(p=>{
+    const pile=cone(recG,1.15,1.15,p[0],p[1],.8,3.9,9);pile.scale.z=.8;});
+  specials.recycling=recG;
+  const landG=new THREE.Group();landG.position.set(126,0,88);scene.add(landG);
+  box(landG,22,.18,14,texMat("soil",0xffffff,7,5),0,.09,0).castShadow=false;
+  for(let i=0;i<7;i++){
+    const mound=ball(landG,rand(1.8,3),i%2?0x8a7a5a:0x6d7a4a,
+      -8+(i%4)*5,.7,-4+Math.floor(i/4)*7);
+    mound.scale.y=.42;}
+  for(let i=0;i<10;i++){ // young trees planted on closed landfill part
+    const tx=-9+i*2;
+    cyl(landG,.1,.14,1.1,0x6b4423,tx,.55,6.2,6);
+    ball(landG,.7,0x3e9e4f,tx,1.6,6.2);}
+  fenceRun(114,80,138,80);fenceRun(114,80,114,96);fenceRun(138,80,138,96);
+  specials.landfill=landG;
+  signAt(73,66,"Waste Centre");
+  signAt(104,59.5,"Recycling");
+  /* dustbins across village (more than before) + garbage truck */
+  [[5,8],[15,16],[-8,4],[24,10],[48,12],[0,-10],[55,17],[68,-40],
+   [-42,-45],[36,-6],[-30,2],[84,40],[8,17],[-14,16]].forEach((pt,i)=>{
+    cyl(scene,.36,.3,.82,i%3?0x2f7d3c:0x2563eb,pt[0],.41,pt[1],10);
+    cyl(scene,.4,.4,.1,0x14532d,pt[0],.87,pt[1],10);});
+  garbageTruck=buildVehicleMesh("truck",0x2a9d8f);scene.add(garbageTruck);
+}
+/* ---------- event decorations: map + objects look per event ---------- */
+function decorBanner(parent,x,z,ry,colors,text){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry||0;parent.add(g);
+  cyl(g,.07,.09,4.6,0x6b4423,-3.4,2.3,0,7);cyl(g,.07,.09,4.6,0x6b4423,3.4,2.3,0,7);
+  box(g,7.2,1.05,.1,colors[0],0,4.15,0);
+  box(g,7.2,.34,.12,colors[1]||0xffffff,0,4.15,.02);
+  for(let i=0;i<9;i++){
+    const flag=box(g,.5,.62,.05,colors[i%colors.length],-3.2+i*.8,3.35,0);
+    flag.rotation.z=Math.sin(i)*.16;}
+  return g;
+}
+function decorStage(parent,x,z,ry,colors){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry||0;parent.add(g);
+  box(g,7,.7,3.6,0x8a5a33,0,.35,0);
+  box(g,7.4,.16,4,colors[0],0,.78,0);
+  cyl(g,.08,.1,4.4,0x6b4423,-3.4,2.2,-1.6,7);cyl(g,.08,.1,4.4,0x6b4423,3.4,2.2,-1.6,7);
+  box(g,7.2,1.1,.12,colors[1]||colors[0],0,4.1,-1.6);
+  box(g,.9,3.2,.1,colors[2]||colors[0],-3.1,2.4,-1.55);
+  box(g,.9,3.2,.1,colors[2]||colors[0],3.1,2.4,-1.55);
+  for(let i=0;i<6;i++)ball(g,.24,lampMat,-3+i*1.2,3.35,-1.45).castShadow=false;
+  return g;
+}
+function decorStalls(parent,cx,cz,colors,n){
+  for(let i=0;i<(n||4);i++){
+    const s=stall(cx-7.5+i*5,cz,i%2?Math.PI:0,colors[i%colors.length]);
+    scene.remove(s);parent.add(s);s.position.set(cx-7.5+i*5,0,cz);
+  }
+}
+function decorLights(parent,points,color){
+  points.forEach(p=>{
+    cyl(parent,.05,.07,2.6,0x6b4423,p[0],1.3,p[1],6);
+    const bulb=ball(parent,.26,lampMat,p[0],2.75,p[1]);bulb.castShadow=false;
+    ball(parent,.16,color||0xffc93c,p[0],2.35,p[1]).castShadow=false;});
+}
+function decorGarlands(parent,points,colors){
+  points.forEach((p,pi)=>{
+    for(let i=0;i<7;i++){
+      const t=i/6;
+      ball(parent,.17,colors[(i+pi)%colors.length],
+        p[0]-1.6+t*3.2,2.55-Math.sin(t*Math.PI)*.5,p[1]).castShadow=false;}});
+}
+function buildEventDecor(){
+  eventDecorGroups={};
+  const homeFronts=HOUSE_PLOTS.slice(0,20).map(p=>[p[0],p[1]+2.6]);
+  EVENT_CALENDAR.forEach(ev=>{
+    const g=new THREE.Group();g.visible=false;scene.add(g);
+    eventDecorGroups[ev.key]=g;
+    decorBanner(g,ev.x,ev.z-6,0,ev.colors,ev.name);
+    if(["newyear","school","harvest","wedding","winterfair","sports"].indexOf(ev.key)>=0)
+      decorStage(g,ev.x,ev.z+4.5,Math.PI,ev.colors);
+    if(["marketfair","winterfair","spring","harvest"].indexOf(ev.key)>=0)
+      decorStalls(g,ev.x,ev.z+9,ev.colors,4);
+    if(["lights","newyear","wedding","village"].indexOf(ev.key)>=0){
+      decorGarlands(g,homeFronts.slice(0,12),ev.colors);
+      decorLights(g,[[6,2],[-6,2],[0,9],[0,-5],[12,6],[-12,7],[20,8],[-20,10],
+        [-30,1],[55,10],[48,17],[62,10]],ev.colors[0]);
+      // temple flowers / lamps
+      decorGarlands(g,[[-30,-1.2],[-27.5,-2.5],[-32.5,-2.5]],ev.colors);
+    }
+    if(ev.key==="spring"||ev.key==="plantation"){
+      for(let i=0;i<26;i++){
+        const a=rand(0,6.28),r=rand(6,26);
+        ball(g,.3,ev.colors[i%3],ev.x+Math.cos(a)*r,.35,ev.z+Math.sin(a)*r*.8)
+          .castShadow=false;}
+      if(ev.key==="plantation")for(let i=0;i<12;i++){
+        cyl(g,.06,.08,.8,0x6b4423,-72+i*2,.4,-24+(i%3)*3,6);
+        ball(g,.5,0x3e9e4f,-72+i*2,1.15,-24+(i%3)*3);}
+    }
+    if(ev.key==="monsoon"){
+      for(let i=0;i<8;i++){ // paper boats on lake edge
+        const boat=cone(g,.42,.5,0xffffff,-52+i*2.2,.35,50+(i%3)*2,4);
+        boat.rotation.y=rand(0,3);}
+      decorLights(g,[[-44,50],[-38,55],[-52,46]],0x38e1ff);
+    }
+    if(ev.key==="cleanup"){
+      [[5,9],[15,17],[0,-9],[55,18],[36,-5],[-30,3]].forEach((p,i)=>{
+        cyl(g,.45,.38,1,i%2?0x2563eb:0x2f7d3c,p[0],.5,p[1],10);});
+      decorBanner(g,0,10,0,ev.colors,"Clean Village");
+    }
+    if(ev.key==="sports"){
+      for(let i=0;i<5;i++)box(g,9,.05,.28,0xffffff,-1,.06,-24+i*2.6).castShadow=false;
+      box(g,2.2,1,.8,0xffc93c,5,.5,-18); // trophy table
+      ball(g,.34,0xffc93c,5,1.35,-18);
+    }
+    if(ev.key==="election"){
+      for(let i=0;i<3;i++)box(g,1.5,2.1,1.3,0xffffff,5.5+i*3,1.05,-18.5);
+      for(let i=0;i<6;i++)cyl(g,.06,.06,1,0xd90429,4+i*2.2,.5,-15.8,6);
+      box(g,11,.08,.08,0xd90429,9.5,.95,-15.8);
+    }
+    if(ev.key==="winterfair"){
+      for(let i=0;i<30;i++)ball(g,rand(.35,.8),0xffffff,
+        ev.x+rand(-16,16),.22,ev.z+rand(-9,12)).castShadow=false;
+    }
+    if(ev.key==="harvest"){
+      for(let i=0;i<8;i++){
+        const bundle=cone(g,.55,1.7,0xf2c94c,-66+i*3,.85,22,8);bundle.scale.z=.7;}
+    }
+    if(ev.key==="school"){
+      decorGarlands(g,[[-6,-21.5],[-13.5,-20.5]],ev.colors);
+      for(let i=0;i<10;i++)box(g,.4,.55,.05,ev.colors[i%3],-11+i*1.1,3.1,-21.8);
+    }
+    g.traverse(o=>{o.castShadow=false;});
+  });
+  refreshEventDecor();
+}
+let lastEventLookKey="__none__";
+function refreshEventDecor(){
+  const ev=currentEvent();
+  const key=ev?ev.key:"";
+  Object.keys(eventDecorGroups).forEach(k=>{
+    eventDecorGroups[k].visible=(k===key&&qualityLevel>0);
+  });
+  if(specials.festival)
+    specials.festival.visible=!!((S.festival&&simNow<S.festival.until)||
+      (ev&&qualityLevel>0));
+  if(key!==lastEventLookKey){
+    lastEventLookKey=key;
+    agents.forEach(a=>{if(a.alive)applyPersonLook(a);});
+  }
+  return ev;
+}
+/* people look: event clothes / winter scarf / raincoat / sports / wedding */
+function personBaseCloth(a){
+  return a.job==="Police Officer"?0x1e3a8a:a.job==="Judge"?0x1f2430:
+    a.job==="Soldier"?0x4d6b35:a.clothes;
+}
+function applyPersonLook(a){
+  if(!a._clothM)return;
+  const ev=currentEvent(),season=seasonNow();
+  const raining=S.weather&&(S.weather.type==="Rain"||S.weather.type==="Storm");
+  let cloth=personBaseCloth(a),hat=null,scarf=null;
+  const uniform=["Police Officer","Judge","Soldier"].indexOf(a.job)>=0;
+  if(ev&&!uniform&&a.age>=3){
+    cloth=ev.colors[a.id%ev.colors.length];
+    hat=ev.hat;
+    if(ev.key==="winterfair"||season==="Winter")scarf=ev.colors[(a.id+1)%3];
+    if(ev.key==="wedding")scarf=0xffc93c;
+    if(ev.key==="cleanup")cloth=0x06d6a0;
+    if(ev.key==="sports")cloth=ev.colors[a.id%3];
+  }else if(raining&&a.age>=3){cloth=0xf2c94c;hat=0x118ab2;}
+  else if(season==="Winter"&&a.age>=3){scarf=[0xd90429,0x2e86ab,0x9b5de5][a.id%3];
+    hat=scarf;}
+  a._clothM.color.setHex(cloth);
+  if(a._eventHat){a._eventHat.visible=!!hat&&!a.sleeping;
+    if(hat)a._eventHat.children.forEach(c=>{
+      if(c.material&&c.material.color)c.material.color.setHex(hat);});}
+  if(a._eventScarf){a._eventScarf.visible=!!scarf&&!a.sleeping;
+    if(scarf&&a._eventScarf.material)a._eventScarf.material.color.setHex(scarf);}
+  a._lookKey=(ev?ev.key:"")+season+(raining?"rain":"");
+}
+/* ---------- simulation scans ---------- */
+function industryScan(step){
+  ensureNewSystems();
+  const ind=S.industry,h=hourNow(),yf=step/YEAR_SEC;
+  ind.shift=(h>=6&&h<14)?"morning shift":(h>=14&&h<22)?"evening shift":"night maintenance";
+  const working=h>=6&&h<22;
+  const workers=aliveAgents().filter(a=>a.job==="Factory Worker"&&a.age>=18);
+  ind.workers=workers.map(a=>a.id);
+  const rate=working?(2.2+workers.length*.9)*(ind.safety/100):.25;
+  ind.production+=rate*yf*22;
+  ind.stock=clamp(ind.stock+rate*yf*18,0,240);
+  ind.goods=Math.floor(ind.production);
+  // goods truck to market sells stock
+  if(ind.stock>55&&chance(1-Math.exp(-1.6*yf))){
+    const sold=Math.round(rand(28,60));
+    ind.stock-=sold;
+    const owner=byId[ind.ownerId];
+    const profit=Math.round(sold*rand(2.2,3.6));
+    ind.profit+=profit;
+    if(owner&&owner.alive)earnCoins(owner,profit,"Factory goods sold to market",.7);
+    S.villageFund=(S.villageFund||0)+Math.round(profit*.12); // tax
+    (S.shops||[]).forEach(s=>s.stock=clamp((s.stock||0)+8,0,160));
+    if(!catchingUp&&chance(.55))logEvent("Industry: a goods truck carried factory products to Market Street. Shops restocked and the factory earned "+profit+" coins.","big");
+  }
+  // wages
+  if(working&&chance(1-Math.exp(-1.1*yf))){
+    workers.forEach(w=>earnCoins(w,42,"Factory shift wage",.65));
+  }
+  // pollution vs filter + green belt
+  const emitted=working?rand(2.4,4.2):.7;
+  const cleaned=(ind.filterLevel/100)*2.6+(ind.greenBelt/100)*1.5;
+  ind.pollution=clamp(ind.pollution+(emitted-cleaned)*yf*16,0,60);
+  ind.smoke=working?clamp(.35+ind.pollution/70,0,1):.12;
+  if(S.eco){
+    S.eco.pollution=clamp(S.eco.pollution+(emitted-cleaned)*yf*9,2,92);
+  }
+  if(ind.pollution>34&&chance(1-Math.exp(-.8*yf))){
+    ind.filterLevel=clamp(ind.filterLevel+rand(6,12),40,98);
+    ind.greenBelt=clamp(ind.greenBelt+rand(3,7),40,98);
+    ind.pollution=clamp(ind.pollution-14,0,60);
+    if(!catchingUp)logEvent("Industry check: smoke filters were cleaned and more green-belt trees were planted around the factory. Air is improving.","justice");
+  }
+  // safety inspection
+  if(simNow-ind.lastInspection>YEAR_SEC*.5&&chance(1-Math.exp(-1.4*yf))){
+    ind.lastInspection=simNow;
+    ind.safety=clamp(irand(82,99),60,100);
+    const officer=rolePerson("Police Officer")||rolePerson("Engineer");
+    if(officer)setDuty(officer,84,42,"is doing a factory safety inspection",30);
+    if(!catchingUp)logEvent("Factory safety inspection done: machines, helmets, fire exits and smoke filters checked. Safety score "+ind.safety+"%.","justice");
+  }
+  // send a worker on duty sometimes (visible life)
+  if(working&&workers.length&&chance(1-Math.exp(-2.4*yf))){
+    const w=pick(workers);
+    setDuty(w,84+rand(-6,6),48+rand(-4,4),
+      pick(["is operating a factory machine carefully with a helmet",
+        "is packing factory goods into boxes for the market truck",
+        "is checking product quality in the factory",
+        "is loading goods onto the truck at the factory gate"]),34);
+  }
+}
+function damScan(step){
+  ensureNewSystems();
+  const dam=S.dam,yf=step/YEAR_SEC,season=seasonNow();
+  const raining=S.weather&&(S.weather.type==="Rain"||S.weather.type==="Storm");
+  const inflow=(season==="Monsoon"?16:season==="Winter"?4:season==="Summer"?-7:7)+
+    (raining?13:0);
+  // gates: open more in monsoon/rain or high level, close in summer drought
+  let targetGates=dam.level>82?.85:dam.level>68?.55:raining?.45:
+    season==="Summer"?.12:.28;
+  const wasWarning=dam.warning>simNow;
+  if(targetGates>.6&&dam.gates<=.6&&!wasWarning){
+    dam.warning=simNow+DAY_SEC*.12;
+    if(!catchingUp)logEvent("Dam warning: reservoir water is high. Gates will open slowly soon — people and animals must stay away from the river bank below the dam.","crime");
+    const eng=byId[dam.engineerId];
+    if(eng&&eng.alive)setDuty(eng,96,26,"is warning people before opening the dam gates",30);
+    const police=rolePerson("Police Officer");
+    if(police)setDuty(police,90,26,"is keeping people away from the river below the dam",30);
+  }
+  if(dam.warning&&simNow<dam.warning)targetGates=Math.min(targetGates,dam.gates+.05);
+  dam.gates=clamp(dam.gates+(targetGates-dam.gates)*Math.min(1,yf*42),0,1);
+  const outflow=dam.gates*40;
+  dam.level=clamp(dam.level+(inflow-outflow)*yf*7.5,14,98);
+  dam.hydro=Math.round(8+dam.gates*34+dam.level*.16); // electricity supply bonus
+  dam.irrigation=Math.round(clamp(30+dam.level*.55+(season==="Summer"?18:0),20,100));
+  dam.floodRisk=Math.round(clamp(dam.level-58+(raining?16:0)-dam.gates*22,2,92));
+  if(S.eco&&dam.irrigation>62)
+    S.eco.cropStage=clamp(S.eco.cropStage+yf*.12,0,1); // irrigation helps crops
+  if(dam.gates>.62&&chance(1-Math.exp(-.9*yf))&&!catchingUp){
+    dam.lastRelease=simNow;
+    logEvent("Dam gates opened in a controlled way. Water is flowing to farms and the hydro turbines are making electricity. Flood risk is controlled.","justice");
+  }
+  if(chance(1-Math.exp(-1.8*yf))){
+    const eng=byId[dam.engineerId];
+    if(eng&&eng.alive)setDuty(eng,102,44,
+      pick(["is checking dam gates, turbines and water level",
+        "is reading reservoir level and planning irrigation water for farms",
+        "is inspecting the dam wall and powerhouse machines"]),34);
+  }
+}
+function wasteScan(step){
+  ensureNewSystems();
+  const w=S.waste,yf=step/YEAR_SEC,h=hourNow();
+  const pop=aliveAgents().length;
+  // people mostly use bins; a little litter lowers cleanliness
+  const litter=pop*yf*.55*(1-w.segregation/160);
+  const cleaned=(h>=6&&h<19)?yf*7.5:yf*1.2;
+  w.cleanliness=clamp(w.cleanliness+cleaned-litter,18,99);
+  Object.keys(w.areas).forEach(k=>{
+    w.areas[k]=clamp(w.areas[k]+(w.cleanliness-w.areas[k])*.12+
+      rand(-1.4,1.4)*yf*8,15,99);});
+  w.landfill=clamp(w.landfill+pop*yf*.32*(1-w.segregation/130)-yf*1.1,4,96);
+  w.compost=clamp(w.compost+yf*5.5,0,120);
+  w.smell=clamp(Math.round((100-w.cleanliness)*.55+w.landfill*.28),2,92);
+  w.flies=clamp(Math.round(w.smell*.8-(w.cleanliness>78?18:0)),0,90);
+  if(S.eco&&w.cleanliness<45)
+    S.eco.pollution=clamp(S.eco.pollution+yf*5,2,92);
+  // garbage truck round
+  if(h>=6&&h<18&&chance(1-Math.exp(-1.5*yf))){
+    w.lastRound=simNow;
+    w.cleanliness=clamp(w.cleanliness+rand(5,10),18,99);
+    w.recycled+=irand(6,18);
+    const sweeper=rolePerson("Sweeper")||rolePerson("Waste Worker");
+    if(sweeper)setDuty(sweeper,pick([0,15,55,36]),pick([6,16,15,-6]),
+      "is sweeping streets and emptying dustbins into the garbage truck",36);
+    if(!catchingUp&&chance(.6))logEvent("Waste management: garbage truck finished its round. Wet and dry waste were separated, compost pits were turned, and recyclable things went to the Recycling Centre.","justice");
+  }
+  if(w.cleanliness<42&&chance(1-Math.exp(-.9*yf))){
+    w.cleanliness=clamp(w.cleanliness+16,18,99);
+    w.segregation=clamp(w.segregation+5,30,96);
+    crowdReact(0,2,"help",["Let us clean our village together!"],30,8);
+    if(!catchingUp)logEvent("Cleanup drive: students, sweepers and neighbours cleaned streets and market. Garbage piles, smell and flies went down.","big");
+  }
+  if(chance(1-Math.exp(-1.6*yf))){
+    const worker=rolePerson("Waste Worker")||rolePerson("Sweeper");
+    if(worker)setDuty(worker,84+rand(-5,5),74+rand(-3,3),
+      pick(["is sorting wet and dry waste at the Waste Centre",
+        "is turning compost pits so waste becomes farm manure",
+        "is sending plastic, paper and metal to recycling"]),34);
+    if(S.eco&&w.compost>55){w.compost-=28;S.eco.food=clamp(S.eco.food+5,0,220);}
+  }
+}
+const FIGHT_CAUSES=["money owed","jealousy","a land boundary","queue jumping",
+  "loud noise at night","a borrowed tool not returned","market price argument"];
+function startFight(a,b,cause){
+  if(!a||!b||a===b||S.fight)return false;
+  ensureNewSystems();
+  S.fight={aId:a.id,bId:b.id,cause:cause||pick(FIGHT_CAUSES),
+    until:simNow+rand(16,26),x:(a.x+b.x)/2,z:(a.z+b.z)/2,stage:"scuffle"};
+  S.stats.fights=(S.stats.fights||0)+1;
+  a._anim="angry";b._anim="angry";a._animUntil=S.fight.until;b._animUntil=S.fight.until;
+  say(a,"That is not fair! "+cause+" — answer me!",4);
+  pendingTalks.push({at:simNow+2,id:b.id,text:"Do not push me! Let us talk!"});
+  a.partnerId=b.id;b.partnerId=a.id;
+  a.friends[b.id]=clamp((a.friends[b.id]||30)-22,-60,100);
+  b.friends[a.id]=clamp((b.friends[a.id]||30)-22,-60,100);
+  a.trust=clamp(a.trust-5,0,100);b.trust=clamp(b.trust-5,0,100);
+  a.mood=clamp(a.mood-12,0,100);b.mood=clamp(b.mood-12,0,100);
+  // bystanders separate them (non-graphic: shouting/pushing only, no injury)
+  const bystanders=aliveAgents().filter(x=>x!==a&&x!==b&&x.age>=16&&
+    Math.hypot(x.x-S.fight.x,x.z-S.fight.z)<30).slice(0,3);
+  bystanders.forEach((x,i)=>{setDuty(x,S.fight.x+rand(-2,2),S.fight.z+rand(-2,2),
+    "is separating two people and calming the fight",22);
+    react(x,"help",6,i===0?"Stop, both of you! Calm down!":null);});
+  const police=rolePerson("Police Officer");
+  if(police)setDuty(police,S.fight.x,S.fight.z,
+    "is coming to stop a fight and keep peace",28);
+  setMovieFocus(S.fight.x,S.fight.z,"A fight broke out over "+S.fight.cause+
+    ". Neighbours are separating them.");
+  if(!catchingUp)logEvent("Fight in the village: "+a.name+" and "+b.name+
+    " argued loudly over "+S.fight.cause+" and pushed each other. "+
+    "Neighbours separated them; nobody was seriously hurt. Police were called.","crime");
+  return true;
+}
+function fightScan(step){
+  ensureNewSystems();
+  if(S.fight){
+    const a=byId[S.fight.aId],b=byId[S.fight.bId];
+    if(!a||!b||!a.alive||!b.alive){S.fight=null;return;}
+    if(simNow<S.fight.until){
+      // face each other, stay close, angry gestures via animation state
+      a.tx=b.x+ (a.x<b.x?-1.4:1.4);a.tz=b.z;
+      b.tx=a.x+ (b.x<a.x?-1.4:1.4);b.tz=a.z;
+      return;
+    }
+    // resolution: mediation / apology / compensation / court for repeat
+    const repeat=(a.fightCount||0)+(b.fightCount||0)>=3;
+    a.fightCount=(a.fightCount||0)+1;b.fightCount=(b.fightCount||0)+1;
+    const elder=aliveAgents().filter(x=>x.age>=55&&x!==a&&x!==b)
+      .sort((x,y)=>y.reputation-x.reputation)[0];
+    if(elder)setDuty(elder,S.fight.x,S.fight.z,
+      "is mediating between "+a.name+" and "+b.name+" like a wise elder",28);
+    if(repeat){
+      reportCrime("fight",a,b,0);
+      if(!catchingUp)logEvent("Repeat fight: police took "+a.name+
+        " and "+b.name+" to court. The judge will decide fine and community work.","justice");
+    }else{
+      const comp=irand(8,30);
+      const payer=a.traits.anger>b.traits.anger?a:b;
+      const receiver=payer===a?b:a;
+      const paid=Math.min(Math.max(0,Math.round(payer.coins)),comp);
+      payer.coins-=paid;receiver.coins+=paid;
+      say(payer,"Sorry. I lost my temper. Let us end this.",4);
+      pendingTalks.push({at:simNow+2.4,id:receiver.id,
+        text:"Okay. Do not repeat it. We are neighbours."});
+      a._anim="hug";b._anim="hug";
+      a._animUntil=simNow+7;b._animUntil=simNow+7;
+      a.friends[b.id]=clamp((a.friends[b.id]||0)+10,-60,100);
+      b.friends[a.id]=clamp((b.friends[a.id]||0)+10,-60,100);
+      S.stats.mediated=(S.stats.mediated||0)+1;
+      if(!catchingUp)logEvent("Peace again: "+(elder?elder.name+" mediated. ":"")+
+        payer.name+" apologised to "+receiver.name+" and paid "+paid+
+        " coins compensation. They shook hands; friendship is slowly repairing.","justice");
+    }
+    S.fight=null;
+    return;
+  }
+  if(catchingUp)return;
+  const yf=step/YEAR_SEC;
+  if(!chance(1-Math.exp(-1.05*yf)))return;
+  const adults=aliveAgents().filter(x=>isAdult(x)&&!isJailed(x)&&!x.sleeping&&
+    ["Police Officer","Judge"].indexOf(x.job)<0);
+  if(adults.length<2)return;
+  const a=pick(adults);
+  const near=adults.filter(x=>x!==a&&Math.hypot(x.x-a.x,x.z-a.z)<26);
+  const b=near.length?pick(near):pick(adults);
+  if(!b||b===a)return;
+  const heat=a.traits.anger+b.traits.anger+a.traits.jealousy*.6-
+    a.traits.patience-b.traits.patience-a.traits.kindness*.4;
+  if(heat>72&&chance(.62))startFight(a,b,pick(FIGHT_CAUSES));
+}
+function calendarScan(step){
+  ensureNewSystems();
+  const ev=currentEvent(),info=nextEventInfo();
+  refreshEventDecor();
+  if(ev){
+    const yr=yearNow();
+    if(S.calendar.lastEventKey!==ev.key||S.calendar.lastEventYear!==yr){
+      S.calendar.lastEventKey=ev.key;S.calendar.lastEventYear=yr;
+      // event life: people gather, dance/clap, mood up
+      const crowd=aliveAgents().filter(a=>!a.sleeping&&a.age>=4)
+        .slice(0,14);
+      crowd.forEach((a,i)=>{
+        if(i<8)setDuty(a,ev.x+rand(-7,7),ev.z+rand(-5,5),
+          "is celebrating "+ev.name+" with everyone",44);
+        a._anim=i%3===0?"dance":i%3===1?"clap":"wave";
+        a._animUntil=simNow+rand(14,30);
+        a.mood=clamp(a.mood+9,0,100);
+      });
+      if(ev.key==="cleanup"&&S.waste){
+        S.waste.cleanliness=clamp(S.waste.cleanliness+18,18,99);
+        S.waste.segregation=clamp(S.waste.segregation+6,30,96);
+      }
+      if(ev.key==="plantation"&&S.eco)
+        S.eco.forest=clamp(S.eco.forest+3,15,100);
+      if(ev.key==="election"){
+        // voting queue at Town Hall; leader result handled by yearly election too
+        aliveAgents().filter(isAdult).slice(0,8).forEach((a,i)=>
+          setDuty(a,5+i*1.4,-15.5,"is standing in the voting queue on Election Day",40));
+      }
+      if(!catchingUp){
+        startFestival(ev.name+" — "+ev.look+". People are wearing "+ev.people+".",
+          ev.x,ev.z);
+        if(typeof playEventSound==="function")playEventSound("festival");
+      }else{
+        addRecord("Event calendar: "+ev.name+" was celebrated. "+ev.look+".","village");
+      }
+    }
+  }
+  return info;
+}
+function renderCalendar(){
+  const box=$("calendarList");if(!box||!S)return;
+  ensureNewSystems();
+  const info=nextEventInfo(),day=calendarDayNow();
+  const head=$("calendarHead");
+  if(head)head.innerHTML=(info.current?
+    "<b>Today: "+esc(info.current.name)+"</b> — "+esc(info.current.look)+
+    ". People: "+esc(info.current.people)+".":
+    "<b>No festival today.</b> Next: "+esc(info.next.name)+" in "+
+    info.inDays+" calendar days.")+
+    "<br><span class='role'>Calendar day "+day+" of 360 · "+seasonNow()+
+    " · Next event: "+esc(info.next.name)+" ("+info.inDays+" days)</span>";
+  box.innerHTML=EVENT_CALENDAR.map(ev=>{
+    let d=ev.day-day;if(d<0)d+=360;
+    const now=info.current&&info.current.key===ev.key;
+    return '<button type="button" class="nowitem" data-place="'+ev.place+'"><b>'+
+      esc(ev.name)+(now?" · TODAY":"")+'</b>Day '+ev.day+' · '+esc(ev.season)+
+      (now?" · happening now":" · in "+d+" days")+'<br>'+esc(ev.look)+
+      '<br><span class="role">People: '+esc(ev.people)+'</span></button>';
+  }).join("");
+}
+/* ---------- fun character animation ---------- */
+const ANIM_STATES=["walk","run","sit","stand","wave","talk","laugh","dance",
+  "clap","hoe","sweep","carry","type","teach","stir","fishcast","skip",
+  "ball","cane","holdhands","hug","angry","sad","sleepbreathe","swim",
+  "cycle","drive","queue","prayer","exercise"];
+function animStateFor(a,moving,talking){
+  if(a._anim&&a._animUntil>simNow)return a._anim;
+  if(a.sleeping)return "sleepbreathe";
+  if(S&&S.fight&&(S.fight.aId===a.id||S.fight.bId===a.id))return "angry";
+  const k=a.activityKind||"";
+  const nearLake=Math.hypot(a.x+58,a.z-64)<15;
+  if(nearLake&&a.age>=6&&a.age<40&&!moving&&chance(.002))return "swim";
+  if(k==="swim")return "swim";
+  if(k==="cycle")return "cycle";
+  if(k==="drive")return "drive";
+  if(k==="farming")return "hoe";
+  if(k==="sweep"||k==="wash")return "sweep";
+  if(k==="typing"||k==="writing"||k==="study"||k==="bank")return "type";
+  if(k==="teaching")return "teach";
+  if(k==="cooking")return "stir";
+  if(k==="fishing")return "fishcast";
+  if(k==="prayer")return "prayer";
+  if(k==="exercise")return a.age<13?"skip":"exercise";
+  if(k==="queue")return "queue";
+  if(k==="tv"||k==="rest"||k==="eating")return "sit";
+  if(talking)return (a.mood>78&&chance(.01))?"laugh":"talk";
+  if(moving){
+    if(a.vehicle==="bicycle"&&a.age>=10&&a.id%3===0)return "cycle";
+    if((a.vehicle==="car"||a.vehicle==="tractor")&&a.id%4===0)return "drive";
+    if(a.age>=62)return "cane";
+    if(a.age<13)return "skip";
+    const sp=a._groundSpeed||5.4;
+    return sp>7?"run":"walk";
+  }
+  if(a.mood<34)return "sad";
+  if(a.age<13&&!moving)return "ball";
+  return "stand";
+}
+function animatePerson(a,dt,moving,talking){
+  if(!a._mesh||!a._armL)return;
+  const low=qualityLevel===0;
+  // far people on Low: simple swing only (performance cap)
+  const far=camTarget&&Math.hypot(a.x-camTarget.x,a.z-camTarget.z)>110;
+  const state=animStateFor(a,moving,talking);
+  a._animState=state;
+  const t=simNow*(low?2.2:3.1)+a.id*1.7;
+  const amp=low?.55:1;
+  let bob=0,squash=1,lean=0,headX=a.age>=60?.14:0,headY=0,headZ=0;
+  let armLx=0,armRx=0,armLz=.13,armRz=-.13,legLx=0,legRx=0;
+  const swing=moving?Math.sin(a.walkPhase):0;
+  if(state==="walk"||state==="cane"||state==="run"||state==="skip"){
+    const run=state==="run",skip=state==="skip",cane=state==="cane";
+    const s=swing*(run?1.05:skip?.85:cane?.45:.78)*amp;
+    legLx=s;legRx=-s;armLx=-s*.9;armRx=s*.9;
+    bob=Math.abs(Math.sin(a.walkPhase))*(run?.16:skip?.2:cane?.035:.085);
+    squash=1+Math.sin(a.walkPhase*2)*(run?.045:skip?.06:.025)*amp;
+    lean=run?.16:skip?.06:cane?.12:.045;
+    if(cane){armRx=-.55+Math.sin(a.walkPhase)*.18;armRz=-.3;}
+    if(skip){armLz=.75;armRz=-.75;}
+  }else if(state==="sit"){
+    legLx=-1.35;legRx=-1.35;bob=-.42;squash=.96;
+    armLx=-.55;armRx=-.55+Math.sin(t*1.4)*.12;headX=.12;
+  }else if(state==="wave"){
+    armRx=-2.85;armRz=-.5+Math.sin(t*4.2)*.55*amp;armLx=-.2;
+    bob=Math.abs(Math.sin(t*2.1))*.05;headZ=Math.sin(t*2)*.08;
+  }else if(state==="talk"){
+    armRx=-.85+Math.sin(t*2.7)*.42*amp;
+    armLx=-.55+Math.cos(t*2.2)*.3*amp;
+    headY=Math.sin(t*1.3)*.22;headX=Math.sin(t*2.4)*.07;
+    bob=Math.abs(Math.sin(t*2.7))*.025;
+    const partner=byId[a.partnerId];
+    if(partner&&partner.alive)headY=clamp(angDiff(
+      Math.atan2(partner.x-a.x,partner.z-a.z),a.faceA),-.7,.7);
+  }else if(state==="laugh"){
+    const sh=Math.sin(t*9)*.09*amp;
+    bob=Math.abs(Math.sin(t*9))*.06;headX=-.22+sh;
+    armLx=-.9+sh*2;armRx=-.9-sh*2;armLz=.55;armRz=-.55;squash=1+sh*.35;
+  }else if(state==="dance"){
+    const beat=Math.sin(t*3.4);
+    bob=Math.abs(Math.sin(t*3.4))*.24*amp;
+    legLx=beat*.65;legRx=-beat*.65;
+    armLx=-2.5+Math.sin(t*3.4)*.7*amp;
+    armRx=-2.5-Math.sin(t*3.4)*.7*amp;
+    armLz=.8;armRz=-.8;headZ=beat*.18;squash=1+beat*.05*amp;
+    a._mesh.rotation.y=a.faceA+Math.sin(t*1.7)*.55;
+  }else if(state==="clap"){
+    const c=Math.sin(t*6.5);
+    armLx=-1.45;armRx=-1.45;armLz=.25+c*.38*amp;armRz=-.25-c*.38*amp;
+    bob=Math.abs(Math.sin(t*6.5))*.045;headX=-.06;
+  }else if(state==="hoe"){
+    const chop=Math.sin(t*1.9);
+    lean=.38+chop*.16;headX=.42;
+    armLx=-1.5+chop*.65*amp;armRx=-1.5+chop*.65*amp;
+    legLx=.22;legRx=-.18;bob=chop*.05;
+  }else if(state==="sweep"){
+    const sw=Math.sin(t*2.3);
+    lean=.3;headX=.38;
+    armLx=-1.05+sw*.5*amp;armRx=-1.05-sw*.5*amp;
+    a._mesh.rotation.y=a.faceA+sw*.28;
+  }else if(state==="carry"){
+    armLx=-1.25;armRx=-1.25;armLz=.32;armRz=-.32;lean=.1;
+    bob=moving?Math.abs(Math.sin(a.walkPhase))*.05:.02;
+    legLx=swing*.55;legRx=-swing*.55;
+  }else if(state==="type"){
+    armLx=-.95+Math.sin(t*5.2)*.14*amp;
+    armRx=-.95+Math.cos(t*5.6)*.14*amp;headX=.3;lean=.14;
+  }else if(state==="teach"){
+    armRx=-2.05+Math.sin(t*1.8)*.5*amp;armLx=-.45;
+    headY=Math.sin(t*.9)*.3;bob=Math.abs(Math.sin(t*1.8))*.03;
+  }else if(state==="stir"){
+    const circ=t*2.6;
+    armRx=-1.05+Math.sin(circ)*.34*amp;armRz=-.3+Math.cos(circ)*.3;
+    armLx=-.7;lean=.18;headX=.3;
+  }else if(state==="fishcast"){
+    const cast=Math.sin(t*.85);
+    armRx=-1.2-cast*.95*amp;armLx=-1-cast*.6*amp;lean=cast*.12;headX=.08;
+  }else if(state==="ball"){
+    bob=Math.abs(Math.sin(t*3.6))*.13*amp;
+    legRx=-Math.max(0,Math.sin(t*3.6))*1.05*amp;legLx=.15;
+    armLx=-.7;armRx=-.7;armLz=.6;armRz=-.6;
+  }else if(state==="holdhands"){
+    armRx=-.35;armRz=-.95;armLx=swing*.5;legLx=swing*.6;legRx=-swing*.6;
+    bob=Math.abs(Math.sin(a.walkPhase))*.05;headZ=-.1;
+  }else if(state==="hug"){
+    armLx=-1.35;armRx=-1.35;armLz=.85;armRz=-.85;lean=.14;headZ=.14;
+    bob=Math.sin(t*2)*.025;
+  }else if(state==="angry"){
+    const stomp=Math.sin(t*7);
+    legRx=-Math.max(0,stomp)*.85*amp;legLx=.1;
+    armRx=-1.7+Math.sin(t*7)*.45*amp;armLx=-.8;
+    headX=.2;headZ=Math.sin(t*7)*.1;bob=Math.abs(stomp)*.05;lean=.16;
+  }else if(state==="sad"){
+    headX=.48;lean=.22;armLx=-.12;armRx=-.12;armLz=.05;armRz=-.05;
+    bob=Math.sin(t*.9)*.015;squash=.97;
+  }else if(state==="sleepbreathe"){
+    const br=Math.sin(simNow*1.5+a.id);
+    squash=1+br*.028;bob=br*.018;armLx=-.25;armRx=-.25;headX=.1;
+  }else if(state==="swim"){
+    const stroke=Math.sin(t*2.8);
+    armLx=-2.6+stroke*1.15*amp;armRx=-2.6-stroke*1.15*amp;
+    legLx=stroke*.55;legRx=-stroke*.55;
+    bob=-.55+Math.abs(Math.sin(t*2.8))*.09;lean=.55;headX=-.25;
+  }else if(state==="cycle"){
+    const pedal=t*3.2;
+    legLx=Math.sin(pedal)*.85;legRx=Math.sin(pedal+Math.PI)*.85;
+    armLx=-1.15;armRx=-1.15;lean=.34;bob=Math.sin(pedal*2)*.035;
+  }else if(state==="drive"){
+    armLx=-1.2+Math.sin(t*1.1)*.1;armRx=-1.2-Math.sin(t*1.1)*.1;
+    armLz=.42;armRz=-.42;legLx=-1.15;legRx=-1.15;bob=-.34;headY=Math.sin(t*.7)*.18;
+  }else if(state==="queue"){
+    bob=Math.sin(t*1.6)*.025;headY=Math.sin(t*.8)*.28;
+    armLx=-.45;armRx=-.75+Math.sin(t*2)*.12;
+  }else if(state==="prayer"){
+    armLx=-1.45;armRx=-1.45;armLz=.45;armRz=-.45;headX=.34;
+    bob=Math.sin(t*1.2)*.02;
+  }else if(state==="exercise"){
+    const j=Math.sin(t*3);
+    armLx=-2.4+j*.65*amp;armRx=-2.4-j*.65*amp;
+    legLx=j*.5;legRx=-j*.5;bob=Math.abs(j)*.13*amp;
+  }else{ // stand: breathing, weight shift, occasional wave
+    bob=Math.sin(t*1.25)*.022;squash=1+Math.sin(t*1.25)*.012;
+    armLx=Math.sin(t*1.25)*.07;armRx=-Math.sin(t*1.25)*.07;
+    headY=Math.sin(t*.55)*.24;
+    if(!low&&!far&&chance(.0006)){a._anim="wave";a._animUntil=simNow+3;}
+    if(!low&&a.mood>82&&chance(.0004)){a._anim="laugh";a._animUntil=simNow+3.4;}
+  }
+  if(far&&low){ // cap: only legs/arms swing far away
+    a._legL.rotation.x=legLx;a._legR.rotation.x=legRx;
+    a._armL.rotation.x=armLx;a._armR.rotation.x=armRx;
+    return;
+  }
+  a._legL.rotation.x=legLx;a._legR.rotation.x=legRx;
+  a._armL.rotation.x=armLx;a._armR.rotation.x=armRx;
+  a._armL.rotation.z=armLz;a._armR.rotation.z=armRz;
+  if(a._head){a._head.rotation.x=headX;a._head.rotation.y=headY;
+    a._head.rotation.z=headZ+(a.sick?.16:0);}
+  const lying=a.sleeping&&a.inside==="home"&&!moving;
+  if(!lying){
+    a._mesh.position.y+=bob;
+    a._mesh.rotation.x=lean;
+  }
+  const base=scaleOf(a.age);
+  const cur=a._mesh.scale.x;
+  const target=base*squash;
+  a._mesh.scale.set(cur+(target-cur)*Math.min(1,dt*10),
+    cur+(base*(2-squash)-cur)*Math.min(1,dt*10),
+    cur+(target-cur)*Math.min(1,dt*10));
+  // blink
+  if(a._eyeL&&a._eyeR){
+    const blink=((simNow*0.9+a.id*0.37)%3.7)<0.11&&!a.sleeping;
+    a._eyeL.scale.y=a._eyeR.scale.y=blink?.12:1;
+  }
+  if(a._cane)a._cane.visible=a.age>=62&&!a.sleeping;
+  if(a._ball){
+    a._ball.visible=state==="ball"&&qualityLevel>0;
+    if(a._ball.visible)a._ball.position.y=.28+Math.abs(Math.sin(t*3.6))*.55;
+  }
+  if(a._carryBox)a._carryBox.visible=state==="carry";
+  if(a._bike)a._bike.visible=state==="cycle";
+  if(a._splash){a._splash.visible=state==="swim";
+    if(a._splash.visible){const sp=1+Math.sin(t*2.8)*.18;
+      a._splash.scale.set(sp,sp,1);}}
+  // couple hold hands when walking close together
+  const partner=byId[a.spouseId]||byId[a.datingId];
+  if(partner&&partner.alive&&moving&&
+     Math.hypot(partner.x-a.x,partner.z-a.z)<3.2&&
+     state==="walk"){a._anim="holdhands";a._animUntil=simNow+2.5;}
+}
+/* ---------- per-frame visuals for new systems ---------- */
+let newVisualAcc=0;
+function updateNewWorldVisuals(dt){
+  ensureNewSystems();
+  const ind=S.industry,dam=S.dam,w=S.waste;
+  // chimney smoke: controlled, rises and fades; Low hides most
+  industrySmoke.forEach((puff,i)=>{
+    puff.visible=qualityLevel>0||i<3;
+    if(!puff.visible)return;
+    puff.userData.phase+=dt*.09*(0.6+ind.smoke);
+    if(puff.userData.phase>1)puff.userData.phase-=1;
+    const p=puff.userData.phase;
+    puff.position.set(76.4+p*4.5,11+p*7,44.6+p*1.8);
+    const s=(0.55+p*1.9)*(0.45+ind.smoke*.75);
+    puff.scale.set(s,s*.62,s);
+    puff.material.opacity=(1-p)*.42*ind.smoke;
+    puff.material.color.setHex(ind.pollution>30?0xb9c0c9:0xe8edf2);
+  });
+  // dam gates + flow + reservoir level
+  damGateMeshes.forEach(g=>{g.position.y=1.6-dam.gates*1.25;});
+  if(damFlowMesh){
+    damFlowMesh.visible=dam.gates>.18;
+    damFlowMesh.material.opacity=.18+dam.gates*.5;
+    damFlowMesh.scale.x=.55+dam.gates*.8;
+  }
+  if(reservoirMesh)reservoirMesh.position.y=.12+dam.level/100*.42;
+  // goods truck factory <-> market, garbage truck rounds
+  const truckRoute=(mesh,t,from,to,speed)=>{
+    if(!mesh)return;
+    const len=Math.hypot(to.x-from.x,to.z-from.z);
+    const cyc=((t*speed/len)%2+2)%2;
+    const f=cyc<1?cyc:2-cyc,dir=cyc<1?1:-1;
+    mesh.position.set(from.x+(to.x-from.x)*f,0,from.z+(to.z-from.z)*f);
+    mesh.rotation.y=Math.atan2((to.x-from.x)*dir,(to.z-from.z)*dir);
+    mesh.userData.wheels.forEach(wh=>wh.rotation.x+=dt*speed*dir/.42);
+  };
+  ind.truckT=(ind.truckT||0)+dt;
+  truckRoute(goodsTruck,ind.truckT,{x:80,z:42},{x:62,z:18},13);
+  w.truckT=(w.truckT||0)+dt;
+  truckRoute(garbageTruck,w.truckT,{x:80,z:68},{x:20,z:16},10.5);
+  newVisualAcc+=dt;
+  if(newVisualAcc>1.2){
+    newVisualAcc=0;
+    refreshEventDecor();
+    agents.forEach(a=>{
+      if(!a.alive||!a._clothM)return;
+      const ev=currentEvent();
+      const key=(ev?ev.key:"")+seasonNow()+
+        (S.weather&&(S.weather.type==="Rain"||S.weather.type==="Storm")?"rain":"");
+      if(a._lookKey!==key)applyPersonLook(a);
+    });
+  }
+}
+
 const LAYOUT_OBJECTS=[
  ["School",-6,-26,8.5,5],["School wing",-13.5,-25,5.5,4.4],
  ["College",-30,-48,9,5.6],["Clinic/Hospital",16,-21,6.5,4.6],
@@ -6333,7 +7376,13 @@ const LAYOUT_OBJECTS=[
  ["Sign: Tea Stall",20,16.8,.5,.5],["Sign: Bus Stop",11.5,16.8,.5,.5],
  ["Sign: Market Street",43,9,.5,.5],["Sign: Riverside",68,-33,.5,.5],
  ["Sign: Campus",-37,-41,.5,.5],["Sign: Farm",-49,21,.5,.5],
- ["Sign: Lake",-40,58,.5,.5],["Sign: Pasture",43,52,.5,.5]
+ ["Sign: Lake",-40,58,.5,.5],["Sign: Pasture",43,52,.5,.5],
+ ["Factory",84,48,18,12],["Dam wall",96,32,3.2,14.5],
+ ["Reservoir",121,32,42,11.5],["Dam powerhouse",102,44,8,6],
+ ["Waste Centre",84,74,16,11],["Recycling Centre",104,66,13,10],
+ ["Landfill",126,88,22,14],
+ ["Sign: Industry",72,39.5,.5,.5],["Sign: Dam",90,23.5,.5,.5],
+ ["Sign: Waste",73,66,.5,.5],["Sign: Recycling",104,59.5,.5,.5]
 ];
 const LAYOUT_FIELDS=[["West farm field",-64,12,26,16],
  ["West farm field 2",-64,-8,22,12],["South farm field",-34,48,20,12],
@@ -6360,7 +7409,8 @@ function layoutAudit(){
     ["Campus road",-42,-20,4.2,70]];
   all.forEach(o=>{
     roads.forEach(r=>{if(boxOverlap(o,r))issues.push(o[0]+" on "+r[0]);});
-    if(o[2]+o[4]/2>28.5&&o[2]-o[4]/2<35.5&&Math.abs(o[1])<210)
+    if(o[2]+o[4]/2>28.5&&o[2]-o[4]/2<35.5&&Math.abs(o[1])<210&&
+       o[0]!=="Dam wall"&&o[0]!=="Reservoir")
       issues.push(o[0]+" on river");
     const lakeD=Math.hypot(o[1]+58,o[2]-64);
     if(lakeD<17.5+Math.max(o[3],o[4])/2)issues.push(o[0]+" in lake");
@@ -6375,6 +7425,7 @@ function layoutAudit(){
   const result={issues:issues,checked:all.length,
     mapWidth:b.hw*2,mapHeight:b.hh*2,
     exceptions:["people/pets on paths","boats on lake","bridges over river",
+      "dam wall and reservoir on river by design",
       "paths/plazas on ground","interior furniture inside buildings",
       "pasture barn inside pasture fence"]};
   layoutAuditCache={stageKey:stageKey,result:result};
@@ -6468,6 +7519,18 @@ function renderStats(){
   $("sGraduates").textContent=S.stats.graduates||0;
   $("sLiteracy").textContent=(adults.length?
     Math.round(adults.filter(a=>(a.education||0)>=1).length/adults.length*100):0)+"%";
+  const _evEl=$("sEvent");
+  if(_evEl&&typeof nextEventInfo==="function"){
+    const _info=nextEventInfo();
+    _evEl.textContent=_info.current?_info.current.name.split(" ")[0]+" ✓":
+      _info.next.name.split(" ")[0]+" in "+_info.inDays+"d";
+    _evEl.title=_info.current?_info.current.name:
+      "Next: "+_info.next.name+" in "+_info.inDays+" calendar days";
+  }
+  const _cl=$("sClean");if(_cl)_cl.textContent=
+    Math.round(S.waste?S.waste.cleanliness:76)+"%";
+  const _dm=$("sDam");if(_dm)_dm.textContent=
+    Math.round(S.dam?S.dam.level:62)+"%";
   updateClockHUD(true);
 }
 function tagsFor(a){
@@ -6833,6 +7896,7 @@ function applyQuality(level){
     if(clouds.indexOf(g)>=0)g.visible=qualityLevel===2||(qualityLevel===1&&i%2===0);
     else g.visible=qualityLevel>0;
   });
+  if(typeof refreshEventDecor==="function")refreshEventDecor();
   resizeWorld();
 }
 let qualityCooldown=0;
@@ -7037,6 +8101,7 @@ function drawMinimap(){
   const places=[[0,2,"Village"],[55,13.5,"Market"],[68,-46,"Riverside Town"],
     [-42,-50,"Campus"],[-64,12,"Farm"],[-58,64,"Lake"],[42,68,"Pasture"],[36,20,"Graveyard"],
     [36,-12,"Bank"],[-30,-5,"Temple"],[8,22,"Post"],[-8,22,"Salon"],[20,18,"Tea"],[8,17,"Bus"],
+    [84,48,"Industry"],[102,32,"Dam"],[84,74,"Waste"],[104,66,"Recycling"],
     [155,-35,stage>=3?"City District":"Future City"],
     [-155,55,stage>=4?"Twin City":"Future Twin City"]];
   g.font="600 15px system-ui,sans-serif";g.textAlign="center";
@@ -7135,7 +8200,13 @@ function init(){
   safeStep("renderFeed",renderFeed);safeStep("renderStats",renderStats);
   safeStep("renderAgents",renderAgents);safeStep("renderCard",renderCard);
   safeStep("renderRecords",renderRecords);safeStep("renderNowPanel",renderNowPanel);
+  if(typeof ensureNewSystems==="function")ensureNewSystems();
+  if(typeof renderCalendar==="function")safeStep("calendar",renderCalendar);
   $("placeClose").onclick=()=>{selectedPlace=null;$("placePanel").style.display="none";};
+  const _cal=$("calendarList");
+  if(_cal)_cal.addEventListener("click",e=>{
+    const btn=e.target.closest("[data-place]");
+    if(btn)openPlace(btn.dataset.place);});
   $("nowList").addEventListener("click",e=>{
     const btn=e.target.closest("[data-place]");
     if(btn)openPlace(btn.dataset.place);});
@@ -7357,6 +8428,8 @@ function init(){
     if(S.disaster&&S.disaster.phase==="active"&&S.disaster.type==="cyclone")
       camTheta+=dt*.012;
     safeStep("sound",()=>updateSound(dt));
+    if(typeof updateNewWorldVisuals==="function")
+      safeStep("newworld",()=>updateNewWorldVisuals(dt));
     try{renderer.render(scene,camera);}
     catch(e){
       lastCanvasW=0;lastCanvasH=0;resizeWorld();sanitizeCamera();
@@ -7368,7 +8441,8 @@ function init(){
     if(uiAcc>1){uiAcc=0;try{lastHomes=applyUnlocks(false);renderStats();
       drawMinimap();if(selectedPlace)renderPlacePanel();}catch(e){
       try{updateClockHUD(true);}catch(e2){}}}
-    if(cardAcc>2.5){cardAcc=0;safeStep("card",renderCard);safeStep("now",renderNowPanel);}
+    if(cardAcc>2.5){cardAcc=0;safeStep("card",renderCard);safeStep("now",renderNowPanel);
+      if(typeof renderCalendar==="function")safeStep("calendar",renderCalendar);}
     if(listAcc>4){listAcc=0;safeStep("agents",renderAgents);}
     if(saveAcc>8){saveAcc=0;safeStep("save",serialize);}
   }
