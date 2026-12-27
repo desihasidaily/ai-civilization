@@ -158,7 +158,7 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
 
 <div class="wrap">
   <div class="stats">
-    <div class="stat"><b id="sPop">-</b><span>Visible people</span></div>
+    <div class="stat" title="Named core families you can see and follow in 3D"><b id="sPop">-</b><span>Visible people (named)</span></div>
     <div class="stat"><b id="sEra">Loading</b><span>Era</span></div>
     <div class="stat"><b id="sStage">Loading</b><span>Map stage</span></div>
     <div class="stat"><b id="sBirth">-</b><span>Babies born</span></div>
@@ -166,11 +166,11 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
     <div class="stat"><b id="sDeath">-</b><span>Deaths</span></div>
     <div class="stat"><b id="sSick">-</b><span>Sick now</span></div>
     <div class="stat"><b id="sGen">-</b><span>Generations</span></div>
-    <div class="stat"><b id="sHomes">-</b><span>Occupied homes</span></div>
+    <div class="stat" title="Homes with at least one living resident. A few empty/new houses may be shown in 3D but are not counted here."><b id="sHomes">-</b><span>Occupied homes only</span></div>
     <div class="stat"><b id="sDivorce">-</b><span>Divorces</span></div>
     <div class="stat"><b id="sCrime">-</b><span>Crimes reported</span></div>
     <div class="stat"><b id="sSolved">-</b><span>Cases solved</span></div>
-    <div class="stat"><b id="sJobs">-</b><span>Jobs (age 18-64)</span></div>
+    <div class="stat" title="Employed people / everyone aged 18-64, including students and older workers aged 62-64"><b id="sJobs">-</b><span>Employed / all age 18-64</span></div>
     <div class="stat"><b id="sBiz">-</b><span>Businesses</span></div>
     <div class="stat"><b id="sVehicles">-</b><span>Vehicles owned</span></div>
     <div class="stat"><b id="sFund">-</b><span>Village fund (coins)</span></div>
@@ -183,17 +183,18 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
     <div class="stat"><b id="sAir">82%</b><span>Air quality</span></div>
     <div class="stat"><b id="sAnimals">-</b><span>Animals (all areas)</span></div>
     <div class="stat"><b id="sFoodSupply">60</b><span>Food supply</span></div>
-    <div class="stat"><b id="sStudents">-</b><span>Students</span></div>
+    <div class="stat" title="School children age 6-17 plus every adult whose job is Student or who is enrolled in college"><b id="sStudents">-</b><span>Students (school + adult)</span></div>
     <div class="stat"><b id="sGraduates">-</b><span>Graduates alive</span></div>
     <div class="stat"><b id="sLiteracy">0%</b><span>Literacy</span></div>
     <div class="stat"><b id="sEvent">-</b><span id="sEventLabel">Next event</span></div>
     <div class="stat"><b id="sClean">76%</b><span>Cleanliness</span></div>
     <div class="stat"><b id="sDam">62%</b><span>Dam water</span></div>
-    <div class="stat"><b id="sPopTotal">-</b><span>Settlement population</span></div>
+    <div class="stat" title="Visible named people plus nearby hamlets and town homes that are counted but not individually drawn"><b id="sPopTotal">-</b><span>Settlement population</span></div>
     <div class="stat"><b id="sTech">-</b><span>Technology era</span></div>
     <div class="stat"><b id="sInvent">-</b><span>Inventions</span></div>
     <div class="stat"><b id="sSpacePop">-</b><span>Space population</span></div>
   </div>
+  <p class="role" style="margin:8px 2px 0">Visible people are the named families drawn in 3D. Settlement population is larger: it also counts nearby hamlets and town homes. Occupied homes counts only homes with a living resident; empty/new houses are not counted.</p>
 
   <div class="stagepanel" id="stagePanel">
     <div class="row"><span>Map growth: <b id="stageName">Loading</b></span><span class="next" id="stageNext">Loading shared world...</span></div>
@@ -233,7 +234,7 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
 
   <div class="card" style="margin-top:12px">
     <h2>What is happening now</h2>
-    <p class="role" style="margin-bottom:10px">Live details from school, police, farm, market, hospital and other places. Tap any item to go there. You can also tap a building or place in the 3D world.</p>
+    <p class="role" id="nowAlloc" style="margin-bottom:10px">Live details from every place. Each living person is allocated to exactly one place bucket below (inside + nearby + travelling), so all buckets add up to visible people. Tap any item to go there.</p>
     <div class="nowlist" id="nowList"></div>
   </div>
 
@@ -326,14 +327,15 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;",
 /*watchfix6-pure-start*/
 /* Label size grows with camera distance so names stay readable in
    Whole World (radius 92-160) as well as close zoom. */
-function labelScaleForRadius(r){return clamp((r||40)/27,1,7.6);}
+function labelScaleForRadius(r){return clamp((r||40)/17,1,12);}
 /* Nearest ~14 people to the camera target, at EVERY zoom level. */
 function selectLabelIds(list,cx,cz,limit){
   return (list||[]).filter(a=>a&&a.alive!==false)
     .slice().sort((p,q)=>(Math.hypot(p.x-cx,p.z-cz)-Math.hypot(q.x-cx,q.z-cz))||p.id-q.id)
     .slice(0,(typeof qualityLevel!=="undefined"&&qualityLevel===0)?Math.min(limit||14,8):(limit||14)).map(a=>a.id);
 }
-function isSquareNightHour(h){return h>=20||h<6.5;}
+function nightFactorAt(h){return h>=19.5||h<5.5?1:h>=18.5?(h-18.5):h<6.5?clamp((6.5-h),0,1):0;}
+function isSquareNightHour(h){return nightFactorAt(h)>.55;}
 /* Physical occupancy only: sleeping / inside-home people are never
    "at" an outdoor place even if their home plot touches its apron,
    and a stale assignment never counts as presence. */
@@ -3350,7 +3352,7 @@ function timeLabel(){
   return h<5?"Night":h<7?"Sunrise":h<11?"Morning":h<14?"Midday":
     h<17?"Afternoon":h<19.5?"Evening":h<22.5?"Night":"Late night";
 }
-function isNight(){const h=hourNow();return h>=19.5||h<5.5;}
+function isNight(){return nightFactorAt(hourNow())>.55;}
 function homePos(a){
   const p=HOUSE_PLOTS[clamp(a.homePlot||0,0,HOUSE_PLOTS.length-1)];
   return {x:p[0]+rand(-1.6,1.6),z:p[1]+rand(1.8,3)};
@@ -3628,12 +3630,12 @@ function updatePeople(dt){
           Math.hypot(byId[x].x-camTarget.x,byId[x].z-camTarget.z)-
           Math.hypot(byId[y].x-camTarget.x,byId[y].z-camTarget.z));
         _ordered.forEach(id=>{
-          if(labelSet.size>=14)return;
+          if(labelSet.size>=(camRadius>120?8:camRadius>80?11:14))return;
           const a=byId[id];if(!a)return;
           const v=new THREE.Vector3(a.x,2.7*scaleOf(a.age),a.z).project(camera);
           if(v.z>1)return;
           const px=(v.x*.5+.5)*_r.width,py=(-v.y*.5+.5)*_r.height;
-          const box={x:px-52,y:py-15,w:104,h:30};
+          const _lw=camRadius>120?150:camRadius>80?126:104,_lh=camRadius>120?38:30;const box={x:px-_lw/2,y:py-_lh/2,w:_lw,h:_lh};
           if(_boxes.some(b=>box.x<b.x+b.w&&box.x+box.w>b.x&&box.y<b.y+b.h&&box.y+box.h>b.y))return;
           _boxes.push(box);labelSet.add(id);
         });
@@ -3872,7 +3874,7 @@ function updateSky(dt){
     Math.sin(moonH*Math.PI)*230+18,-335);
   moonMesh.scale.setScalar(1);
   moonMesh.visible=h>=18.5||h<6;
-  const night=h>=19.5||h<5.5?1:h>=18.5?(h-18.5):h<6.5?clamp((6.5-h),0,1):0;
+  const night=nightFactorAt(h);
   stars.material.opacity=night*.95*(weather==="Rain"||weather==="Cloudy"?.15:1);
   const powerOn=S.power&&simNow<S.power.outageUntil?0:
     S.power?clamp(S.power.level/85,.15,1):1;
@@ -3887,9 +3889,9 @@ function updateSky(dt){
       m.material.opacity=(weather==="Rain"||weather==="Storm")?.96:
         .62+clamp(daylight,0,1)*.33;
       m.material.color.set(weather==="Rain"||weather==="Storm"?0x9aa8ba:
-        h>=17&&h<19.5?0xffd9c2:h>=19.5||h<5.5?0xb9c8e8:0xffffff);
+        h>=17&&h<19.5?0xffd9c2:night>.55?0xb9c8e8:0xffffff);
       if(m.material.emissive)m.material.emissive.setHex(
-        h>=19.5||h<5.5?0x33415e:0x555555);
+        night>.55?0x33415e:0x555555);
     });
   });
   foamStrips.forEach(f=>{
@@ -5031,7 +5033,7 @@ function ensureEconomy(){
     }
     const def=SHOP_DEFS.find(d=>d.type===shop.type);
     shop.open=(!def||!def.unlock||S.unlocked.indexOf(def.unlock)>=0)&&
-      hourNow()>=7&&hourNow()<21&&(!S.power||S.power.level>22||shop.type==="grocery");
+      hourNow()>=8&&hourNow()<20&&(!S.power||S.power.level>22||shop.type==="grocery");
   });
   if(!S.businesses.length&&adults.length>4){
     const owner=adults.slice().sort((x,y)=>y.traits.ambition-x.traits.ambition)[0];
@@ -6316,7 +6318,9 @@ const PLACES={
   jupiter:{label:"Jupiter Moons Colony",x:40,z:-315,r:30},
   saturn:{label:"Saturn Rings Station",x:190,z:-300,r:30},
   asteroid:{label:"Asteroid Mining",x:265,z:-215,r:26},
-  embassy:{label:"Alien Embassy",x:190,z:150,r:24}
+  embassy:{label:"Alien Embassy",x:190,z:150,r:24},
+  pharmacy:{label:"Village Pharmacy",x:24,z:-21.5,r:9},
+  protest:{label:"Peaceful Protest (Village Square)",x:0,z:2,r:12}
 };
 let selectedPlace=null;
 function setActivity(a,placeKey,text,kind){
@@ -6382,7 +6386,9 @@ const PLACE_FOOT={industry:[74,94,40,60],dam:[89,111,22,51],
   twinschool:[-188,-176,38,48],clinic:[12,21,-25,-17],
   cityhospital:[165,179,-57,-43],police:[23,31,-18,-12],bank:[32,40,-15,-9],
   hospital:[50,66,-30,-18],jail:[26,38,-8,2],
-  square:[-9,9,-6,10],market:[46,65,6,21],farm:[-78,-24,-16,56]};
+  square:[-9,9,-6,10],market:[46,65,6,21],farm:[-78,-24,-16,56],
+  temple:[-34,-26,-8,0],hall:[4,16,-32,-21],teastall:[16.5,22.5,19,26],
+  salon:[-9.5,-3.5,19,26],pharmacy:[20.5,27.5,-25,-18],forest:[-98,-46,-60,-12]};
 function reconcileOccupancy(){
   const h=hourNow();
   aliveAgents().forEach(a=>{
@@ -6644,7 +6650,7 @@ function renderPlacePanel(){
       d.travelling.map(a=>personRow(a,selectedPlace,"travelling")).join("")+'</div>':"");
 }
 function nowItems(){
-  const keys=["school","police","hospital","jail","industry","dam","waste","farm","market","bank","clinic","square","temple","busstop","homes"];
+  const keys=["square","school","police","hospital","jail","industry","dam","waste","farm","market","bank","clinic","temple","hall","teastall","salon","pharmacy","forest","protest","busstop","homes"];
   const _ev=(typeof currentEvent==="function")?currentEvent():null;
   if(_ev)keys.unshift(_ev.place);
   if(S.fight)keys.unshift("square");
@@ -6674,7 +6680,7 @@ function nowItems(){
     if(k==="homes"&&isRaining())text="Rain outside: most people are safe inside homes, some walk with umbrellas. "+text;
     items.push({key:k,label:d.label+" ("+d.inside.length+" inside + "+d.outside.length+" nearby = "+d.total+" here"+(d.travelling.length?"; "+d.travelling.length+" travelling, not counted":"")+")",text:text,count:d.total});
   });
-  return items.slice(0,12);
+  return items;
 }
 function renderNowPanel(){
   const box=$("nowList");if(!box||!S)return;
@@ -7534,7 +7540,7 @@ const CAL_YEAR_WORLD_DAYS=36;
 function calendarDayNow(at){
   const t=(typeof at==="number"?at:simNow);
   const frac=((t/(DAY_SEC*CAL_YEAR_WORLD_DAYS))%1+1)%1;
-  return Math.floor(frac*360)+1;
+  return Math.floor(frac*360+1e-9)+1;
 }
 function calendarYearNow(at){
   const t=(typeof at==="number"?at:simNow);
@@ -8644,7 +8650,7 @@ function updateClockHUD(force){
   if(!S)return;
   const alive=aliveAgents();
   const weather=S.weather?S.weather.type:"Sunny";
-  const stamp="Year "+yearNow()+" · Day "+dayNow()+" · "+clockText()+
+  const stamp="Year "+yearNow()+" · World day "+dayNow()+" = calendar day "+calendarDayNow()+"/360 · "+clockText()+
     " · "+seasonNow()+" · "+weather;
   const followed=followId?byId[followId]:null;
   const key=stamp+"|"+alive.length+"|"+eraNow()+"|"+
@@ -8655,7 +8661,7 @@ function updateClockHUD(force){
   const clockEl=$("clock");if(clockEl)clockEl.textContent=stamp;
   const mc=$("movieClock");if(mc)mc.textContent=stamp;
   const hud=$("hud");
-  if(hud)hud.innerHTML="<b>Year "+yearNow()+"</b> · Day "+dayNow()+" · "+
+  if(hud)hud.innerHTML="<b>Year "+yearNow()+"</b> · World day "+dayNow()+" = calendar day "+calendarDayNow()+"/360 · "+
     clockText()+" · "+seasonNow()+" · "+timeLabel()+
     "<br><span class='small'>"+alive.length+" people · "+eraNow()+
     (followed&&followed.alive?" · Following "+esc(followed.name):
@@ -9081,8 +9087,8 @@ function applyQuality(level){
   qualityLevel=clamp(level,0,2);
   if(!renderer)return;
   const dpr=window.devicePixelRatio||1;
-  renderer.setPixelRatio(qualityLevel===2?Math.min(dpr,1.1):
-    qualityLevel===1?Math.min(dpr,.75):.5);
+  renderer.setPixelRatio(qualityLevel===2?Math.min(dpr,1):
+    qualityLevel===1?Math.min(dpr,.65):.45);
   if(sunLight){
     sunLight.castShadow=qualityLevel>0;
     const size=qualityLevel===2?1024:512;
@@ -9645,7 +9651,7 @@ function init(){
       perfStats.fps=Math.round(fpsNow);perfStats.quality=qualityLevel;}
   }
   updateClockHUD(true);
-  setInterval(()=>{try{updateClockHUD();if(typeof updateCounterTiles==="function")updateCounterTiles();}catch(e){}},500);
+  setInterval(()=>{try{updateClockHUD();if(typeof updateCounterTiles==="function")updateCounterTiles();if(typeof refreshSyncStatus==="function")refreshSyncStatus();}catch(e){}},500);
   requestAnimationFrame(frame);
 }
 
@@ -9672,6 +9678,11 @@ try{syncDeviceId=localStorage.getItem("aiciv_device_id");
 let syncBase=null;           // first endpoint that answered
 let syncLastUploadClock=-1;  // simTime of last accepted upload
 let syncStatusShown="";
+function refreshSyncStatus(){
+  if(syncLastUploadClock>=0&&!syncViewer)
+    setSyncStatus("Server sync: on · Year "+(Math.floor(syncLastUploadClock/YEAR_SEC)+1)+
+      " saved · current Year "+yearNow());
+}
 function setSyncStatus(text){
   if(text===syncStatusShown)return;
   syncStatusShown=text;
@@ -9760,7 +9771,7 @@ async function syncUpload(){
     headers:{"Content-Type":"application/json"},body:body});
   if(res&&res.ok){
     syncLastUploadClock=snap.simTime;syncServerClock=snap.simTime;
-    setSyncStatus("Server sync: on · Year "+yearNow()+" saved");
+    syncLastUploadClock=snap.simTime;refreshSyncStatus();
     return true;
   }
   if(res&&res.status===409){
@@ -9874,7 +9885,7 @@ function wfOpenHours(key){
     postoffice:[9,17],salon:[9,19],tailor:[9,19],teastall:[7,20],
     temple:[6,20],power:[6,22],watertower:[6,20],army:[0,24],jail:[0,24],hospital:[0,24],
     playground:[7,19],busstop:[6,21],pasture:[6,19],forest:[6,19],
-    lake:[6,19],river:[5,20],graveyard:[7,19],citypark:[6,20],
+    lake:[6,19],river:[5,20],graveyard:[7,19],citypark:[6,20],pharmacy:[8,20],protest:[0,24],
     twinpark:[6,20],square:[5,22],homes:[0,24],city:[0,24],
     twincity:[0,24],mountain:[6,19],newtown:[0,24],road:[0,24]};
   return H[key]||[6,21];
@@ -9900,8 +9911,10 @@ function placeStatus(key,people,inside,travelling){
     case "school":case "cityschool":case "twinschool":{
       const st=(inside||[]).filter(a=>a.age>=6&&a.age<18).length;
       const tch=(inside||[]).filter(a=>a.job==="Teacher").length;
-      return st?subjectNow()+" class time: "+st+" students and "+
-        tch+" teacher(s) inside now."+travTxt:
+      const _enrolled=aliveAgents().filter(a=>a.age>=6&&a.age<18).length;
+      const _adultStudents=aliveAgents().filter(a=>a.age>=18&&(a.job==="Student"||a.enrolledCollege)).length;
+      return st?subjectNow()+" class time: attendance "+st+" of "+_enrolled+" school children inside, "+
+        tch+" teacher(s) inside. Student counter also includes "+_adultStudents+" adult Student/college people."+travTxt:
         "School is open but no students are inside right now ("+n+
         " people nearby)."+travTxt;}
     case "police":{
@@ -9928,7 +9941,7 @@ function placeStatus(key,people,inside,travelling){
       const _pp=PLACES[key]||{x:0,z:0};
       const sh=(S.shops||[]).filter(s=>s.open&&
         Math.hypot(s.x-_pp.x,s.z-_pp.z)<42).length;
-      return sh+" shops are open with stocked stalls, "+n+
+      return sh+" shops are open (market hours 8:00-20:00) with stocked stalls, "+n+
         " people buying and selling here now: "+names+".";}
     case "industry":{ensureNewSystems();
       return "Factory shift is running with "+
@@ -9974,6 +9987,12 @@ function placeStatus(key,people,inside,travelling){
       return n+" people at home now: cooking, eating, homework, TV, "+
         "washing and resting with family."+
         (isNight()?" Most are sleeping in their beds.":"");
+    case "pharmacy":return (S.unlocked.indexOf("shop_pharmacy")>=0?
+      "Village Pharmacy is open 8:00-20:00: medicine, first aid and health supplies. "+n+" people here now.":
+      "Village Pharmacy building is ready but not unlocked yet; it opens when the settlement grows. "+n+" people nearby.");
+    case "protest":return n?"Peaceful protest in Village Square: "+n+" people allocated here ("+inN+" inside, "+(n-inN)+" nearby"+(trav?"; "+trav+" travelling":"")+"). Police keep peace and leaders listen.":"No protest right now. This bucket is empty; everyone is allocated to their normal place.";
+    case "temple":case "hall":case "teastall":case "salon":case "forest":
+      return placeStatusDetail(key,people,inside,travelling)+travTxt;
     default:
       return placeStatusDetail(key,people,inside,travelling)+travTxt;
   }
@@ -10493,8 +10512,8 @@ function wfScan(){
       /* parent group visibility still applies (future signs stay
          hidden until unlock); also hide far/clustered signs */
       const major=["Village Square","Market Street","Hospital","Jail","School","Industry","River Dam","Lake","East Town","West Town"].indexOf(sp.userData.signText)>=0;
-      sp.visible=d<(major?230:82)&&(camRadius<132||major);
-      const sc=clamp(Math.max(d/58,camRadius/95),.5,1.9);
+      sp.visible=d<(major?380:82)&&(camRadius<132||major);
+      const sc=clamp(Math.max(d/42,camRadius/62),.55,3.4);
       sp.scale.set(6.4*sc,1.22*sc,1);
     });
     if(typeof refreshEventDecor==="function")refreshEventDecor();
@@ -11792,10 +11811,10 @@ function showToast(msg){
   showToast._timer=setTimeout(()=>t.classList.remove("show"),3200);
 }
 function isStudentAgent(a){
-  return !!(a&&a.alive&&!a.inJail&&((a.age>=6&&a.age<18)||a.enrolledCollege||(a.job==="Student"&&a.age<25)));
+  return !!(a&&a.alive&&((a.age>=6&&a.age<18)||a.enrolledCollege||a.job==="Student"));
 }
 function isWorkerAgeAgent(a){
-  return !!(a&&a.alive&&a.age>=18&&a.age<=64&&!a.enrolledCollege&&a.job!=="Student");
+  return !!(a&&a.alive&&a.age>=18&&a.age<=64); /* all 18-64 incl. students and 62-64 elders */
 }
 function hasJobAgent(a){
   return !!(isWorkerAgeAgent(a)&&a.employed&&
@@ -11853,7 +11872,8 @@ function worldCounters(){
   const workers=alive.filter(isWorkerAgeAgent);
   /* Records and tiles share one history: exact duplicate named
      events are collapsed, then tile totals match primary records. */
-  if(Array.isArray(S.records)){
+  if(Array.isArray(S.records)&&worldCounters._recKey!==S.records.length+"|"+Math.floor(simNow/30)){
+    worldCounters._recKey=S.records.length+"|"+Math.floor(simNow/30);
     const seen=new Set(),deduped=[];
     S.records.forEach(r=>{
       const type=normaliseRecordType(r);
@@ -11907,9 +11927,11 @@ function placeMembership(){
     ["homes","hospital","jail","square","city","twincity","newtown","road"].indexOf(k)<0;
   aliveAgents().forEach(a=>{
     let key=null,where="outside";
+    const _protesting=/protest|people's demands/.test(String(a.activity||a.doing||""))&&!a.sleeping&&a.inside!=="home";
     const hp=(typeof homePlotPos==="function")?homePlotPos(a):{x:0,z:-8};
     const homeDist=Math.hypot(a.x-hp.x,a.z-hp.z);
-    if(a._hjPatient&&simNow<a._hjPatient.until){
+    if(_protesting){key="protest";where=squarePhysical(a)===2?"inside":squarePhysical(a)===1?"outside":"travelling";}
+    else if(a._hjPatient&&simNow<a._hjPatient.until){
       key="hospital";where=inBox(a,PLACE_FOOT.hospital,0)?"inside":"travelling";
     }else if(a.inJail){
       key="jail";where=inBox(a,PLACE_FOOT.jail,0)?"inside":"travelling";
@@ -11972,7 +11994,7 @@ function renderStats(){
   const stageInfo=stageProgressInfo();
   $("sStage").textContent="Stage "+stageInfo.stage;
   $("stageName").textContent=stageInfo.label;
-  const audit=layoutAudit();
+  const audit=renderStats._audit||(renderStats._audit=layoutAudit());
   $("stageNext").textContent=stageInfo.nextLabel+" · Map "+audit.mapWidth+"×"+
     audit.mapHeight+" · overlaps "+audit.issues.length;
   $("stageFill").style.width=stageInfo.pct+"%";
@@ -12026,6 +12048,9 @@ function renderStats(){
 /* now-list: header arithmetic once, no duplicated total */
 function renderNowPanel(){
   const box=$("nowList");if(!box||!S)return;
+  const _m=placeMembership();let _alloc=0;
+  Object.values(_m).forEach(v=>{_alloc+=v.inside.length+v.outside.length+v.travelling.length;});
+  const _ah=$("nowAlloc");if(_ah)_ah.textContent="Place allocation: "+_alloc+" of "+aliveAgents().length+" visible people allocated exactly once across all place buckets (inside + nearby + travelling). Cards below show the main places; tap any card for its people and status.";
   const html=nowItems().map(it=>{
     const d=placeDetails(it.key);
     const head=d.label+" · "+d.total+" here ("+d.inside.length+" inside + "+
@@ -12201,7 +12226,7 @@ function renderEraPanel(){
   if(renderEraPanel._at&&simNow-renderEraPanel._at<12&&box.innerHTML)return;
   renderEraPanel._at=simNow;
   const c=ensureInfinite(),ctr=worldCounters(),pop=ctr.pop;
-  const inv=currentInventions().slice(0,5).map(i=>"<li><b>"+esc(i.name)+
+  const inv=currentInventions().map(i=>"<li><b>"+esc(i.name)+
     "</b> — "+esc(i.scientist)+", Year "+i.year+" ("+esc(i.era)+"): "+
     esc(i.effect)+"</li>").join("");
   const ladder=CIV_GEO.map((g,i)=>(i<c.geo?"✓ ":i===c.geo?"▶ ":"○ ")+
@@ -12230,10 +12255,13 @@ function renderEraPanel(){
     " · tests "+c.nuclear.tests+" · treaties "+c.nuclear.treaties+
     " · Aliens: "+c.aliens.visits+" visits, language "+c.aliens.language+
     "% · Space launches "+c.space.launches+"</p>"+
-    (inv?"<ul style='margin:6px 0 0 18px;padding:0'>"+inv+"</ul>":
+    (inv?"<p class='next'><b>Inventions ("+ctr.inventions+") — full list:</b></p><ul style='margin:6px 0 0 18px;padding:0'>"+inv+"</ul>":
       "<p class='next'>No invention yet — real inventions take years. The first is expected around Year 7.</p>")+
     "<p class='next'><b>Every population = one AI agent</b> with own traits, goal, belief, likes, memory, trust and thought. Visible people decide themselves; beyond the visible cap, agents are simulated in batches ("+
     (c.agentSim?c.agentSim.processed.toLocaleString():"0")+" agent-decisions processed). Honest: simulated thinking in code, not real consciousness.</p>"+
+    "<p class='next'><b>Students ("+ctr.students+"):</b> "+
+    aliveAgents().filter(isStudentAgent).map(a=>esc(a.name)+" ("+(a.age<18?"school, age "+a.age:"adult Student/college, age "+a.age)+")").join(", ")+
+    ". <b>Jobs:</b> "+ctr.jobs+" employed of "+ctr.workers+" people aged 18-64 (students and age 62-64 included in denominator).</p>"+
     "<div class='next'><b>Sample agents (inspect):</b><ul style='margin:4px 0 0 18px;padding:0'>"+
     samplePopulationAgents(6).map(ag=>"<li><b>"+esc(ag.name)+"</b> (#"+ag.id+", "+
       esc(ag.home)+", "+esc(ag.job)+", age "+ag.age+") — goal: "+esc(ag.goal)+
@@ -12268,7 +12296,9 @@ function updateCounterTiles(){
 window.__civAudit={worldCounters:worldCounters,placeMembership:placeMembership,
   placeCount:placeCount,calendarEventsSorted:calendarEventsSorted,
   isLegacyRecord:isLegacyRecord,syncBankTotals:syncBankTotals,
-  samplePopulationAgents:samplePopulationAgents,currentInventions:currentInventions};
+  samplePopulationAgents:samplePopulationAgents,currentInventions:currentInventions,
+  isStudentAgent:isStudentAgent,isWorkerAgeAgent:isWorkerAgeAgent,hasJobAgent:hasJobAgent,
+  nightFactorAt:nightFactorAt,labelScaleForRadius:labelScaleForRadius};
 
 bootWorld();
 </script>
