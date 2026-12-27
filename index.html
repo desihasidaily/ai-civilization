@@ -13661,14 +13661,34 @@ let liveMode=false,liveResting=false,liveLangIdx=0,liveCardIdx=0;
 let liveStartedAt=0,liveRestUntil=0,liveTimers=[],liveMusic=null,liveVoiceEl=null;
 let liveFixedLang=null,liveRotation=null,liveMins=60,liveRestMins=15,liveVoiceOn=true,liveMusicOn=true;
 let liveRestWarned=false,lastLiveCaption="";
+const LIVE_LANG_ALIASES={tamil:"ta",tam:"ta",urdu:"ur",urd:"ur",
+  spanish:"es",espanol:"es","español":"es",hindi:"hi",english:"en",
+  bengali:"bn",assamese:"as",odia:"or",oriya:"or",od:"or",pan:"pa",
+  punjabi:"pa",telugu:"te",marathi:"mr",gujarati:"gu",malayalam:"ml",
+  kannada:"kn",arabic:"ar",chinese:"zh",japanese:"ja",korean:"ko",
+  french:"fr",german:"de",portuguese:"pt",russian:"ru",italian:"it",
+  dutch:"nl",turkish:"tr",indonesian:"id",vietnamese:"vi",thai:"th"};
+function liveNormLang(v){v=String(v||"").toLowerCase().trim()
+    .replace(/_/g,"-");
+  if(!v)return null;
+  if(LIVE_I18N[v])return v;
+  if(LIVE_LANG_ALIASES[v])return LIVE_LANG_ALIASES[v];
+  const b=v.split("-")[0];
+  if(LIVE_LANG_ALIASES[b])return LIVE_LANG_ALIASES[b];
+  return LIVE_I18N[b]?b:null;}
 function liveParams(){
-  try{const q=new URLSearchParams(location.search);
+  try{let q=new URLSearchParams(location.search||"");
+    /* hash fallback: some in-app browsers / shared links move the
+       query into the hash (e.g. #live=1&lang=ta) */
+    if(!q.get("lang")&&location.hash&&location.hash.indexOf("=")>-1){
+      const hq=new URLSearchParams(location.hash.replace(/^#\??/,""));
+      if(hq.get("lang")||hq.get("live"))q=hq;}
     if(q.get("live")==="1")liveMode="auto";
-    const normLang=v=>{v=String(v||"").toLowerCase().trim();
-      if(LIVE_I18N[v])return v;const b=v.split("-")[0];
-      if(b==="od")return "or";if(b==="pan")return "pa";
-      return LIVE_I18N[b]?b:null;};
-    const lg=normLang(q.get("lang"));if(lg)liveFixedLang=lg;
+    const normLang=liveNormLang;
+    const lg=normLang(q.get("lang"));
+    if(lg){/* fixed language locks rotation: nothing may override it */
+      liveFixedLang=lg;liveRotation=[lg];
+      liveLangIdx=Math.max(0,LIVE_LANGS.indexOf(lg));}
     const subset=(q.get("langs")||"").split(",").map(normLang).filter(Boolean);
     if(subset.length&&!liveFixedLang){liveRotation=subset;liveLangIdx=0;}
     const lm=parseFloat(q.get("liveMins"));if(isFinite(lm)&&lm>0)liveMins=lm;
@@ -13767,6 +13787,71 @@ function liveCardText(){
   const key=LIVE_CARDS[liveCardIdx%LIVE_CARDS.length];
   return {key:key,text:liveT(key)};
 }
+
+/* ---- event caption translation (template where possible) ----
+   Scene text from the simulation is English. Common events/places are
+   re-templated in the shown language; anything else keeps the original
+   scene under the translated "now" label (honest, never fake). */
+const LIVE_CAPTION={
+ ta:{busy:"{place} பரபரப்பாக உள்ளது",at:"{name} — {place}",born:"ஒரு குழந்தை பிறந்தது!",
+   married:"திருமணம் நடந்தது!",died:"ஒருவர் காலமானார்",festival:"திருவிழா நேரம்!",
+   rain:"மழை பெய்கிறது",talk:"{name} பேசுகிறார்",generic:"இப்போது நடப்பது"},
+ ur:{busy:"{place} میں رونق ہے",at:"{name} — {place}",born:"ایک بچہ پیدا ہوا!",
+   married:"شادی ہوئی!",died:"ایک شخص وفات پا گیا",festival:"تہوار کا وقت ہے!",
+   rain:"بارش ہو رہی ہے",talk:"{name} بات کر رہے ہیں",generic:"اب کیا ہو رہا ہے"},
+ es:{busy:"{place} está animado",at:"{name} — {place}",born:"¡Nació un bebé!",
+   married:"¡Hubo una boda!",died:"Una persona falleció",festival:"¡Es hora de fiesta!",
+   rain:"Está lloviendo",talk:"{name} está hablando",generic:"Lo que pasa ahora"},
+ hi:{busy:"{place} में रौनक है",at:"{name} — {place}",born:"एक बच्चा पैदा हुआ!",
+   married:"शादी हुई!",died:"एक व्यक्ति का निधन हुआ",festival:"त्योहार का समय है!",
+   rain:"बारिश हो रही है",talk:"{name} बात कर रहे हैं",generic:"अभी क्या हो रहा है"},
+ en:{busy:"{place} is busy",at:"{name} — {place}",born:"A baby is born!",
+   married:"A wedding happened!",died:"A person passed away",festival:"Festival time!",
+   rain:"It is raining",talk:"{name} is talking",generic:"What is happening now"},
+ bn:{busy:"{place}-এ ভিড়",at:"{name} — {place}",born:"একটি শিশু জন্মেছে!",
+   married:"বিয়ে হয়েছে!",died:"একজন মারা গেছেন",festival:"উৎসবের সময়!",
+   rain:"বৃষ্টি হচ্ছে",talk:"{name} কথা বলছেন",generic:"এখন কী হচ্ছে"},
+ as:{busy:"{place}-ত ভিৰ",at:"{name} — {place}",born:"এটা কেঁচুৱা জন্ম হ’ল!",
+   married:"বিয়া হ’ল!",died:"এজন লোক ঢুকাল",festival:"উৎসৱৰ সময়!",
+   rain:"বৰষুণ দিছে",talk:"{name} কথা পাতিছে",generic:"এতিয়া কি হৈ আছে"}};
+const LIVE_PLACE_I18N={
+ ta:{"Market Street":"சந்தை தெரு","Village Square":"கிராம சதுக்கம்","School":"பள்ளி",
+  "Hospital":"மருத்துவமனை","Farm Fields":"வயல்கள்","River":"நதி","Lake":"ஏரி",
+  "Temple":"கோவில்","Village Bank":"கிராம வங்கி","College Campus":"கல்லூரி வளாகம்",
+  "Pasture":"மேய்ச்சல் நிலம்","East Town":"கிழக்கு நகரம்","West Town":"மேற்கு நகரம்"},
+ ur:{"Market Street":"بازار والی گلی","Village Square":"گاؤں کا چوک","School":"اسکول",
+  "Hospital":"ہسپتال","Farm Fields":"کھیت","River":"دریا","Lake":"جھیل",
+  "Temple":"مندر","Village Bank":"گاؤں کا بینک","College Campus":"کالج کیمپس",
+  "Pasture":"چراگاہ","East Town":"مشرقی شہر","West Town":"مغربی شہر"},
+ es:{"Market Street":"Calle del Mercado","Village Square":"Plaza del Pueblo",
+  "School":"Escuela","Hospital":"Hospital","Farm Fields":"Campos","River":"Río",
+  "Lake":"Lago","Temple":"Templo","Village Bank":"Banco del Pueblo",
+  "College Campus":"Campus Universitario","Pasture":"Pasto",
+  "East Town":"Ciudad Este","West Town":"Ciudad Oeste"}};
+function liveCaptionText(scene,lang){
+  const lg=liveNormLang(lang)||liveLang();
+  const raw=String(scene||"").trim();
+  if(!raw)return (LIVE_I18N[lg]||LIVE_I18N.en).welcome;
+  const t=LIVE_CAPTION[lg];
+  if(!t||lg==="en")return raw;
+  const fill=(tpl,place,name)=>tpl.replace("{place}",place||"")
+    .replace("{name}",name||"");
+  const places=LIVE_PLACE_I18N[lg]||{};
+  let place=null;
+  for(const en in places){if(raw.indexOf(en)>-1){place=places[en];break;}}
+  if(/baby is born|newborn/i.test(raw))return t.born;
+  if(/married|wedding/i.test(raw))return t.married;
+  if(/passed away|died/i.test(raw))return t.died;
+  if(/festival/i.test(raw))return t.festival+(place?" — "+place:"");
+  if(/\brain/i.test(raw))return t.rain;
+  const talk=raw.match(/^([A-Z][A-Za-z ]{1,24}):\s*[“"]/);
+  if(talk)return fill(t.talk,place,talk[1].trim());
+  if(place&&/busy|market|square|school|hospital|farm/i.test(raw))
+    return fill(t.busy,place);
+  if(place)return fill(t.at,place,"AI Civilization");
+  /* unknown scene: translated label + original text, clearly quoted */
+  return t.generic+": "+raw;
+}
 function renderLiveOverlay(){
   const top=$("liveTop"),card=$("liveCard"),cap=$("liveCaption"),
     tick=$("liveTicker"),rest=$("liveRest");
@@ -13794,7 +13879,7 @@ function renderLiveOverlay(){
   const sceneEl=$("movieText");
   const scene=sceneEl?sceneEl.textContent.trim():"";
   if(scene&&scene!==lastLiveCaption){lastLiveCaption=scene;}
-  cap.innerHTML="<small>"+esc(liveT("now"))+"</small>"+esc(lastLiveCaption||liveT("welcome"));
+  cap.innerHTML="<small>"+esc(liveT("now"))+"</small>"+esc(liveCaptionText(lastLiveCaption));
   tick.textContent=liveT("like");
   if(liveResting){
     rest.style.display="flex";
@@ -13839,7 +13924,7 @@ function startLiveShow(){
   const ov=$("liveOverlay");if(ov)ov.style.display="block";
   if(!movieMode){const b=$("btnMovie");if(b)b.click();}
   startLiveMusic();
-  liveSpeak("welcome","hi");
+  liveSpeak("welcome",liveLang());
   renderLiveOverlay();
   liveTimers.push(setInterval(liveTick,1000));
   liveTimers.push(setInterval(liveRotateCard,16000));
@@ -13889,6 +13974,7 @@ function initLivePresentation(){
 initLivePresentation();
 window.LiveShow={start:startLiveShow,stop:stopLiveShow,i18n:LIVE_I18N,
   langs:LIVE_LANGS,indianLangs:LIVE_INDIAN_LANGS,globalLangs:LIVE_GLOBAL_LANGS,
+  caption:liveCaptionText,normLang:liveNormLang,fixedLang:()=>liveFixedLang,
   state:()=>({live:liveMode===true,resting:liveResting,lang:liveLang(),
     card:LIVE_CARDS[liveCardIdx%LIVE_CARDS.length],liveMins:liveMins,
     restMins:liveRestMins})};
