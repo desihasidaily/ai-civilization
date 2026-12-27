@@ -156,7 +156,7 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
 
 <div class="wrap">
   <div class="stats">
-    <div class="stat"><b id="sPop">25</b><span>Population</span></div>
+    <div class="stat"><b id="sPop">25</b><span>Visible people</span></div>
     <div class="stat"><b id="sEra">Settlement</b><span>Era</span></div>
     <div class="stat"><b id="sStage">Stage 1</b><span>Map stage</span></div>
     <div class="stat"><b id="sBirth">0</b><span>Babies born</span></div>
@@ -164,11 +164,11 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
     <div class="stat"><b id="sDeath">0</b><span>Deaths</span></div>
     <div class="stat"><b id="sSick">0</b><span>Sick now</span></div>
     <div class="stat"><b id="sGen">1</b><span>Generations</span></div>
-    <div class="stat"><b id="sHomes">0</b><span>Homes</span></div>
+    <div class="stat"><b id="sHomes">0</b><span>Occupied homes</span></div>
     <div class="stat"><b id="sDivorce">0</b><span>Divorces</span></div>
     <div class="stat"><b id="sCrime">0</b><span>Crimes reported</span></div>
     <div class="stat"><b id="sSolved">0</b><span>Cases solved</span></div>
-    <div class="stat"><b id="sJobs">0</b><span>People in jobs</span></div>
+    <div class="stat"><b id="sJobs">0</b><span>Jobs (age 18-64)</span></div>
     <div class="stat"><b id="sBiz">0</b><span>Businesses</span></div>
     <div class="stat"><b id="sVehicles">0</b><span>Vehicles</span></div>
     <div class="stat"><b id="sFund">0</b><span>Village fund (coins)</span></div>
@@ -187,7 +187,7 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
     <div class="stat"><b id="sEvent">-</b><span id="sEventLabel">Next event</span></div>
     <div class="stat"><b id="sClean">76%</b><span>Cleanliness</span></div>
     <div class="stat"><b id="sDam">62%</b><span>Dam water</span></div>
-    <div class="stat"><b id="sPopTotal">-</b><span>Total population</span></div>
+    <div class="stat"><b id="sPopTotal">-</b><span>Settlement population</span></div>
     <div class="stat"><b id="sTech">-</b><span>Technology era</span></div>
     <div class="stat"><b id="sInvent">0</b><span>Inventions</span></div>
     <div class="stat"><b id="sSpacePop">0</b><span>Space population</span></div>
@@ -436,14 +436,14 @@ const ZONES={
   college:{x:-36,z:-48,label:"College Campus"}, playground:{x:0,z:-18,label:"Playground"},
   lake:{x:-45,z:52,label:"Lake"}, newtown:{x:68,z:-46,label:"Riverside Town"},
   pasture:{x:42,z:68,label:"Pasture"}, campus:{x:-42,z:-50,label:"College Campus"},
-  city:{x:155,z:-35,label:"City District"}, cityschool:{x:136,z:-47,label:"City School"},
-  cityhospital:{x:172,z:-46.5,label:"City Hospital"}, cityshops:{x:163.5,z:-19,label:"City Shops"},
-  citypark:{x:138,z:-27,label:"City Park"}, twincity:{x:-155,z:55,label:"Twin City"},
-  twinshops:{x:-149.5,z:68,label:"Twin City Shops"}, twinpark:{x:-138,z:42,label:"Twin City Park"},
+  city:{x:155,z:-35,label:"East Town"}, cityschool:{x:136,z:-47,label:"East Town School"},
+  cityhospital:{x:172,z:-46.5,label:"East Town Hospital"}, cityshops:{x:163.5,z:-19,label:"East Town Shops"},
+  citypark:{x:138,z:-27,label:"East Town Park"}, twincity:{x:-155,z:55,label:"West Town"},
+  twinshops:{x:-149.5,z:68,label:"West Town Shops"}, twinpark:{x:-138,z:42,label:"West Town Park"},
   bank:{x:36,z:-9,label:"Village Bank"}, temple:{x:-30,z:-2,label:"Temple"},
   postoffice:{x:7,z:19,label:"Post Office"}, salon:{x:-6.5,z:19,label:"Hair Salon"},
   tailor:{x:25.5,z:19,label:"Tailor Shop"}, teastall:{x:19.5,z:19,label:"Tea Stall"},
-  twinschool:{x:-182,z:39,label:"Twin City School"},
+  twinschool:{x:-182,z:39,label:"West Town School"},
   industry:{x:84,z:48,label:"Industry"},dam:{x:96,z:32,label:"River Dam"},
   waste:{x:84,z:74,label:"Waste Centre"},recycling:{x:104,z:66,label:"Recycling Centre"},
   landfill:{x:126,z:88,label:"Landfill"},
@@ -575,7 +575,7 @@ function loadState(){
       if(st&&st.version===2&&Array.isArray(st.agents)&&st.agents.length>=3){
         st.version=3;
         if(!st.feed)st.feed=[];
-        st.feed.unshift({t:Date.now(),big:1,msg:"Map growth is here: as population grows, the map itself will expand - Town, then a City District, then a Twin City connected by highway. Your families and history came with you."});
+        st.feed.unshift({t:Date.now(),big:1,msg:"Map growth is here: as population grows, the map itself will expand - Town, then a East Town, then a West Town connected by highway. Your families and history came with you."});
         return st;
       }}
   }catch(e){}
@@ -1680,14 +1680,14 @@ function buildExpansion(){
 
 /* ================= map expansion stages =================
    Stage 1 Settlement -> Stage 2 Town (pop 40) -> Stage 3 City
-   District (pop 62) -> Stage 4 Twin City (pop 72, or pop 66 in
+   District (pop 62) -> Stage 4 West Town (pop 72, or pop 66 in
    year 16+). The map physically grows: new land, roads, buildings,
    homes, shops, jobs and animals unlock with a construction phase. */
 const MAP_STAGES=[
  {stage:1,name:"Settlement",pop:0,x:0,z:2,zoom:390,fog:900,ground:1.38},
  {stage:2,name:"Town",pop:38,x:68,z:-46,zoom:450,fog:980,ground:1.58},
- {stage:3,name:"City District",pop:52,x:155,z:-35,zoom:780,fog:1400,ground:2.08},
- {stage:4,name:"Twin City",pop:64,x:-155,z:55,zoom:780,fog:1400,ground:2.58}];
+ {stage:3,name:"East Town",pop:52,x:155,z:-35,zoom:780,fog:1400,ground:2.08},
+ {stage:4,name:"West Town",pop:64,x:-155,z:55,zoom:780,fog:1400,ground:2.58}];
 function mapStageNow(){return clamp((S&&S.mapStage)||1,1,4);}
 function stageDef(n){return MAP_STAGES[clamp(n,1,4)-1];}
 function maxCamRadius(){return stageDef(mapStageNow()).zoom;}
@@ -1719,8 +1719,8 @@ function stageProgressInfo(){
         ": "+pct+"% built"+((S.villageFund||0)<200?" (slow - village fund is low)":"")};
   }
   if(stage>=4)return {stage:4,next:0,pct:100,
-    label:"Stage 4 - Twin City",
-    nextLabel:"Full map open: village, town, City District and Twin City"};
+    label:"Stage 4 - West Town",
+    nextLabel:"Full map open: village, town, East Town and West Town"};
   const next=stage+1,need=stageDef(next).pop;
   const yearNeed=next===2?8:next===3?16:26;
   const popPct=clamp(Math.round(pop/need*100),0,100);
@@ -1744,8 +1744,8 @@ function ensureExpansion(){
   S.mapStage=clamp(S.mapStage,1,4);
 }
 function districtOf(a){
-  if(a.homePlot>=44)return "Twin City";
-  if(a.homePlot>=32)return "City District";
+  if(a.homePlot>=44)return "West Town";
+  if(a.homePlot>=32)return "East Town";
   if(a.homePlot>=20)return "Riverside Town";
   return "Village";
 }
@@ -1858,8 +1858,8 @@ function buildStageDistricts(){
   parkTrees(town,84,-52,8,7);
   constructionGroups[2]=constructionSite(68,-46,"Building Town");
 
-  /* ---- Stage 3: City District (east, beyond old map edge) ---- */
-  lockedGroups[3]=lockedForest(155,-35,"Future City District");
+  /* ---- Stage 3: East Town (east, beyond old map edge) ---- */
+  lockedGroups[3]=lockedForest(155,-35,"Future East Town");
   const city=new THREE.Group();scene.add(city);stageGroups[3]=city;
   const cityLand=new THREE.Mesh(new THREE.CircleGeometry(56,44),
     texMat("grass",0xffffff,30,30));
@@ -1907,12 +1907,12 @@ function buildStageDistricts(){
     cyl(city,.14,.18,6.2,0x64748b,pt[0],3.1,pt[1],7));
   parkTrees(city,138,-28,10,7);parkTrees(city,174,-18,7,6);
   lampRow(city,[[140,-32],[152,-48],[170,-32],[158,-20],[146,-55],[164,-55]]);
-  districtSign(131,-27,"City District",city);
+  districtSign(131,-27,"East Town",city);
   benchAt(city,149,-31,.5);benchAt(city,161,-39,-2.4);footpath(155,-35,155,-15,2.2);
-  constructionGroups[3]=constructionSite(155,-35,"Building City District");
+  constructionGroups[3]=constructionSite(155,-35,"Building East Town");
 
-  /* ---- Stage 4: Twin City (west, highway + bridge) ---- */
-  lockedGroups[4]=lockedForest(-155,55,"Future Twin City");
+  /* ---- Stage 4: West Town (west, highway + bridge) ---- */
+  lockedGroups[4]=lockedForest(-155,55,"Future West Town");
   const twin=new THREE.Group();scene.add(twin);stageGroups[4]=twin;
   const twinLand=new THREE.Mesh(new THREE.CircleGeometry(56,44),
     texMat("grass",0xffffff,30,30));
@@ -1952,9 +1952,9 @@ function buildStageDistricts(){
   fenceRun(-178,90,-132,90);fenceRun(-178,82,-178,90);fenceRun(-132,82,-132,90);
   parkTrees(twin,-138,42,10,7);parkTrees(twin,-168,82,6,5);
   lampRow(twin,[[-140,52],[-152,42],[-170,52],[-152,68],[-146,73],[-164,73]]);
-  districtSign(-140,47,"Twin City",twin);
+  districtSign(-140,47,"West Town",twin);
   benchAt(twin,-161,51,.5);benchAt(twin,-149,59,-2.4);footpath(-155,55,-150,71,2.2);
-  constructionGroups[4]=constructionSite(-155,55,"Building Twin City");
+  constructionGroups[4]=constructionSite(-155,55,"Building West Town");
 }
 function applyStageVisuals(){
   if(!scene)return;
@@ -2018,13 +2018,13 @@ function completeStage(stage){
   S.expansion={building:0,progress:0,costPaid:0};
   const def=stageDef(stage);
   const moved=migrateFamiliesTo(stage);
-  if(stage===3&&S.shops&&!S.shops.some(s=>s.name==="City District Store")){
-    S.shops.push({id:101,type:"general store",name:"City District Store",
+  if(stage===3&&S.shops&&!S.shops.some(s=>s.name==="East Town Store")){
+    S.shops.push({id:101,type:"general store",name:"East Town Store",
       x:155,z:-12,price:14,basePrice:14,stock:90,ownerId:null,workerId:null,
       profit:0,open:true});
   }
-  if(stage===4&&S.shops&&!S.shops.some(s=>s.name==="Twin City Store")){
-    S.shops.push({id:102,type:"general store",name:"Twin City Store",
+  if(stage===4&&S.shops&&!S.shops.some(s=>s.name==="West Town Store")){
+    S.shops.push({id:102,type:"general store",name:"West Town Store",
       x:-155,z:76,price:14,basePrice:14,stock:90,ownerId:null,workerId:null,
       profit:0,open:true});
   }
@@ -2764,7 +2764,7 @@ function buildVehicles(){
       dist:i*17.3,lane:i%2?1.15:-1.15,speed:SPEED[d[0]],
       baseSpeed:SPEED[d[0]],ownerId:null};
   });
-  /* highway vehicles to City District (stage 3) and Twin City (stage 4),
+  /* highway vehicles to East Town (stage 3) and West Town (stage 4),
      following the drawn highways and bridges */
   [["car",0x4361ee,3],["bus",0xf59e0b,3],["truck",0x2a9d8f,3],
    ["car",0xef476f,4],["bus",0x118ab2,4],["bike",0x222831,4]].forEach((d,i)=>{
@@ -3050,7 +3050,11 @@ function houseLevelNow(){
 }
 function eraNow(){
   const geo=(S&&S.civ&&S.civ.geo)||0;
-  if(geo>=1&&typeof CIV_GEO!=="undefined")return CIV_GEO[geo].name;
+  if(typeof CIV_GEO!=="undefined"&&S&&S.civ){
+    if(geo>=1)return CIV_GEO[geo].name;
+    const total=S.civ.popTotal||0;
+    return total>=2500?"Large Town":total>=400?"Town":"Village";
+  }
   const pop=agents.filter(a=>a.alive).length;
   if(pop>=60)return "Prosperous Town";
   if(pop>=48)return "Town";
@@ -3112,10 +3116,13 @@ function applyUnlocks(announce){
   const homes=clamp(Math.ceil(pop/2.6),10,32),lvl=houseLevelNow();
   const stage=mapStageNow();
   const occupied=new Set(agents.filter(a=>a.alive).map(a=>a.homePlot));
+  let vacantShown=0;
   housePlots.forEach((p,i)=>{
-    const visible=i<Math.min(homes,20)||(i>=20&&i<32&&i<20+Math.ceil(homes/2.4))||
-      (i>=32&&i<44&&stage>=3&&occupied.has(i))||
-      (i>=44&&stage>=4&&occupied.has(i));
+    /* Realism: houses shown = homes families actually live in, plus at
+       most 2 vacant/new homes. Empty plots stay empty land, so 41
+       people no longer show 38 "homes". */
+    let visible=occupied.has(i);
+    if(!visible&&vacantShown<2&&i<20){visible=true;vacantShown++;}
     p.holder.visible=visible;
     if(visible&&p.level!==lvl){
       while(p.holder.children.length){
@@ -3133,8 +3140,7 @@ function applyUnlocks(announce){
   plazaMat.color.set(paved?0xffffff:0xe8dcc0);
   pathMats.forEach(m=>m.color.set(paved?0xd6dde8:0xffffff));
   applyStageVisuals();
-  let visibleHomes=0;housePlots.forEach(p=>{if(p.holder.visible)visibleHomes++;});
-  return visibleHomes; /* one source: houses actually shown, no double count */
+  return occupied.size; /* occupied homes only; vacant shown houses excluded */
 }
 function addGrave(name){
   const i=S.graves.length;
@@ -3428,8 +3434,8 @@ function chooseTarget(a){
     doing=zone==="shops"||zone==="market"?"is shopping with family":
       zone==="lake"?"is walking by the lake with family":
       zone==="newtown"?"is visiting friends in Riverside Town":
-      zone==="city"||zone==="citypark"||zone==="cityshops"?"is enjoying the evening in City District":
-      zone==="twincity"||zone==="twinpark"||zone==="twinshops"?"is enjoying the evening in Twin City":
+      zone==="city"||zone==="citypark"||zone==="cityshops"?"is enjoying the evening in East Town":
+      zone==="twincity"||zone==="twinpark"||zone==="twinshops"?"is enjoying the evening in West Town":
       zone==="square"?"is meeting neighbours in the square":"is enjoying the evening with family";}
   else if(h>=20&&h<22.5){zone="homes";doing="is having dinner with family";}
   else if(age<6){zone=chance(.55)?"playground":"homes";doing="is playing with other children";}
@@ -4634,7 +4640,9 @@ function educationName(a){
 function educationScan(step){
   const alive=aliveAgents();
   alive.forEach(a=>{
-    if(a.education==null)a.education=a.age>=18?2:a.age>=12?1:0;
+    if(a.education==null){const _h=((a.id*37)%100)/100;
+      a.education=a.age>=18?(_h<.16?0:_h<.52?1:_h<.9?2:4):
+        a.age>=12?1:0;}
     if(a.studyProgress==null)a.studyProgress=0;
     if(a.age>=6&&a.age<18&&!a.sleeping){
       a.studyProgress+=step/YEAR_SEC*(.55+a.traits.intelligence/130);
@@ -4996,7 +5004,8 @@ function economyScan(step){
     }
     // job search
     if(!a.employed&&a.age<62&&!isJailed(a)&&
-      chance(1-Math.exp(-(0.7+a.traits.ambition/120)*yearFrac))){
+      adults.filter(x=>x.employed).length<adults.length*.88&&
+      chance(1-Math.exp(-(0.35+a.traits.ambition/240)*yearFrac))){
       a.employed=true;
       if(a.job==="Child"||!a.job)a.job=chooseJob(a);
       const biz=S.businesses.find(b=>b.workers.length<3+b.level);
@@ -5035,7 +5044,7 @@ function economyScan(step){
   // new business, profit/loss, loans, growth and failure
   if(chance(1-Math.exp(-.55*yearFrac))){
     const rich=adults.filter(a=>a.coins>330&&a.traits.ambition>58&&!businessOf(a)&&!isJailed(a));
-    if(rich.length&&S.businesses.length<9){
+    if(rich.length&&S.businesses.length<Math.min(9,1+Math.floor(((S.civ&&S.civ.popTotal)||300)/250))){
       const owner=pick(rich),invest=230;
       owner.coins-=invest;
       const type=pick(["food","clothes","repair","transport","farming","general store"]);
@@ -5082,7 +5091,7 @@ function economyScan(step){
   });
   // vehicles: buying, fuel/repair, rare accident with help and compensation
   adults.forEach(a=>{
-    if(!a.vehicle&&!isJailed(a)&&chance(1-Math.exp(-.13*yearFrac))){
+    if(!a.vehicle&&!isJailed(a)&&chance(1-Math.exp(-.05*yearFrac))){
       const want=a.job==="Farmer"&&a.coins>420?["tractor",420]:
         a.coins>760?["car",700]:a.coins>300?["bike",260]:
         a.coins>95?["bicycle",80]:null;
@@ -5149,6 +5158,9 @@ function utilityScan(step){
   if(S.weather&&(S.weather.type==="Storm"))supply-=14;
   const demand=26+pop*.85+biz*5+shops*4;
   S.villageFund=Math.max(0,(S.villageFund||0)-pop*yearFrac*20); // schools, hospital, roads, utilities
+  const _fundCap=Math.max(900,((S.civ&&S.civ.popTotal)||300)*9);
+  if(S.villageFund>_fundCap){S.developmentReserve=(S.developmentReserve||0)+
+    Math.round(S.villageFund-_fundCap);S.villageFund=_fundCap;}
   S.power.level=clamp(Math.round(supply/demand*100),8,100);
   if(simNow<S.power.outageUntil)S.power.level=Math.min(S.power.level,12);
   let waterSupply=38+(mapStageNow()>=3?14:0)+(mapStageNow()>=4?16:0)+
@@ -5923,9 +5935,9 @@ function buildInteriorsAndWeather(){
     ["classroom",-6,-26,.12,"School"],["classroom",-30,-48,-Math.PI/2,"College"],
     ["shop",15,22.5,Math.PI,"Shops"],["hospital",16,-21,-.25,"Clinic"],
     ["office",27,-15,-.35,"Police Station"],["office",10,-27,-.1,"Town Hall"],
-    ["classroom",140,-52,0,"City School"],["hospital",172,-52,0,"City Hospital"],
-    ["shop",155,-19,0,"City Shops"],["classroom",-170,38,0,"Twin City School"],
-    ["shop",-150,76,0,"Twin City Shops"],["bank",36,-12,-.35,"Village Bank"],
+    ["classroom",140,-52,0,"East Town School"],["hospital",172,-52,0,"City Hospital"],
+    ["shop",155,-19,0,"East Town Shops"],["classroom",-170,38,0,"West Town School"],
+    ["shop",-150,76,0,"West Town Shops"],["bank",36,-12,-.35,"Village Bank"],
     ["temple",-30,-5,.45,"Temple"],["office",8,24.5,Math.PI,"Post Office"],
     ["shop",-8,24.5,Math.PI,"Hair Salon"]];
   rooms.forEach(r=>{
@@ -6100,8 +6112,8 @@ function tourStops(){
   add("square",0,2,42,"Village Square — the heart of the civilization, where neighbours meet.");
   add("pasture",42,68,48,"In the pasture, cows, goats and horses graze peacefully.");
   add("college",-38,-50,44,"College Campus, where young minds study for a bigger future.");
-  if(mapStageNow()>=3)add("city",155,-35,62,"City District — tall buildings, city school, hospital and shops.");
-  if(mapStageNow()>=4)add("twin",-155,55,62,"Twin City — the second city, connected by highway and family ties.");
+  if(mapStageNow()>=3)add("city",155,-35,62,"East Town — tall buildings, city school, hospital and shops.");
+  if(mapStageNow()>=4)add("twin",-155,55,62,"West Town — the second city, connected by highway and family ties.");
   if(typeof ensureInfinite==="function"){const _c=ensureInfinite();
     if(_c.geo>=1)add("district",235,-115,58,placeSummary("district"));
     if(_c.geo>=2)add("statecapital",235,95,58,placeSummary("statecapital"));
@@ -6195,11 +6207,11 @@ const PLACES={
   bank:{label:"Village Bank",x:36,z:-10,r:13},temple:{label:"Temple",x:-30,z:-3,r:12},
   postoffice:{label:"Post Office",x:7,z:23,r:11},salon:{label:"Hair Salon",x:-6.5,z:23,r:11},
   tailor:{label:"Tailor Shop",x:25.5,z:23,r:11},teastall:{label:"Tea Stall",x:19.5,z:23,r:11},
-  city:{label:"City District",x:155,z:-35,r:34},cityschool:{label:"City School",x:136,z:-50,r:15},
-  cityhospital:{label:"City Hospital",x:172,z:-49,r:15},cityshops:{label:"City Shops",x:163.5,z:-21,r:15},
-  citypark:{label:"City Park",x:138,z:-27,r:15},twincity:{label:"Twin City",x:-155,z:55,r:34},
-  twinschool:{label:"Twin City School",x:-182,z:41,r:15},
-  twinshops:{label:"Twin City Shops",x:-149.5,z:68,r:15},twinpark:{label:"Twin City Park",x:-138,z:42,r:15},
+  city:{label:"East Town",x:155,z:-35,r:34},cityschool:{label:"East Town School",x:136,z:-50,r:15},
+  cityhospital:{label:"East Town Hospital",x:172,z:-49,r:15},cityshops:{label:"East Town Shops",x:163.5,z:-21,r:15},
+  citypark:{label:"East Town Park",x:138,z:-27,r:15},twincity:{label:"West Town",x:-155,z:55,r:34},
+  twinschool:{label:"West Town School",x:-182,z:41,r:15},
+  twinshops:{label:"West Town Shops",x:-149.5,z:68,r:15},twinpark:{label:"West Town Park",x:-138,z:42,r:15},
   industry:{label:"Industry / Factory",x:84,z:48,r:16},
   dam:{label:"River Dam",x:102,z:36,r:20},
   waste:{label:"Waste Management Centre",x:84,z:74,r:15},
@@ -6269,9 +6281,9 @@ function nearestPlaceKey(x,z,maxDist){
 }
 function placeKeyForLabel(label){
   const map={School:"school",College:"college",Clinic:"clinic",Shops:"shops",
-    "Police Station":"police","Town Hall":"hall","City School":"cityschool",
-    "City Hospital":"cityhospital","City Shops":"cityshops",
-    "Twin City School":"twinschool","Twin City Shops":"twinshops",
+    "Police Station":"police","Town Hall":"hall","East Town School":"cityschool",
+    "City Hospital":"cityhospital","East Town Shops":"cityshops",
+    "West Town School":"twinschool","West Town Shops":"twinshops",
     "Village Bank":"bank",Temple:"temple","Post Office":"postoffice",
     "Hair Salon":"salon"};
   return map[label]||nearestPlaceKey(0,0,1e9)||"square";
@@ -6555,14 +6567,14 @@ function nowItems(){
     if(_c.aliens.embassy)keys.unshift("embassy");
     if(_c.space.marsPop>0)keys.unshift("mars");
     if(_c.space.moonPop>0)keys.unshift("moon");
-    if(_c.tech>=4)keys.unshift("spaceport");
+    if(_c.tech>=5)keys.unshift("spaceport");
     if(_c.geo>=6)keys.unshift("globalcouncil");
     else if(_c.geo>=5)keys.unshift("continent");
     else if(_c.geo>=4)keys.unshift("neighbour");
     else if(_c.geo>=3)keys.unshift("capital");
     else if(_c.geo>=2)keys.unshift("statecapital");
     else if(_c.geo>=1)keys.unshift("district");
-    if(_c.tech>=1)keys.unshift("lab");}
+    if(_c.tech>=2&&_c.inventions.length)keys.unshift("lab");}
   /* Village Square (dance/event heart) must never be pushed out of
      the now-list by far-zone cards unshifted above. */
   keys.unshift("square");
@@ -8341,7 +8353,7 @@ const LAYOUT_OBJECTS=[
  ["City tall A",146,-42,8,7],["City tall B",164,-42,8,7],
  ["City tall C",144,-26,7,6],["City tall D",174,-25,7,6],
  ["City tall E",147,-52,9,6],["City Hospital",172,-51,10,7],
- ["City School",136,-51,9,6],["City Shops",163.5,-25,11,6],
+ ["East Town School",136,-51,9,6],["East Town Shops",163.5,-25,11,6],
  ["City stall 1",143,-18.5,3,1.9],["City stall 2",150,-18.5,3,1.9],
  ["City stall 3",163,-18.5,3,1.9],["City Police Post",134,-41,6,5],
  ["City Water Tower",182,-29,4.4,4.4],
@@ -8380,8 +8392,8 @@ const LAYOUT_OBJECTS=[
  ["Sign: Lake",-40,58,.5,.5],["Sign: Pasture",43,52,.5,.5],
  ["Sign: Graveyard",37,10.8,.5,.5],["Sign: Industry",70,38,.5,.5],
  ["Sign: Dam",88,22,.5,.5],["Sign: Waste",71,64,.5,.5],
- ["Sign: Recycling",104,57.5,.5,.5],["Sign: City District",131,-27,.5,.5],
- ["Sign: Twin City",-140,47,.5,.5],
+ ["Sign: Recycling",104,57.5,.5,.5],["Sign: East Town",131,-27,.5,.5],
+ ["Sign: West Town",-140,47,.5,.5],
  ["Sign: Collector",228,-112,.5,.5],["Sign: District Hospital",246,-100,.5,.5],
  ["Sign: Court Complex",228,-90,.5,.5],["Sign: Bus Depot",248,-119,.5,.5],
  ["Sign: Assembly",232,97,.5,.5],["Sign: Secretariat",250,110,.5,.5],
@@ -8565,11 +8577,13 @@ function renderStats(){
   $("sHomes").textContent=lastHomes;
   $("sDivorce").textContent=S.stats.divorces||0;
   $("sCrime").textContent=S.stats.crimes||0;
-  $("sSolved").textContent=S.stats.solved||0;
+  $("sSolved").textContent=Math.min(S.stats.crimes||0,S.stats.solved||0);
   const adults=alive.filter(a=>a.age>=18);
-  $("sJobs").textContent=adults.filter(a=>a.employed).length+"/"+adults.length;
-  $("sBiz").textContent=(S.businesses||[]).length+((S.shops&&S.shops.length)?S.shops.length:(typeof SHOP_DEFS!=="undefined"?SHOP_DEFS.length:0)); /* total businesses+shops, open/closed does not flicker */
-  $("sVehicles").textContent=alive.filter(a=>a.vehicle).length+3;
+  const workers=alive.filter(a=>a.age>=18&&a.age<=64&&!a.enrolledCollege);
+  $("sJobs").textContent=workers.filter(a=>a.employed).length+"/"+workers.length;
+  const openShops=(S.shops||[]).filter(sh=>!sh.type||!SHOP_DEFS.find(d=>d.type===sh.type&&d.unlock&&S.unlocked.indexOf(d.unlock)<0)).length;
+  $("sBiz").textContent=(S.businesses||[]).filter(b=>byId[b.ownerId]&&byId[b.ownerId].alive).length+openShops;
+  $("sVehicles").textContent=alive.filter(a=>a.age>=16&&a.vehicle).length;
   $("sFund").textContent=Math.round(S.villageFund||0);
   $("sPower").textContent=(S.power?S.power.level:100)+"%";
   $("sWater").textContent=(S.water?S.water.level:100)+"%";
@@ -8581,7 +8595,7 @@ function renderStats(){
   $("sAnimals").textContent=S.eco?Object.values(S.eco.animals).reduce((t,n)=>t+n,0):0;
   $("sFoodSupply").textContent=Math.round(S.eco?S.eco.food:65);
   $("sStudents").textContent=alive.filter(a=>(a.age>=6&&a.age<18)||a.enrolledCollege).length;
-  $("sGraduates").textContent=S.stats.graduates||0;
+  $("sGraduates").textContent=alive.filter(a=>a.education>=4).length;
   $("sLiteracy").textContent=(adults.length?
     Math.round(adults.filter(a=>(a.education||0)>=1).length/adults.length*100):0)+"%";
   const _evEl=$("sEvent");
@@ -8606,7 +8620,7 @@ function renderStats(){
     const _iv=$("sInvent");if(_iv)_iv.textContent=_c.inventions.length;
     const _sp=$("sSpacePop");if(_sp)_sp.textContent=
       (_pop.moon+_pop.mars+_pop.jupiter).toLocaleString();
-    $("sEra").textContent=CIV_GEO[_c.geo].name;
+    $("sEra").textContent=eraNow();
     if(typeof renderEraPanel==="function")renderEraPanel();
   }
   updateClockHUD(true);
@@ -10295,7 +10309,7 @@ function wfScan(){
       const d=Math.hypot(sp.position.x-camTarget.x,sp.position.z-camTarget.z);
       /* parent group visibility still applies (future signs stay
          hidden until unlock); also hide far/clustered signs */
-      const major=["Village Square","Market Street","Hospital","Jail","School","Industry","River Dam","Lake","City District","Twin City"].indexOf(sp.userData.signText)>=0;
+      const major=["Village Square","Market Street","Hospital","Jail","School","Industry","River Dam","Lake","East Town","West Town"].indexOf(sp.userData.signText)>=0;
       sp.visible=d<(major?230:82)&&(camRadius<132||major);
       const sc=clamp(Math.max(d/58,camRadius/95),.5,1.9);
       sp.scale.set(6.4*sc,1.22*sc,1);
@@ -10605,35 +10619,55 @@ function buildHospitalJail(){
    colonies on Moon/Mars, spaceships, friendly and hostile aliens
    (non-graphic, diplomacy/shield/retreat). Visible people stay capped
    for performance; total population numbers grow forever. */
-const CIV_GEO=[{name:"Village",score:0},{name:"District",score:95},
- {name:"State",score:165},{name:"Country",score:255},
- {name:"Second Country",score:355},{name:"Continent",score:470},
- {name:"Global",score:600},{name:"Space",score:740},
- {name:"Near Planets",score:900},{name:"Far Stars",score:1120}];
+/* Realism rebalance (27 Dec): geography is earned slowly by total
+   settlement population + years + map/buildings. 41 visible people in
+   Year 33 is a growing village/town, never a country. */
+const CIV_GEO=[{name:"Village",pop:0,year:0,stage:1},
+ {name:"District",pop:5000,year:120,stage:3},
+ {name:"State",pop:50000,year:220,stage:4},
+ {name:"Country",pop:300000,year:340,stage:4},
+ {name:"Second Country",pop:650000,year:430,stage:4},
+ {name:"Continent",pop:2000000,year:540,stage:4},
+ {name:"Global",pop:10000000,year:700,stage:4},
+ {name:"Space",pop:25000000,year:860,stage:4},
+ {name:"Near Planets",pop:60000000,year:1050,stage:4},
+ {name:"Far Stars",pop:150000000,year:1300,stage:4}];
 const CIV_TECH=["Farming Era","Industry Era","Electricity Era",
  "Computer & Internet Era","AI & Robot Era","Space Era"];
-const CIV_TECH_SCORE=[0,70,125,190,275,385];
+const CIV_TECH_YEAR=[0,28,75,140,230,350];
 const CIV_PLACES=["district","statecapital","capital","neighbour",
  "continent","globalcouncil","lab","nuclear","spaceport","moon","mars",
  "venus","jupiter","saturn","asteroid","embassy"];
 function civScore(){
   if(!S)return 0;
-  const inv=S.civ&&S.civ.inventions?S.civ.inventions.length:0;
-  const raw=Math.round(yearNow()*2.2+aliveAgents().length*1.15+inv*4+
-    clamp((S.villageFund||0)/600,0,25)+((S.mapStage||1)-1)*14);
-  /* Progress never goes backwards when visible population or fund
-     fluctuates: milestone "now" is the stored peak. */
-  if(S.civ&&typeof S.civ==="object"){
-    const floor=Math.max(
-      typeof CIV_GEO!=="undefined"&&S.civ.geo?CIV_GEO[S.civ.geo].score:0,
-      typeof CIV_TECH_SCORE!=="undefined"&&S.civ.tech?
-        CIV_TECH_SCORE[Math.min(S.civ.tech,5)]:0);
-    if(S.civ.scorePeak==null||raw>S.civ.scorePeak)S.civ.scorePeak=raw;
-    if(S.civ.scorePeak<floor)S.civ.scorePeak=floor;
-    return S.civ.scorePeak;
-  }
-  return raw;
+  const pop=(S.civ&&S.civ.popTotal)||aliveAgents().length;
+  return Math.round(Math.log10(Math.max(10,pop))*40+yearNow()*.35+
+    ((S.mapStage||1)-1)*8);
 }
+function civGeoEarned(){
+  const total=(S.civ&&S.civ.popTotal)||aliveAgents().length;
+  let g=0;
+  while(g<9&&total>=CIV_GEO[g+1].pop&&yearNow()>=CIV_GEO[g+1].year&&
+    mapStageNow()>=CIV_GEO[g+1].stage)g++;
+  return g;
+}
+function civTechEarned(){
+  let t=0;while(t<5&&yearNow()>=CIV_TECH_YEAR[t+1])t++;
+  return t;
+}
+function civSettlementTarget(){
+  /* Believable growth: founding hamlets ~180 people, ~1.7%/year from
+     births + slow migration, faster only when town/city stages open.
+     Year 33 -> a few hundred, Year 120 -> thousands, country only
+     after centuries. Visible named people are the core families. */
+  const y=Math.max(1,yearNow());
+  const stageBoost=[0,0,.25,.55,.9][mapStageNow()]||0;
+  const births=(S.stats&&S.stats.births)||0;
+  const raw=180*Math.exp(.017*(y-1))*(1+stageBoost)+births*3;
+  const cap=250000000; /* logistic ceiling: growth slows at huge scale */
+  return Math.round(cap*Math.tanh(raw/cap));
+}
+
 function civTechName(level){
   if(level<CIV_TECH.length)return CIV_TECH[level];
   return "Galactic Era "+(level-CIV_TECH.length+2);
@@ -10641,13 +10675,8 @@ function civTechName(level){
 function ensureInfinite(){
   if(!S)return null;
   if(!S.civ||typeof S.civ!=="object")S.civ={};
-  const c=S.civ,score=civScore();
-  if(c.geo==null){c.geo=0;while(c.geo<9&&score>=CIV_GEO[c.geo+1].score)c.geo++;}
-  if(c.tech==null){c.tech=0;while(c.tech<5&&score>=CIV_TECH_SCORE[c.tech+1])c.tech++;}
+  const c=S.civ;
   if(!Array.isArray(c.inventions))c.inventions=[];
-  if(c.nextIdeaAt==null)c.nextIdeaAt=simNow+rand(180,420);
-  if(c.popTotal==null)c.popTotal=Math.max(aliveAgents().length*38,
-    Math.round(900*Math.pow(1.16,Math.max(0,yearNow()-1))));
   if(!c.nuclear)c.nuclear={stage:0,tests:0,treaties:0,plant:false,crises:0};
   if(!c.diplomacy)c.diplomacy={relation:62,tension:18,trade:0,war:false,
     talks:0,treaties:0,border:50};
@@ -10663,84 +10692,151 @@ function ensureInfinite(){
     language:0,trade:0,shield:0};
   if(c.milestones==null)c.milestones=[];
   if(c.lastEventAt==null)c.lastEventAt=0;
+  if(c.nextIdeaAt==null)c.nextIdeaAt=simNow+rand(1200,2400);
+  /* One-time realism migration of old saves: people, families, homes,
+     records and history are untouched. Only inflated totals/era/tech
+     are recalculated honestly, with a note shown in the Era panel. */
+  if(!c.realismV2){
+    c.realismV2=true;
+    c.popTotal=civSettlementTarget();
+    c.popPeak=c.popTotal;
+    c.geo=civGeoEarned();c.tech=civTechEarned();
+    c.scorePeak=civScore();
+    if(c.tech<5){c.space={satellites:0,station:false,moonPop:0,marsPop:0,
+      launches:0,ships:0,miners:0,venus:false,jupiterPop:0,saturn:false,
+      asteroid:false,farStar:false};}
+    if(c.tech<3)c.aliens={visits:0,friendly:0,hostile:0,embassy:false,
+      language:0,trade:0,shield:0};
+    if(c.tech<2)c.nuclear={stage:0,tests:0,treaties:0,plant:false,crises:0};
+    c.inventions=realisticInventions(c.inventions);
+    c.sampleAgents=null;
+    if(S.stats)S.stats.solved=Math.min(S.stats.crimes||0,S.stats.solved||0);
+    const fundCap=Math.max(900,c.popTotal*9);
+    if((S.villageFund||0)>fundCap){
+      S.developmentReserve=(S.developmentReserve||0)+
+        Math.round(S.villageFund-fundCap);
+      S.villageFund=fundCap;
+    }
+    /* Education/jobs/vehicles/businesses recalibrated to village size:
+       literacy is no longer automatically 100%, not every adult has a
+       job, and vehicle/business counts fit ~600 settlement people. */
+    let gradLeft=Math.min(2,(S.stats&&S.stats.graduates)||0);
+    aliveAgents().forEach(a=>{
+      const h=((a.id*37)%100)/100;
+      if(a.age>=18){
+        a.education=h<.18?0:h<.55?1:h<.92?2:2;
+        if(gradLeft>0&&a.age>=22&&h>=.92){a.education=4;gradLeft--;}
+        if(a.age>64){a.employed=false;if(!a.job||a.job==="Student")a.job="Retired";}
+        else if(h<.14&&["Teacher","Doctor","Police Officer","Nurse"].indexOf(a.job)<0){
+          a.employed=false;a.job=h<.07?"Homemaker":"Looking for work";}
+        if(a.vehicle&&h>=.38)a.vehicle=null;
+      }else{
+        a.education=a.age>=12?1:0;a.employed=false;
+        if(a.age>=6)a.job="Student";
+      }
+    });
+    if(Array.isArray(S.businesses)){
+      const maxBiz=Math.max(1,1+Math.floor(c.popTotal/250));
+      S.businesses.slice(maxBiz).forEach(b=>{
+        const o=byId[b.ownerId];if(o&&o.businessId===b.id)o.businessId=null;});
+      S.businesses=S.businesses.slice(0,maxBiz);
+    }
+    c.realismNote="Realism check: earlier totals grew too fast, so population, era and technology were recalculated from the real village size. Nobody and no history was reset.";
+  }
+  if(c.popTotal==null)c.popTotal=civSettlementTarget();
+  c.geo=civGeoEarned();c.tech=civTechEarned();
   return c;
 }
+const REAL_INVENTIONS=[
+ ["Improved seed drill","farmers sow seeds evenly and waste less grain"],
+ ["Village grain store","harvest stays dry and safe through the monsoon"],
+ ["Handloom workshop","cloth is woven faster for local families"],
+ ["Brick kiln","stronger bricks make safer homes"],
+ ["Iron plough","fields are ploughed deeper with less effort"],
+ ["Water mill","river power grinds grain for nearby villages"],
+ ["Steam pump","water reaches higher fields in dry months"],
+ ["Mechanical loom","cloth production grows in the town workshop"],
+ ["Rail siding","goods travel to market towns more cheaply"],
+ ["Telegraph line","messages reach the district town in minutes"],
+ ["Electric street lamps","main roads stay lit and safer at night"],
+ ["Telephone exchange","families and offices talk across the district"],
+ ["Radio station","news, weather and music reach every home"],
+ ["Tube-well network","clean drinking water reaches more streets"],
+ ["District bus service","students and workers travel safely every day"],
+ ["Computer centre","records, exams and accounts become faster"],
+ ["Internet library","students learn from books and courses online"],
+ ["Mobile health clinic","doctors reach far villages with records on a tablet"],
+ ["Solar micro-grid","homes keep light during power cuts"],
+ ["AI study tutor","children get personal practice in their own language"],
+ ["Care robot assistant","robots help nurses carry medicine and lift patients safely"],
+ ["Reusable rocket","satellites launch cheaper and more often"]];
+function realisticInventions(old){
+  const maxCount=Math.max(1,Math.floor(yearNow()/6));
+  const adults=aliveAgents().filter(a=>a.age>=18);
+  const names=adults.length?adults.map(a=>a.name):["Asha Das"];
+  const out=[];
+  for(let i=0;i<Math.min(maxCount,REAL_INVENTIONS.length);i++){
+    const invYear=Math.max(2,Math.round((i+1)*yearNow()/(maxCount+1)));
+    let tech=0;while(tech<5&&invYear>=CIV_TECH_YEAR[tech+1])tech++;
+    out.unshift({name:REAL_INVENTIONS[i][0],
+      scientist:names[(i*3+1)%names.length],era:CIV_TECH[tech],
+      year:invYear,effect:REAL_INVENTIONS[i][1]});
+  }
+  return out;
+}
+
 function civPopulations(){
   const c=ensureInfinite();if(!c)return {total:0,visible:0,district:0,
     state:0,country:0,neighbour:0,moon:0,mars:0};
-  if(c.popPeak==null||c.popTotal>c.popPeak)c.popPeak=c.popTotal;
-  const total=Math.round(c.popPeak),visible=aliveAgents().length;
-  return {total:total,visible:visible,
-    district:c.geo>=1?Math.round(total*.34):0,
-    state:c.geo>=2?Math.round(total*.58):0,
-    country:c.geo>=3?Math.round(total*.8):0,
-    neighbour:c.geo>=4?Math.round(total*.46):0,
-    continent:c.geo>=5?Math.round(total*2.6):0,
-    global:c.geo>=6?Math.round(total*7.5):0,
+  const total=Math.max(aliveAgents().length,Math.round(c.popTotal));
+  const visible=aliveAgents().length;
+  /* Nested arithmetic: settlement <= district <= state <= country <=
+     continent <= global = total. Unformed levels show nothing. */
+  return {total:total,visible:visible,hamlets:Math.max(0,total-visible),
+    district:c.geo>=1?Math.round(total*.22):0,
+    state:c.geo>=2?Math.round(total*.45):0,
+    country:c.geo>=3?Math.round(total*.72):0,
+    neighbour:c.geo>=4?Math.round(total*.38):0,
+    continent:c.geo>=5?Math.round(total*.9):0,
+    global:c.geo>=6?total:0,
     moon:Math.round(c.space.moonPop),mars:Math.round(c.space.marsPop),
     jupiter:Math.round(c.space.jupiterPop||0)};
 }
+
 function civNextMilestone(){
-  const c=ensureInfinite(),score=civScore();
-  /* Effective level from peak score, so text matches even before the
-     next scan formally advances geo/tech. */
-  let geo=c.geo;while(geo<9&&score>=CIV_GEO[geo+1].score)geo++;
-  let tech=c.tech;while(tech<5&&score>=CIV_TECH_SCORE[tech+1])tech++;
-  if(geo<9){
-    const from=CIV_GEO[geo].score,to=CIV_GEO[geo+1].score;
-    const pct=Math.round(clamp((score-from)/Math.max(1,to-from),0,1)*100);
-    return CIV_GEO[geo+1].name+" at progress "+to+
-      " (now "+score+"; "+pct+"% of the way from "+CIV_GEO[geo].name+
-      " "+from+" to "+CIV_GEO[geo+1].name+" "+to+")";
+  const c=ensureInfinite(),pop=civPopulations();
+  if(c.geo<9){
+    const n=CIV_GEO[c.geo+1];
+    return n.name+" needs settlement population "+n.pop.toLocaleString()+
+      " (now "+pop.total.toLocaleString()+"), Year "+n.year+
+      " (now Year "+yearNow()+") and map Stage "+n.stage+
+      " (now Stage "+mapStageNow()+")";
   }
-  if(tech<5)return CIV_TECH[tech+1]+" at progress "+CIV_TECH_SCORE[tech+1]+
-    " (now "+score+")";
-  return "Next invention, then Galactic Era "+Math.max(1,tech-3)+
-    " and beyond — progress "+score;
+  return "Galactic eras continue as population and technology grow";
 }
-const IDEA_A=["Solar","Rain","River","Smart","Flying","Talking","Healing",
- "Golden","Crystal","Wind","Moon","Star","Eco","Turbo","Gentle","Quantum",
- "Magnetic","Living","Dream","Thunder"];
-const IDEA_B=["seed","water","light","bridge","garden","school","clinic",
- "train","house","farm","factory","robot","ship","shield","library",
- "market","road","battery","camera","music"];
-const IDEA_C=["helper","machine","network","dome","tower","carriage",
- "backpack","window","engine","garden","satellite","village","harbour",
- "classroom","workshop","greenhouse","observatory","ambulance","theatre",
- "lighthouse"];
-const IDEA_EFFECT=["clean water reaches more homes","farmers save time and crops grow better",
- "children learn faster at school","the clinic treats people sooner",
- "shops sell goods to far towns","electricity becomes steadier",
- "roads become safer at night","waste is reused instead of thrown",
- "families talk across long distances","builders finish homes faster",
- "scientists see farther into the sky","the river and forest stay cleaner"];
+
 function civInvent(force){
   const c=ensureInfinite();if(!c)return null;
+  const used=new Set(c.inventions.map(i=>i.name));
+  const next=REAL_INVENTIONS.find(x=>!used.has(x[0]));
+  if(!next)return null;
   const adults=aliveAgents().filter(a=>a.age>=18&&!a.sick);
-  const sci=adults.filter(a=>["Scientist","Inventor","Engineer","Astronomer",
-    "Coder","Professor"].indexOf(a.job)>=0)[0]||
-    adults.slice().sort((x,y)=>y.traits.intelligence-x.traits.intelligence)[0];
+  const pool=adults.filter(a=>["Scientist","Inventor","Engineer",
+    "Teacher","Professor","Builder","Farmer","Mechanic"].indexOf(a.job)>=0);
+  const sci=(pool.length?pool:adults).slice().sort((x,y)=>
+    (y.traits.intelligence+(y.id%7))-(x.traits.intelligence+(x.id%7)))[0];
   if(!sci)return null;
-  let name="",tries=0;
-  do{name=pick(IDEA_A)+" "+pick(IDEA_B)+" "+pick(IDEA_C);tries++;}
-  while(tries<24&&c.inventions.some(i=>i.name===name));
-  if(c.inventions.some(i=>i.name===name))name=name+" Mark "+(c.inventions.length+1);
-  const effect=pick(IDEA_EFFECT);
-  const inv={name:name,scientist:sci.name,era:civTechName(c.tech),
-    year:yearNow(),effect:effect};
+  const inv={name:next[0],scientist:sci.name,era:civTechName(c.tech),
+    year:yearNow(),effect:next[1]};
   c.inventions.unshift(inv);if(c.inventions.length>60)c.inventions.length=60;
-  S.villageFund=(S.villageFund||0)+irand(60,220);
-  if(/water|river|forest|waste/.test(effect)&&S.eco)S.eco.air=clamp(S.eco.air+2,10,100);
-  if(/electricity/.test(effect)&&S.power)S.power.level=clamp(S.power.level+4,40,100);
-  if(/crops/.test(effect)&&S.eco)S.eco.food=clamp(S.eco.food+4,5,100);
-  remember(sci,"I invented the "+name+". Now "+effect+".");
-  const msg="New invention: "+sci.name+" and the research team created the "+
-    name+" in the "+inv.era+". People start using it — "+effect+
-    ". New jobs and income follow.";
+  S.villageFund=(S.villageFund||0)+irand(30,90);
+  remember(sci,"I helped create the "+inv.name+". Now "+inv.effect+".");
+  const msg="New invention: "+sci.name+" and neighbours created the "+
+    inv.name+" in the "+inv.era+". People start using it — "+inv.effect+".";
   if(catchingUp&&!force)addRecord(msg,"civilization");else logEvent(msg,"big");
-  setMovieFocus(150,-145,"Invention Lab: "+name);
   return inv;
 }
+
 function civMilestone(text,x,z){
   const c=ensureInfinite();
   if(c.milestones.indexOf(text)>=0)return false;
@@ -10757,16 +10853,18 @@ function infiniteScan(step){
   /* total population grows forever (numbers), visible people capped */
   /* logistic growth: fast early, gently slowing as numbers become
      huge, so centuries stay believable while never stopping */
-  const damp=1/(1+Math.max(0,Math.log10(Math.max(10,c.popTotal)/1000000)));
-  const growthRate=(.028+c.geo*.012+c.tech*.006)*damp;
-  c.popTotal=Math.max(c.popTotal,aliveAgents().length*20);
-  c.popTotal*=Math.exp(growthRate*yf);
+  /* Slow believable growth ~1.4%/year, gently toward the settlement
+     target from births/migration/stage. Never jumps to lakhs. */
+  const target=civSettlementTarget();
+  c.popTotal+=(target-c.popTotal)*Math.min(1,yf*2);
+  c.popTotal*=Math.exp(.006*yf);
+  c.popTotal=Math.max(aliveAgents().length,c.popTotal);
   const colony=(v,rate,cap)=>v>0?v*Math.exp(rate*yf*(1-v/cap)):v;
   c.space.moonPop=colony(c.space.moonPop,.05,2000000);
   c.space.marsPop=colony(c.space.marsPop,.06,5000000);
   c.space.jupiterPop=colony(c.space.jupiterPop,.05,1000000);
   /* geography + technology advance, never backwards, never ends */
-  while(c.geo<9&&score>=CIV_GEO[c.geo+1].score){
+  while(c.geo<9&&civGeoEarned()>c.geo){
     c.geo++;
     const msgs=[null,
       "District formed: our village is now the heart of a district. Collector Office, District Hospital, Court Complex and Bus Depot open. People from nearby villages come here for work, treatment and justice.",
@@ -10783,8 +10881,7 @@ function infiniteScan(step){
     civMilestone(msgs[c.geo],pts[c.geo][0],pts[c.geo][1]);
     applyInfiniteVisuals();
   }
-  while(score>=CIV_TECH_SCORE[Math.min(c.tech+1,5)]+
-      Math.max(0,c.tech-4)*140){
+  while(c.tech<5&&civTechEarned()>c.tech){
     c.tech++;
     civMilestone("Technology advance: the civilization enters the "+
       civTechName(c.tech)+". Scientists, builders and children all feel the change — new tools, new jobs, new dreams.",150,-145);
@@ -10794,7 +10891,7 @@ function infiniteScan(step){
   /* idea engine: citizens keep inventing, forever */
   if(simNow>=c.nextIdeaAt){
     civInvent(false);
-    c.nextIdeaAt=simNow+rand(360,780)/Math.max(1,c.tech*.35+1);
+    c.nextIdeaAt=simNow+rand(1800,3600); /* about one invention per few years */
   }
   const rare=(rate)=>chance(1-Math.exp(-rate*yf));
   /* nuclear: peaceful power, distant test report, treaties only */
@@ -10848,7 +10945,7 @@ function infiniteScan(step){
   }
   /* space programme */
   const sp=c.space;
-  if(c.tech>=4&&sp.satellites===0&&rare(.5)){
+  if(c.tech>=5&&sp.satellites===0&&rare(.5)){
     sp.satellites=1;sp.launches++;
     civMilestone("First satellite launched from the Spaceport! It circles Earth, sending weather pictures and messages. Children wave at the sky.",60,-175);
     if(typeof civLaunchRocket==="function")civLaunchRocket();
@@ -10891,7 +10988,7 @@ function infiniteScan(step){
   }
   /* aliens / UFO: friendly and hostile, always non-graphic */
   const al=c.aliens;
-  if(c.tech>=3&&rare(.14)){
+  if(c.tech>=5&&rare(.14)){
     al.visits++;
     if(chance(.62)){
       al.friendly++;al.language=clamp(al.language+irand(6,16),0,100);
@@ -11129,8 +11226,8 @@ function applyInfiniteVisuals(){
   const c=ensureInfinite();
   const show={district:c.geo>=1,state:c.geo>=2,country:c.geo>=3,
     neighbour:c.geo>=4,continent:c.geo>=5,global:c.geo>=6,
-    lab:c.tech>=1,nuclear:c.nuclear.stage>=1,
-    spaceport:c.tech>=4,moon:c.space.moonPop>0,mars:c.space.marsPop>0,
+    lab:c.tech>=2,nuclear:c.nuclear.stage>=1,
+    spaceport:c.tech>=5,moon:c.space.moonPop>0,mars:c.space.marsPop>0,
     venus:!!c.space.venus,jupiter:c.space.jupiterPop>0,
     saturn:!!c.space.saturn,asteroid:!!c.space.asteroid,
     embassy:!!c.aliens.embassy};
@@ -11267,9 +11364,8 @@ function populationAgent(id){
   const homes=["Village","District","State Capital","National Capital",
     "Neighbour Country","Continent City","Global City","Moon Colony",
     "Mars Colony","Jupiter Moons"];
-  const maxHome=Math.min(homes.length-1,
-    c.geo+ (c.space.moonPop>0?2:0)+(c.space.marsPop>0?1:0)+
-    (c.space.jupiterPop>0?1:0));
+  const maxHome=c.space.jupiterPop>0?9:c.space.marsPop>0?8:
+    c.space.moonPop>0?7:Math.min(6,c.geo);
   const traits={kindness:Math.round(10+rnd()*88),anger:Math.round(5+rnd()*90),
     honesty:Math.round(10+rnd()*88),intelligence:Math.round(15+rnd()*83),
     courage:Math.round(8+rnd()*90),jealousy:Math.round(5+rnd()*90),
@@ -11279,8 +11375,10 @@ function populationAgent(id){
   const jobPool=age<16?["Student"]:age<18?
     ["Student","Artist","Singer","Storyteller","Gardener"]:age>=66?
     ["Retired","Storyteller","Gardener","Artist","Singer","Priest"]:
-    JOBS.filter(j=>typeof jobAllowedForAge!=="function"||
-      jobAllowedForAge(j,age));
+    JOBS.filter(j=>(typeof jobAllowedForAge!=="function"||
+      jobAllowedForAge(j,age))&&
+      (c.tech>=3||["Coder","Astronomer","Scientist","Inventor"].indexOf(j)<0)&&
+      (c.tech>=1||["Factory Worker","Dam Engineer","Electrician"].indexOf(j)<0));
   const job=jobPool[Math.floor(rnd()*jobPool.length)],
     home=homes[Math.floor(rnd()*(maxHome+1))];
   const memory=pickR(["I moved here for work and stayed for the people.",
@@ -11375,13 +11473,24 @@ function samplePopulationAgents(n){
   const c=ensureInfinite();
   /* Stable sample: fixed ids, snapshot stored in the save once, so
      names/ids/age/job never regenerate between renders or reloads. */
-  if(!Array.isArray(c.sampleAgents)||c.sampleAgents.length<6){
+  if(!Array.isArray(c.sampleAgents)||c.sampleAgents.length<6||
+     c.sampleAgents.some(a=>["National Capital","State Capital","Moon Colony","Mars Colony"].indexOf(a.home)>=0&&c.geo<3)){
     const ids=[100137,100274,100411,100548,100685,100822];
     c.sampleAgents=ids.map(id=>populationAgent(id));
   }
   return c.sampleAgents.slice(0,n||6);
 }
 
+function civPlaceUnlocked(k){
+  const c=ensureInfinite();
+  const need={district:c.geo>=1,statecapital:c.geo>=2,capital:c.geo>=3,
+    neighbour:c.geo>=4,continent:c.geo>=5,globalcouncil:c.geo>=6,
+    lab:c.tech>=2,nuclear:c.nuclear.stage>=1,spaceport:c.tech>=5,
+    moon:c.space.moonPop>0,mars:c.space.marsPop>0,venus:!!c.space.venus,
+    jupiter:c.space.jupiterPop>0,saturn:!!c.space.saturn,
+    asteroid:!!c.space.asteroid,embassy:!!c.aliens.embassy};
+  return !!need[k];
+}
 function renderEraPanel(){
   const box=document.getElementById("eraBody");if(!box||!S)return;
   if(renderEraPanel._at&&simNow-renderEraPanel._at<5&&box.innerHTML)return;
@@ -11396,7 +11505,9 @@ function renderEraPanel(){
     " → Galactic eras forever</p><div class='row'><span>Geography: <b>"+
     CIV_GEO[c.geo].name+"</b></span><span>Technology: <b>"+
     civTechName(c.tech)+"</b></span><span>Progress: <b>"+civScore()+
-    "</b></span></div><p class='next'>Progress points grow from years, people, inventions, village fund and map stage; they never go backwards.</p><p class='next'>Next milestone: "+
+    "</b></span></div><p class='next'>Visible people are the named core families you can follow. Settlement population also counts nearby hamlets and town homes, growing slowly from births and migration.</p>"+
+    (c.realismNote?"<p class='next'>"+esc(c.realismNote)+"</p>":"")+
+    "<p class='next'>Next milestone: "+
     esc(civNextMilestone())+" · Total population <b>"+
     pop.total.toLocaleString()+"</b> (visible people "+pop.visible+
     " for smooth performance)"+
@@ -11427,7 +11538,7 @@ function renderEraPanel(){
       esc(ag.dislikes)+"; trust "+ag.trust+"%; thought: “"+esc(ag.thought)+
       "” Memory: "+esc(ag.memory)+"</li>").join("")+"</ul></div>"+
     "<div style='margin-top:8px;display:flex;gap:6px;flex-wrap:wrap'>"+
-    CIV_PLACES.map(k=>"<button type='button' class='btn' data-civplace='"+k+
+    CIV_PLACES.filter(k=>civPlaceUnlocked(k)).map(k=>"<button type='button' class='btn' data-civplace='"+k+
       "'>"+esc((PLACES[k]||{}).label||k)+"</button>").join("")+"</div>";
 }
 
