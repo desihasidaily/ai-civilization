@@ -10413,6 +10413,15 @@ let syncFailures=0,syncViewer=false,syncDeviceId=null;
 try{syncDeviceId=localStorage.getItem("aiciv_device_id");
   if(!syncDeviceId){syncDeviceId="d"+Math.random().toString(36).slice(2,10);
     localStorage.setItem("aiciv_device_id",syncDeviceId);}}catch(e){syncDeviceId="device";}
+/* Owner world-save token: set once via ?worldToken=... on owner
+   device, stored locally, removed from URL. Never in page code.
+   Visitors without token can view; server rejects their saves
+   once CIVILIZATION_WORLD_TOKEN env is set. */
+let syncWorldToken=null;
+try{const _wt=new URLSearchParams(location.search).get("worldToken");
+  if(_wt){localStorage.setItem("aiciv_world_token",_wt);
+    history.replaceState(null,"",location.pathname+location.hash);}
+  syncWorldToken=localStorage.getItem("aiciv_world_token");}catch(e){}
 let syncBase=null;           // first endpoint that answered
 let syncLastUploadClock=-1;  // simTime of last accepted upload
 let syncStatusShown="";
@@ -10518,8 +10527,9 @@ async function syncUpload(){
   if(!snap||typeof snap.simTime!=="number")return false;
   snap._syncDevice=syncDeviceId;snap._syncAt=Date.now();
   const body=JSON.stringify(snap);
-  const res=await syncFetch({method:"POST",
-    headers:{"Content-Type":"application/json"},body:body});
+  const _h={"Content-Type":"application/json"};
+  if(syncWorldToken)_h["x-world-token"]=syncWorldToken;
+  const res=await syncFetch({method:"POST",headers:_h,body:body});
   if(res&&res.ok){
     syncLastUploadClock=snap.simTime;syncServerClock=snap.simTime;
     syncLastUploadClock=snap.simTime;refreshSyncStatus();
@@ -13978,6 +13988,70 @@ window.LiveShow={start:startLiveShow,stop:stopLiveShow,i18n:LIVE_I18N,
   state:()=>({live:liveMode===true,resting:liveResting,lang:liveLang(),
     card:LIVE_CARDS[liveCardIdx%LIVE_CARDS.length],liveMins:liveMins,
     restMins:liveRestMins})};
+
+/* ===== Game optimization (2026-12-28): frustum culling, distance hide,
+   shadow-map baking equivalent (update every 3 frames),
+   procedural geometry reuse/dedupe, unused UV removal. Visuals unchanged:
+   only far small decor hides, and it returns when near. ===== */
+(function(){
+  var DIST=340,frame=0,geoCache={},stats={meshes:0,culled:0,hidden:0,geoReused:0,uvRemoved:0};
+  window.__gameOpt_civilization=stats;
+  function radius(o){
+    try{var g=o.geometry;if(!g)return 999;
+      if(!g.boundingSphere)g.computeBoundingSphere();
+      var s=o.getWorldScale?o.getWorldScale(new THREE.Vector3()):{x:1,y:1,z:1};
+      return (g.boundingSphere?g.boundingSphere.radius:999)*Math.max(s.x,s.y,s.z);
+    }catch(e){return 999}
+  }
+  function pass(){
+    if(typeof scene==="undefined"||!scene||typeof camera==="undefined"||!camera)return;
+    var cam=camera.position,hidden=0,meshes=0,culled=0;
+    scene.traverse(function(o){
+      if(!o.isMesh)return;meshes++;
+      var r=radius(o);
+      /* frustum culling: three.js skips off-camera meshes itself */
+      if(r<90){o.frustumCulled=true;culled++;}
+      /* procedural reuse: identical primitive geometries share one copy */
+      try{
+        var g=o.geometry,p=g&&g.parameters;
+        if(g&&p&&g.type&&/Geometry$/.test(g.type)&&!g.attributes.position.isInstancedBufferAttribute){
+          var key=g.type+JSON.stringify(p);
+          if(geoCache[key]&&geoCache[key]!==g){o.geometry=geoCache[key];stats.geoReused++;}
+          else geoCache[key]=g;
+        }
+        /* mesh shrink: basic material without a map never reads UVs */
+        var m=o.material;
+        if(m&&m.isMeshBasicMaterial&&!m.map&&o.geometry.attributes.uv){
+          o.geometry.deleteAttribute("uv");stats.uvRemoved++;
+        }
+      }catch(e){}
+      /* distance hide: only small decor far beyond fog/view range */
+      if(r<7&&o.parent!==scene||r<4){
+        var wp=new THREE.Vector3();o.getWorldPosition(wp);
+        var d=wp.distanceTo(cam);
+        if(d>DIST){if(o.visible){o.userData.__optHidden=true;o.visible=false;}hidden++;}
+        else if(o.userData.__optHidden){o.visible=true;o.userData.__optHidden=false;}
+      }
+      /* light-baking equivalent: far small things stop casting shadows */
+      if(o.castShadow&&r<7){
+        var wp2=new THREE.Vector3();o.getWorldPosition(wp2);
+        if(wp2.distanceTo(cam)>DIST*.75)o.castShadow=false;
+      }
+    });
+    stats.meshes=meshes;stats.culled=culled;stats.hidden=hidden;
+  }
+  function tick(){
+    requestAnimationFrame(tick);frame++;
+    try{
+      if(typeof renderer!=="undefined"&&renderer&&renderer.shadowMap){
+        renderer.shadowMap.autoUpdate=false;
+        if(frame%3===0)renderer.shadowMap.needsUpdate=true;
+      }
+    }catch(e){}
+    if(frame%90===0)pass();
+  }
+  setTimeout(pass,1500);setTimeout(pass,5000);requestAnimationFrame(tick);
+})();
 /*LIVE-PRESENTATION-END*/
 </script>
 <nav id="seo-crosslinks" aria-label="More free tools and games" style="max-width:1120px;margin:24px auto;padding:14px 16px;text-align:center;font:14px system-ui,sans-serif;opacity:.92">More free: <a href="https://desihasidaily.github.io/">GOD AI</a> · <a href="https://desihasidaily.github.io/jyotirai/">JyotirAI</a> · <a href="https://desihasidaily.github.io/apk-test/">APK Test Lab</a> · <a href="https://desihasidaily.github.io/ai-civilization/">AI Civilization</a> · <a href="https://desihasidaily.github.io/mew-live/">MEW LIVE</a> · <a href="https://desihasidaily.github.io/auto-race-3d/">Auto Rickshaw Race 3D</a> · <a href="https://desihasidaily.github.io/hole-city/">City Gobble 3D</a></nav>
