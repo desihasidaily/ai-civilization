@@ -10481,7 +10481,7 @@ window.addEventListener("error",()=>{try{serialize();}catch(e){}});
    - The server snapshot is adopted ONLY if its clock (simTime) is
      strictly newer than this device's world. Older/equal = ignored,
      local families and records are never lost.
-   - Uploads happen every 60s and when the tab hides, only when the
+   - Uploads happen every 5 min and when the tab hides, only when the
      clock has advanced since the last upload.
    - Any failure (server asleep, offline, browser blocking http from
      this https page) is silent: the local world keeps running and
@@ -10685,7 +10685,7 @@ async function bootWorld(){
       setTimeout(syncRecheckAndUpload,syncRetryDelay());
     }
   }
-  setInterval(syncRecheckAndUpload,60000);
+  setInterval(syncRecheckAndUpload,300000); /* quota: 5 min */
   document.addEventListener("visibilitychange",()=>{
     if(document.hidden&&syncChecked)syncUpload();
   });
