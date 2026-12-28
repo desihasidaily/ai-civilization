@@ -181,7 +181,11 @@ function startFfmpeg() {
   if (CFG.dryRun) args.push('-t', String(CFG.drySeconds), '-movflags', '+faststart', '-y', CFG.outputFile);
   else args.push('-f', 'flv', `${CFG.rtmpBase}/${CFG.key}`);
   const ff = spawn('ffmpeg', args, { stdio: ['pipe', 'ignore', 'pipe'] });
-  ff.stderr.on('data', d => { const s = redact(d).trim(); if (s) log('[ffmpeg]', s.slice(0, 300)); });
+  ff.stderr.on('data', d => { const s = redact(d).trim(); if (s) log('[ffmpeg]', s.slice(0, 300));
+    if (/Broken pipe|Connection reset|Input\/output error/i.test(s)) {
+      state.lastError = 'ffmpeg broken pipe (auto-restart)';
+      try { ff.kill('SIGKILL'); } catch {}
+    } });
   ff.stdin.on('error', () => {});
   return ff;
 }
@@ -192,8 +196,9 @@ async function streamOnce(seconds) {
   let ffDone = false;
   ff.on('exit', code => { ffDone = true; if (code) state.lastError = 'ffmpeg exit ' + code; });
   const client = await page.createCDPSession();
+  let lastFrameAt = Date.now();
   client.on('Page.screencastFrame', async ev => {
-    state.frames++;
+    state.frames++; lastFrameAt = Date.now(); state.lastFrameAt = new Date(lastFrameAt).toISOString();
     try { ff.stdin.write(Buffer.from(ev.data, 'base64')); } catch {}
     try { await client.send('Page.screencastFrameAck', { sessionId: ev.sessionId }); } catch {}
   });
@@ -202,12 +207,26 @@ async function streamOnce(seconds) {
   state.phase = CFG.dryRun ? 'dry-run' : 'live';
   log(state.phase, 'for', seconds, 'seconds');
   const t0 = Date.now();
-  while ((Date.now() - t0) / 1000 < seconds && !ffDone) await sleep(500);
+  const freezeMs = +(env.FREEZE_RESTART_SEC || 60) * 1000;
+  while ((Date.now() - t0) / 1000 < seconds && !ffDone) {
+    await sleep(500);
+    // Freeze watchdog: frame band = page/Chrome atka. Khud restart,
+    // haath se Railway restart na karna pade.
+    if (!CFG.dryRun && Date.now() - lastFrameAt > freezeMs) {
+      state.lastError = 'freeze watchdog: no frames ' + (freezeMs / 1000) + 's (auto-restart)';
+      log(state.lastError);
+      try { ff.kill('SIGKILL'); } catch {}
+      break;
+    }
+  }
   try { await client.send('Page.stopScreencast'); } catch {}
   try { ff.stdin.end(); } catch {}
   await Promise.race([new Promise(r => ff.on('exit', r)), sleep(8000).then(() => ff.kill('SIGKILL'))]);
   await browser.close().catch(() => {});
-  if (ffDone && state.lastError && !CFG.dryRun) throw new Error(state.lastError);
+  if (!CFG.dryRun && state.lastError &&
+      /ffmpeg exit|broken pipe|freeze watchdog/i.test(state.lastError)) {
+    throw new Error(state.lastError);
+  }
 }
 
 function serveLocalPage() { // optional: stream bundled copy, no external page fetch
