@@ -35,6 +35,7 @@ h1 .ai{color:var(--cyan)}h1 .civ{color:var(--gold)}
 .stagebar{height:11px;background:#0a1024;border-radius:99px;overflow:hidden;margin-top:8px}
 .stagebar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--gold));border-radius:99px;transition:width .6s}
 .stagepanel .next{color:var(--muted);font-size:12.5px}
+.stagepanel details{margin-top:6px}.stagepanel summary{cursor:pointer;color:var(--gold);font-size:13px;font-weight:700;padding:6px 0;touch-action:manipulation}
 .worldbox{position:relative;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#87bfe8}
 #world{display:block;width:100%;height:min(66vh,640px);min-height:380px;touch-action:none;cursor:grab}
 #world:active{cursor:grabbing}
@@ -245,7 +246,7 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
   </div>
 
   <div class="stagepanel" id="eraPanel">
-    <div class="row"><span><b>Era &amp; Infinite Advance</b> — district, state, country, continent, global, space, near planets, far stars</span></div>
+    <div class="row"><span><b>Era &amp; Infinite Advance</b></span></div>
     <div id="eraBody"><p class="next">Loading era...</p></div>
   </div>
 
@@ -13245,39 +13246,39 @@ function renderEraPanel(){
   const inv=currentInventions().map(i=>"<li><b>"+esc(i.name)+
     "</b> — "+esc(i.scientist)+", Year "+i.year+" ("+esc(i.era)+"): "+
     esc(i.effect)+"</li>").join("");
+  const latestInv=currentInventions()[0];
   const ladder=CIV_GEO.map((g,i)=>(i<c.geo?"✓ ":i===c.geo?"▶ ":"○ ")+
     g.name).join(" → ");
-  box.innerHTML="<p class='next'><b>Full ladder:</b> "+esc(ladder)+
-    " → Galactic eras forever</p><div class='row'><span>Geography: <b>"+
-    CIV_GEO[c.geo].name+"</b></span><span>Technology: <b>"+
-    civTechName(c.tech)+"</b></span><span>Progress: <b>"+civScore()+
-    "</b></span></div><p class='next'>Visible people are the named core families you can follow. Settlement population also counts nearby hamlets and town homes, growing slowly from births and migration.</p>"+
+  const detail=
+    "<p class='next'><b>Full ladder:</b> "+esc(ladder)+
+    " \u2192 Galactic eras forever</p>"+
+    "<p class='next'>Visible people are the named core families you can follow. Settlement population also counts nearby hamlets and town homes, growing slowly from births and migration.</p>"+
     (c.realismNote?"<p class='next'>"+esc(c.realismNote)+"</p>":"")+
     "<p class='next'>Next milestone: "+esc(civNextMilestone())+
-    " · Total population <b>"+pop.grandTotal.toLocaleString()+
+    " \u00b7 Total population <b>"+pop.grandTotal.toLocaleString()+
     "</b> = Earth "+pop.earth.toLocaleString()+" + space "+
     pop.space.toLocaleString()+" (visible people "+pop.visible+
     " for smooth performance; nested Earth levels below are inside the Earth count, not added again)"+
-    " · Settlement "+pop.settlement.toLocaleString()+
-    (pop.district?" · District "+pop.district.toLocaleString():"")+
-    (pop.state?" · State "+pop.state.toLocaleString():"")+
-    (pop.country?" · Country "+pop.country.toLocaleString():"")+
-    (pop.neighbour?" · Neighbour "+pop.neighbour.toLocaleString():"")+
-    (pop.continent?" · Continent "+pop.continent.toLocaleString():"")+
-    (pop.global?" · Global "+pop.global.toLocaleString():"")+
-    (pop.moon?" · Moon "+pop.moon:"")+(pop.mars?" · Mars "+pop.mars:"")+
-    (pop.jupiter?" · Jupiter moons "+pop.jupiter:"")+
-    " · Village fund <span id='eraFund'>"+ctr.fund+"</span> coins · Development reserve "+
-    ctr.reserve+" coins · Fund income "+(ctr.ledger?ctr.ledger.income:0)+
-    " coins · Fund expenses "+(ctr.ledger?ctr.ledger.expenses:0)+
-    " coins · Bank deposits "+ctr.deposits+
-    " coins · Loans running "+ctr.loans+" coins</p>"+
+    " \u00b7 Settlement "+pop.settlement.toLocaleString()+
+    (pop.district?" \u00b7 District "+pop.district.toLocaleString():"")+
+    (pop.state?" \u00b7 State "+pop.state.toLocaleString():"")+
+    (pop.country?" \u00b7 Country "+pop.country.toLocaleString():"")+
+    (pop.neighbour?" \u00b7 Neighbour "+pop.neighbour.toLocaleString():"")+
+    (pop.continent?" \u00b7 Continent "+pop.continent.toLocaleString():"")+
+    (pop.global?" \u00b7 Global "+pop.global.toLocaleString():"")+
+    (pop.moon?" \u00b7 Moon "+pop.moon:"")+(pop.mars?" \u00b7 Mars "+pop.mars:"")+
+    (pop.jupiter?" \u00b7 Jupiter moons "+pop.jupiter:"")+
+    " \u00b7 Village fund <span id='eraFund'>"+ctr.fund+"</span> coins \u00b7 Development reserve "+
+    ctr.reserve+" coins \u00b7 Fund income "+(ctr.ledger?ctr.ledger.income:0)+
+    " coins \u00b7 Fund expenses "+(ctr.ledger?ctr.ledger.expenses:0)+
+    " coins \u00b7 Bank deposits "+ctr.deposits+
+    " coins \u00b7 Loans running "+ctr.loans+" coins</p>"+
     "<p class='next'>Nuclear: "+(c.nuclear.plant?"peaceful power plant running":"research stage "+c.nuclear.stage)+
-    " · tests "+c.nuclear.tests+" · treaties "+c.nuclear.treaties+
-    " · Aliens: "+c.aliens.visits+" visits, language "+c.aliens.language+
-    "% · Space launches "+c.space.launches+"</p>"+
-    (inv?"<p class='next'><b>Inventions ("+ctr.inventions+") — full list:</b></p><ul style='margin:6px 0 0 18px;padding:0'>"+inv+"</ul>":
-      "<p class='next'>No invention yet — real inventions take years. The first is expected around Year 7.</p>")+
+    " \u00b7 tests "+c.nuclear.tests+" \u00b7 treaties "+c.nuclear.treaties+
+    " \u00b7 Aliens: "+c.aliens.visits+" visits, language "+c.aliens.language+
+    "% \u00b7 Space launches "+c.space.launches+"</p>"+
+    (inv?"<p class='next'><b>Inventions ("+ctr.inventions+") \u2014 full list:</b></p><ul style='margin:6px 0 0 18px;padding:0'>"+inv+"</ul>":
+      "<p class='next'>No invention yet \u2014 real inventions take years. The first is expected around Year 7.</p>")+
     "<p class='next'><b>Every population = one AI agent</b> with own traits, goal, belief, likes, memory, trust and thought. Visible people decide themselves; beyond the visible cap, agents are simulated in batches ("+
     (c.agentSim?c.agentSim.processed.toLocaleString():"0")+" agent-decisions processed). Honest: simulated thinking in code, not real consciousness.</p>"+
     "<p class='next'><b>Students ("+ctr.students+"):</b> "+
@@ -13285,14 +13286,29 @@ function renderEraPanel(){
     ". <b>Jobs:</b> "+ctr.jobs+" employed of "+ctr.workers+" people aged 18-64 (students and age 62-64 included in denominator).</p>"+
     "<div class='next'><b>Sample agents (inspect):</b><ul style='margin:4px 0 0 18px;padding:0'>"+
     samplePopulationAgents(6).map(ag=>"<li><b>"+esc(ag.name)+"</b> (#"+ag.id+", "+
-      esc(ag.home)+", "+esc(ag.job)+", age "+wholeAge(ag)+") — goal: "+esc(ag.goal)+
+      esc(ag.home)+", "+esc(ag.job)+", age "+wholeAge(ag)+") \u2014 goal: "+esc(ag.goal)+
       "; belief: "+esc(ag.belief)+"; likes "+esc(ag.likes)+", dislikes "+
-      esc(ag.dislikes)+"; trust "+ag.trust+"%; thought: “"+esc(ag.thought)+
-      "” Memory: "+esc(ag.memory)+"</li>").join("")+"</ul></div>"+
+      esc(ag.dislikes)+"; trust "+ag.trust+"%; thought: \u201c"+esc(ag.thought)+
+      "\u201d Memory: "+esc(ag.memory)+"</li>").join("")+"</ul></div>";
+  box.innerHTML="<div class='row'><span>Geography: <b>"+
+    CIV_GEO[c.geo].name+"</b></span><span>Technology: <b>"+
+    civTechName(c.tech)+"</b></span><span>Progress: <b>"+civScore()+
+    "</b></span></div>"+
+    "<p class='next'>Total population <b>"+pop.grandTotal.toLocaleString()+
+    "</b> \u00b7 Visible "+pop.visible+
+    " \u00b7 Inventions "+ctr.inventions+
+    (latestInv?" (latest: "+esc(latestInv.name)+")":"")+
+    " \u00b7 Students "+ctr.students+
+    " \u00b7 Jobs "+ctr.jobs+"/"+ctr.workers+"</p>"+
+    "<details"+(renderEraPanel._open?" open":"")+
+    " ontoggle='renderEraPanel._open=this.open'>"+
+    "<summary>Tap for full details \u2014 ladder, inventions, agents</summary>"+
+    detail+"</details>"+
     "<div style='margin-top:8px;display:flex;gap:6px;flex-wrap:wrap'>"+
     CIV_PLACES.filter(k=>civPlaceUnlocked(k)).map(k=>"<button type='button' class='btn' data-civplace='"+k+
       "'>"+esc((PLACES[k]||{}).label||k)+"</button>").join("")+"</div>";
 }
+
 function householdOf(a){
   if(!a)return [];
   const res=householdResidents(a.homePlot),ids=new Set(res.map(x=>x.id));
