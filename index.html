@@ -13988,6 +13988,74 @@ window.LiveShow={start:startLiveShow,stop:stopLiveShow,i18n:LIVE_I18N,
   state:()=>({live:liveMode===true,resting:liveResting,lang:liveLang(),
     card:LIVE_CARDS[liveCardIdx%LIVE_CARDS.length],liveMins:liveMins,
     restMins:liveRestMins})};
+
+/* ===== Game optimization (2026-12-28): frustum culling, distance hide,
+   shadow-map baking equivalent (update every 3 frames),
+   procedural geometry reuse/dedupe. Visuals unchanged: only far small
+   decor hides, and it returns when near. ===== */
+(function(){
+  var DIST=340,frame=0,lastPass=0,geoCache={},small=[],
+      stats={meshes:0,culled:0,hidden:0,geoReused:0};
+  if(/[?&]noopt=1/.test(location.search))return;
+  window.__gameOpt_civilization=stats;
+  var _wp=new THREE.Vector3(),_s=new THREE.Vector3();
+  function radius(o){
+    try{var g=o.geometry;if(!g)return 999;
+      if(!g.boundingSphere)g.computeBoundingSphere();
+      o.getWorldScale(_s);
+      return (g.boundingSphere?g.boundingSphere.radius:999)*Math.max(_s.x,_s.y,_s.z);
+    }catch(e){return 999}
+  }
+  function pass(){
+    if(typeof scene==="undefined"||!scene||typeof camera==="undefined"||!camera)return;
+    var meshes=0,culled=0;
+    scene.traverse(function(o){
+      if(!o.isMesh)return;meshes++;
+      if(o.userData.__optDone)return;
+      o.userData.__optDone=true;
+      var r=radius(o);o.userData.__optR=r;
+      if(r<90){o.frustumCulled=true;culled++;}
+      if(r<7)small.push(o);
+      try{
+        var g=o.geometry,p=g&&g.parameters;
+        if(g&&p&&g.type&&/Geometry$/.test(g.type)&&!g.attributes.color&&!g.morphAttributes.position){
+          if(!g.boundingBox)g.computeBoundingBox();
+          var bc=g.boundingBox.getCenter(_wp);
+          if(bc.length()>0.08*Math.max(1,r))throw 0; /* shifted pivot: never share */
+          var key=g.type+JSON.stringify(p);
+          if(geoCache[key]&&geoCache[key]!==g){o.geometry=geoCache[key];stats.geoReused++;}
+          else geoCache[key]=g;
+        }
+      }catch(e){}
+    });
+    var cam=camera.position,hidden=0;
+    for(var i=0;i<small.length;i++){var o=small[i],r=o.userData.__optR;
+      if(!o.parent)continue;
+      o.getWorldPosition(_wp);var d=_wp.distanceTo(cam);
+      if(r<4||o.parent!==scene){
+        if(d>DIST){if(o.visible){o.userData.__optHidden=true;o.visible=false;}hidden++;}
+        else if(o.userData.__optHidden){o.visible=true;o.userData.__optHidden=false;}
+      }
+      if(o.castShadow||o.userData.__optShadow){
+        if(d>DIST*.75&&o.castShadow){o.userData.__optShadow=true;o.castShadow=false;}
+        else if(d<=DIST*.75&&o.userData.__optShadow){o.castShadow=true;o.userData.__optShadow=false;}
+      }
+    }
+    stats.meshes=meshes;stats.culled+=culled;stats.hidden=hidden;stats.small=small.length;
+  }
+  function tick(){
+    requestAnimationFrame(tick);frame++;
+    try{
+      if(typeof renderer!=="undefined"&&renderer&&renderer.shadowMap){
+        renderer.shadowMap.autoUpdate=false;
+        if(frame%3===0)renderer.shadowMap.needsUpdate=true;
+      }
+    }catch(e){}
+    var now=performance.now();
+    if(now-lastPass>2000){lastPass=now;pass();}
+  }
+  setTimeout(pass,1500);requestAnimationFrame(tick);
+})();
 /*LIVE-PRESENTATION-END*/
 </script>
 <nav id="seo-crosslinks" aria-label="More free tools and games" style="max-width:1120px;margin:24px auto;padding:14px 16px;text-align:center;font:14px system-ui,sans-serif;opacity:.92">More free: <a href="https://desihasidaily.github.io/">GOD AI</a> · <a href="https://desihasidaily.github.io/jyotirai/">JyotirAI</a> · <a href="https://desihasidaily.github.io/apk-test/">APK Test Lab</a> · <a href="https://desihasidaily.github.io/ai-civilization/">AI Civilization</a> · <a href="https://desihasidaily.github.io/mew-live/">MEW LIVE</a> · <a href="https://desihasidaily.github.io/auto-race-3d/">Auto Rickshaw Race 3D</a> · <a href="https://desihasidaily.github.io/hole-city/">City Gobble 3D</a></nav>
