@@ -10413,6 +10413,15 @@ let syncFailures=0,syncViewer=false,syncDeviceId=null;
 try{syncDeviceId=localStorage.getItem("aiciv_device_id");
   if(!syncDeviceId){syncDeviceId="d"+Math.random().toString(36).slice(2,10);
     localStorage.setItem("aiciv_device_id",syncDeviceId);}}catch(e){syncDeviceId="device";}
+/* Owner world-save token: set once via ?worldToken=... on owner
+   device, stored locally, removed from URL. Never in page code.
+   Visitors without token can view; server rejects their saves
+   once CIVILIZATION_WORLD_TOKEN env is set. */
+let syncWorldToken=null;
+try{const _wt=new URLSearchParams(location.search).get("worldToken");
+  if(_wt){localStorage.setItem("aiciv_world_token",_wt);
+    history.replaceState(null,"",location.pathname+location.hash);}
+  syncWorldToken=localStorage.getItem("aiciv_world_token");}catch(e){}
 let syncBase=null;           // first endpoint that answered
 let syncLastUploadClock=-1;  // simTime of last accepted upload
 let syncStatusShown="";
@@ -10518,8 +10527,9 @@ async function syncUpload(){
   if(!snap||typeof snap.simTime!=="number")return false;
   snap._syncDevice=syncDeviceId;snap._syncAt=Date.now();
   const body=JSON.stringify(snap);
-  const res=await syncFetch({method:"POST",
-    headers:{"Content-Type":"application/json"},body:body});
+  const _h={"Content-Type":"application/json"};
+  if(syncWorldToken)_h["x-world-token"]=syncWorldToken;
+  const res=await syncFetch({method:"POST",headers:_h,body:body});
   if(res&&res.ok){
     syncLastUploadClock=snap.simTime;syncServerClock=snap.simTime;
     syncLastUploadClock=snap.simTime;refreshSyncStatus();
