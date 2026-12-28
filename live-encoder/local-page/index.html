@@ -613,7 +613,8 @@ function serialize(){
     const o={};for(const k in a){if(k[0]!=="_")o[k]=a[k];}return o;
   });
   S.feed=S.feed.slice(0,45);
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}
+  try{const _j=JSON.stringify(S);localStorage.setItem(SAVE_KEY,_j);
+    if(typeof rotateBackup==="function")rotateBackup(_j);}catch(e){}
 }
 function loadState(){
   try{
@@ -661,6 +662,8 @@ function loadState(){
         return st;
       }}
   }catch(e){}
+  if(typeof bestBackup==="function"){const b=bestBackup();
+    if(b){b.version=3;if(!b.feed)b.feed=[];return b;}}
   return freshState();
 }
 function yearNow(){return Math.floor(simNow/YEAR_SEC)+1;}
@@ -10287,6 +10290,7 @@ function init(){
     serialize();
   }
   function frame(now){
+    _lastFrameAt=Date.now();
     requestAnimationFrame(frame);
     if(document.hidden){ // rendering rests only while hidden; clock catches up on return
       if(!hiddenSince)hiddenSince=now;
@@ -10393,6 +10397,76 @@ function init(){
   setInterval(()=>{try{if(typeof refreshCalendarTiles==="function")refreshCalendarTiles();else{updateClockHUD();if(typeof renderCalendar==="function")renderCalendar();}if(typeof updateCounterTiles==="function")updateCounterTiles();if(typeof refreshSyncStatus==="function")refreshSyncStatus();}catch(e){}},500);
   requestAnimationFrame(frame);
 }
+
+
+/* ===== Never-stop system (28 Dec 2026) =====
+   1) Rotating local backup slots: every save also keeps 3 older
+      copies (slot rotation by hour), so one corrupt save can
+      never kill the world. loadState falls back slot by slot.
+   2) Export/Import: download the whole world as one JSON file,
+      restore it on any device/server later. Restore only accepts
+      a NEWER or equal clock unless owner confirms older.
+   3) Watchdog: if frames stall >120s (tab awake), save + reload
+      once; error handler saves before anything else.
+   Honest limit: no code can guarantee 200 years — companies,
+   servers and browsers change. This makes the world portable:
+   any future server/browser can restore the same world file. */
+const BACKUP_SLOTS=["aiciv_backup_1","aiciv_backup_2","aiciv_backup_3"];
+function rotateBackup(json){
+  try{
+    const slot=BACKUP_SLOTS[Math.floor(Date.now()/3600000)%3];
+    const prev=localStorage.getItem(slot);
+    let prevClock=-1;try{prevClock=JSON.parse(prev).simTime||-1;}catch(e){}
+    let newClock=-1;try{newClock=JSON.parse(json).simTime||-1;}catch(e){}
+    if(!prev||newClock>prevClock)localStorage.setItem(slot,json);
+  }catch(e){}
+}
+function bestBackup(){
+  let best=null;
+  for(const k of BACKUP_SLOTS.concat([SAVE_KEY,OLD_SAVE_KEY])){
+    try{const raw=localStorage.getItem(k);if(!raw)continue;
+      const st=JSON.parse(raw);
+      if(st&&Array.isArray(st.agents)&&st.agents.length>=3&&
+         typeof st.simTime==="number"&&(!best||st.simTime>best.simTime))best=st;
+    }catch(e){}
+  }
+  return best;
+}
+function exportWorld(){
+  try{serialize();}catch(e){}
+  const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;
+  const blob=new Blob([raw],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="ai-civilization-world-year"+yearNow()+".json";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  return true;
+}
+function importWorld(file){
+  return file.text().then(text=>{
+    const st=JSON.parse(text);
+    if(!st||!Array.isArray(st.agents)||st.agents.length<3||
+       typeof st.simTime!=="number")throw new Error("not a world file");
+    if(st.simTime<simNow-5&&
+       !confirm("This backup is older (Year "+(Math.floor(st.simTime/YEAR_SEC)+1)+
+       ") than the current world (Year "+yearNow()+"). Restore older world?"))
+      return false;
+    localStorage.setItem(SAVE_KEY,JSON.stringify(st));
+    location.reload();return true;
+  });
+}
+let _lastFrameAt=Date.now(),_watchdogReloaded=false;
+function watchdogTick(){
+  if(document.hidden)return; /* hidden tab: browser pauses frames, normal */
+  if(Date.now()-_lastFrameAt>120000&&!_watchdogReloaded){
+    _watchdogReloaded=true;
+    try{serialize();}catch(e){}
+    location.reload();
+  }
+}
+setInterval(watchdogTick,15000);
+window.addEventListener("error",()=>{try{serialize();}catch(e){}});
 
 /* ================= Server sync (free servers, https first) ==========
    The same civilization, saved on a free server so it can continue on
@@ -11733,7 +11807,11 @@ function civGeoEarned(){
   return g;
 }
 function civTechEarned(){
-  let t=0;while(t<5&&yearNow()>=CIV_TECH_YEAR[t+1])t++;
+  /* Never-stop: after Space Era (Year 350) a new Galactic Era
+     every 120 years, forever. Era number never runs out. */
+  const y=yearNow();
+  if(y>=CIV_TECH_YEAR[5])return 5+Math.floor((y-CIV_TECH_YEAR[5])/120);
+  let t=0;while(t<5&&y>=CIV_TECH_YEAR[t+1])t++;
   return t;
 }
 function civSettlementTarget(){
@@ -11745,7 +11823,7 @@ function civSettlementTarget(){
   const stageBoost=[0,0,.25,.55,.9][mapStageNow()]||0;
   const births=(S.stats&&S.stats.births)||0;
   const raw=180*Math.exp(.017*(y-1))*(1+stageBoost)+births*3;
-  const cap=250000000; /* logistic ceiling: growth slows at huge scale */
+  const cap=250000000*Math.pow(2,Math.max(0,Math.floor((y-655)/200))); /* ceiling rises every 200y after Space: growth slows, never stops */
   return Math.round(cap*Math.tanh(raw/cap));
 }
 
@@ -11921,6 +11999,23 @@ function civNextMilestone(){
   return "Galactic eras continue as population and technology grow";
 }
 
+const INV_PREFIX=["Improved","Smart","Solar","Clean","Fast","Safe","Silent","Self-healing","Weather-proof","Low-cost","Community","Automatic","Precision","Recycled","Modular","Adaptive"];
+const INV_CORE=[["irrigation channels","more fields get steady water"],["bridge design","carts and buses cross safely"],["grain storage","less harvest is lost"],["water purifier","clean drinking water reaches every street"],["seed bank","old crop varieties stay alive"],["factory filters","the air stays clearer"],["local network","schools and clinics share records in seconds"],["health scanner","illness is found early and gently"],["study tutor","children learn in their own language"],["care assistant","nurses get safe lifting help"],["space habitat","families live healthier far from Earth"],["star sail","ships travel farther on light"],["gravity garden","food grows in space stations"],["memory archive","stories of every generation stay safe"],["climate shield","towns stay safer in storms"],["energy storage","sunlight powers the night"]];
+const INV_SUFFIX=["system","network","workshop","programme","grid","station","service","design"];
+function generateInvention(tech,count,used){
+  /* Mixed-radix index: every count maps to a unique combination,
+     generation number rises after 2048, so names never run out. */
+  for(let attempt=0;attempt<100000;attempt++){
+    const idx=count+attempt;
+    const core=INV_CORE[(Math.floor(idx/16)+Math.min(tech,5)*3)%INV_CORE.length];
+    const gen=Math.floor(idx/2048);
+    const name=INV_PREFIX[idx%16]+" "+core[0]+" "+
+      INV_SUFFIX[Math.floor(idx/256)%8]+(gen?" generation "+(gen+1):"");
+    if(!used.has(name))return [name,core[1]];
+  }
+  let n=count+2;while(used.has("New invention "+n))n++;
+  return ["New invention "+n,"life becomes a little easier for everyone"];
+}
 function civInvent(force){
   const c=ensureInfinite();if(!c)return null;
   const used=new Set(c.inventions.map(i=>i.name));
@@ -11932,17 +12027,11 @@ function civInvent(force){
     }
   }
   if(!next){
-    /* Fixed list finished: era-appropriate improvements continue
-       forever, numbered, so inventing never stops. */
-    const variants=[["Improved irrigation channels","more fields get steady water"],
-      ["Stronger bridge design","carts and buses cross the river safely"],
-      ["Better grain storage","less harvest is lost to damp and pests"],
-      ["Cleaner factory filters","the air stays clearer near industry"],
-      ["Faster local network","schools and clinics share records in seconds"],
-      ["Safer space habitats","families live healthier far from Earth"]];
-    const v=variants[Math.min(c.tech,variants.length-1)];
-    let n=2;while(used.has(v[0]+" "+n))n++;
-    next=[v[0]+" "+n,v[1]];
+    /* Fixed list finished: combinatorial invention generator,
+       forever. Prefix x core x suffix by era, seeded by count so
+       names stay unique for centuries (thousands of combinations,
+       then numbered generations). Inventing never stops. */
+    next=generateInvention(c.tech,c.inventions.length,used);
   }
   const adults=aliveAgents().filter(a=>a.age>=18&&!a.sick);
   const pool=adults.filter(a=>["Scientist","Inventor","Engineer",
@@ -11952,7 +12041,7 @@ function civInvent(force){
   if(!sci)return null;
   const inv={name:next[0],scientist:sci.name,era:civTechName(c.tech),
     year:yearNow(),effect:next[1]};
-  c.inventions.unshift(inv);if(c.inventions.length>60)c.inventions.length=60;
+  c.inventions.unshift(inv);c.inventionTotal=(c.inventionTotal||c.inventions.length)+1;if(c.inventions.length>120)c.inventions.length=120;
   S.villageFund=(S.villageFund||0)+irand(30,90);
   remember(sci,"I helped create the "+inv.name+". Now "+inv.effect+".");
   const msg="New invention: "+sci.name+" and neighbours created the "+
@@ -12004,12 +12093,11 @@ function infiniteScan(step){
     civMilestone(msgs[c.geo],pts[c.geo][0],pts[c.geo][1]);
     applyInfiniteVisuals();
   }
-  while(c.tech<5&&civTechEarned()>c.tech){
+  while(civTechEarned()>c.tech){
     c.tech++;
     civMilestone("Technology advance: the civilization enters the "+
       civTechName(c.tech)+". Scientists, builders and children all feel the change — new tools, new jobs, new dreams.",150,-145);
     applyInfiniteVisuals();
-    if(c.tech>12)break;
   }
   /* idea engine: citizens keep inventing, forever */
   if(simNow>=c.nextIdeaAt){
@@ -13303,6 +13391,11 @@ function renderEraPanel(){
     "<details"+(renderEraPanel._open?" open":"")+
     " ontoggle='renderEraPanel._open=this.open'>"+
     "<summary>Tap for full details \u2014 ladder, inventions, agents</summary>"+
+    "<p class='next'><button onclick='exportWorld()'>Download world backup</button> "+
+    "<label style='cursor:pointer;text-decoration:underline'>Restore backup"+
+    "<input type='file' accept='.json,application/json' style='display:none' "+
+    "onchange='if(this.files[0])importWorld(this.files[0])'></label> "+
+    "\u00b7 This world never stops: new eras and inventions keep coming forever.</p>"+
     detail+"</details>"+
     "<div style='margin-top:8px;display:flex;gap:6px;flex-wrap:wrap'>"+
     CIV_PLACES.filter(k=>civPlaceUnlocked(k)).map(k=>"<button type='button' class='btn' data-civplace='"+k+
