@@ -172,13 +172,14 @@ body.live-mode #placeLabels{display:none!important}
 .live-rest-count{margin-top:16px;font-size:clamp(24px,3.6vw,42px);font-weight:900;color:#7fe3ff}
 @media(max-width:640px){#liveCard{top:74px;width:62vw}#liveCaption{bottom:56px}}
 
-/* support-qr-v1: Razorpay voluntary support (civ_donation) */
-.live-qr{display:block;width:min(148px,44vw);height:auto;margin:8px auto 4px;background:#fff;border-radius:12px;padding:5px}
-#liveCard:has(.live-qr){font-size:clamp(15px,1.8vw,20px);padding:12px 16px;line-height:1.35;display:grid;grid-template-columns:1fr 152px;column-gap:12px;align-items:start}
-#liveCard:has(.live-qr) .live-card-title{grid-column:1/-1}
-#liveCard:has(.live-qr) .live-qr{margin:0}
-#liveCard:has(.live-qr) .live-qr-scan{grid-column:1/-1;margin-top:6px}
-.live-qr-scan{text-align:center;font-weight:900;color:#ffd98a;font-size:clamp(14px,1.7vw,19px);line-height:1.3}
+/* permanent-qr-v2: always-visible corner QR in live mode (29 Dec 2026) */
+#liveQr{position:absolute;left:16px;top:92px;z-index:40;width:168px;text-align:center;
+ background:rgba(5,10,26,.94);border:2px solid rgba(255,217,138,.9);border-radius:16px;
+ padding:10px 10px 8px;box-shadow:0 8px 30px rgba(0,0,0,.55);pointer-events:none}
+#liveQr img{display:block;width:148px;height:148px;margin:0 auto;background:#fff;border-radius:10px;padding:5px;box-sizing:border-box}
+#liveQr .live-qr-t{font-weight:900;color:#ffd98a;font-size:16px;line-height:1.25;margin-bottom:7px}
+#liveQr .live-qr-s{font-weight:800;color:#fff;font-size:14px;line-height:1.3;margin-top:7px}
+@media(max-width:640px){#liveQr{left:8px;top:78px;width:118px}#liveQr img{width:102px;height:102px}}
 #donate{scroll-margin-top:16px;border-color:var(--gold)}
 #donate .chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 #donate .chips button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:9px 18px;font-weight:800;cursor:pointer;font-size:15px}
@@ -293,7 +294,7 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
     <div class="roadlegend" aria-label="Road and water legend"><b>Roads · Water v9 · Anti-sink</b><br><i class="lg-highway"></i>Highway<br><i class="lg-main"></i>Main road<br><i class="lg-street"></i>Small street<br><i class="lg-dirt"></i>Dirt road<br><i class="lg-foot"></i>Footpath<br>💧 River · Lake · Dam<br>🚰 Water Tower · Well · Taps<br>🐄🐐 Pasture · 🐶🐱 Village · 🐦🐟</div>
     <div class="hint">Drag = rotate · Pinch / scroll = zoom (sound gets louder when you zoom in) · Tap a person = follow · Tap a building/place = live details · Tap the map = go there</div>
     <div class="placepanel" id="placePanel"><button class="close" id="placeClose" type="button" aria-label="Close place details">×</button><div id="placeBody"></div></div>
-    <div id="liveOverlay" aria-hidden="true"><div id="liveTop"></div><div id="liveCard"></div><div id="liveCaption"></div><div id="liveTicker"></div><div id="liveRest"></div></div>
+    <div id="liveOverlay" aria-hidden="true"><div id="liveTop"></div><div id="liveQr"><div class="live-qr-t">❤️ Support Civilization</div><img src="support-qr.png" alt="Support QR code"><div class="live-qr-s">📷 Scan QR — Razorpay<br>Voluntary · ₹10 se</div></div><div id="liveCard"></div><div id="liveCaption"></div><div id="liveTicker"></div><div id="liveRest"></div></div>
     <div class="subtitle" id="movieSub"><small id="movieClock"></small><span id="movieText"></span></div>
   </div>
 
@@ -14040,8 +14041,7 @@ function renderLiveOverlay(){
      c.key==="donation"?"❤️ Support AI Civilization":
      c.key==="rest"?"⏸ 1 hour live · 15 min rest":"🤖 AI Civilization")+
     "</div><div>"+esc(c.text)+"</div>"+
-    (c.key==="donation"?"<img class='live-qr' src='support-qr.png' alt='Support QR code'>"+
-      "<div class='live-qr-scan'>📷 Scan QR — voluntary support · Razorpay</div>":"");
+    "";
   const sceneEl=$("movieText");
   const scene=sceneEl?sceneEl.textContent.trim():"";
   if(scene&&scene!==lastLiveCaption){lastLiveCaption=scene;}
