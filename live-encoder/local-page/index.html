@@ -169,13 +169,15 @@ body.live-mode #placeLabels{display:none!important}
 @media(max-width:640px){#liveCard{top:74px;width:62vw}#liveCaption{bottom:56px}}
 
 /* permanent-qr-v2: always-visible corner QR in live mode (29 Dec 2026) */
-#liveQr{position:absolute;left:16px;top:92px;z-index:40;width:168px;text-align:center;
+#liveQr{position:absolute;left:14px;top:92px;z-index:40;width:282px;text-align:center;
  background:rgba(5,10,26,.94);border:2px solid rgba(255,217,138,.9);border-radius:16px;
  padding:10px 10px 8px;box-shadow:0 8px 30px rgba(0,0,0,.55);pointer-events:none}
-#liveQr img{display:block;width:148px;height:148px;margin:0 auto;background:#fff;border-radius:10px;padding:5px;box-sizing:border-box}
+#liveQr .row{display:flex;gap:10px;justify-content:center}
+#liveQr .col{flex:1}
+#liveQr img{display:block;width:124px;height:124px;margin:0 auto;background:#fff;border-radius:10px;padding:5px;box-sizing:border-box}
 #liveQr .live-qr-t{font-weight:900;color:#ffd98a;font-size:16px;line-height:1.25;margin-bottom:7px}
-#liveQr .live-qr-s{font-weight:800;color:#fff;font-size:14px;line-height:1.3;margin-top:7px}
-@media(max-width:640px){#liveQr{left:8px;top:78px;width:118px}#liveQr img{width:102px;height:102px}}
+#liveQr .live-qr-s{font-weight:800;color:#fff;font-size:13px;line-height:1.3;margin-top:6px}
+@media(max-width:640px){#liveQr{left:8px;top:78px;width:210px}#liveQr img{width:92px;height:92px}}
 #liveThanks{position:absolute;left:50%;top:15%;transform:translateX(-50%);z-index:60;
  display:none;max-width:72%;text-align:center;background:rgba(40,8,20,.94);
  border:3px solid #ffd98a;border-radius:22px;padding:20px 34px;color:#fff7dd;
@@ -295,7 +297,7 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7"};
     <div class="roadlegend" aria-label="Road and water legend"><b>Roads · Water v9 · Anti-sink</b><br><i class="lg-highway"></i>Highway<br><i class="lg-main"></i>Main road<br><i class="lg-street"></i>Small street<br><i class="lg-dirt"></i>Dirt road<br><i class="lg-foot"></i>Footpath<br>💧 River · Lake · Dam<br>🚰 Water Tower · Well · Taps<br>🐄🐐 Pasture · 🐶🐱 Village · 🐦🐟</div>
     <div class="hint">Drag = rotate · Pinch / scroll = zoom (sound gets louder when you zoom in) · Tap a person = follow · Tap a building/place = live details · Tap the map = go there</div>
     <div class="placepanel" id="placePanel"><button class="close" id="placeClose" type="button" aria-label="Close place details">×</button><div id="placeBody"></div></div>
-    <div id="liveOverlay" aria-hidden="true"><div id="liveTop"></div><div id="liveQr"><div class="live-qr-t">❤️ Support Civilization</div><img src="support-qr.png" alt="Support QR code"><div class="live-qr-s">📷 Scan QR — Razorpay<br>Voluntary · ₹10 se</div></div><div id="liveThanks" aria-hidden="true"></div><div id="liveCard"></div><div id="liveCaption"></div><div id="liveTicker"></div><div id="liveRest"></div></div>
+    <div id="liveOverlay" aria-hidden="true"><div id="liveTop"></div><div id="liveQr"><div class="live-qr-t">❤️ Support Civilization</div><div class="row"><div class="col"><img src="upi-qr.png" alt="UPI QR code"><div class="live-qr-s">GPay / PhonePe<br>direct support</div></div><div class="col"><img src="support-qr.png" alt="Support QR code"><div class="live-qr-s">Name shoutout<br>ke liye · ₹10 se</div></div></div></div><div id="liveThanks" aria-hidden="true"></div><div id="liveCard"></div><div id="liveCaption"></div><div id="liveTicker"></div><div id="liveRest"></div></div>
     <div class="subtitle" id="movieSub"><small id="movieClock"></small><span id="movieText"></span></div>
   </div>
 
